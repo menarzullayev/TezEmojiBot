@@ -9,6 +9,7 @@ env/
 # Project Specific
 downloads/
 temp/
+logs/
 db/*.db
 .env
 
