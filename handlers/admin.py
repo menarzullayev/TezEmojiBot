@@ -42,14 +42,15 @@ async def cmd_admin(message: types.Message):
     top_icon = config.get_emoji("TOP", "🔝")
     dot = config.get_emoji("DOT", "🔹")
 
-    stats = db.get_global_stats()
+    stats = await db.get_global_stats()
 
     top_text = "\n".join([f"{dot} <code>{e[0]}</code>: {e[1]} marta" for e in stats["top_emojis"]])
 
     response = (
         f"{stats_icon} <b>Bot Statistikasi</b>\n\n"
         f"{user_icon} Foydalanuvchilar: <code>{stats['user_count']}</code>\n"
-        f"{rocket} Jami yuklamalar: <code>{stats['total_uses']}</code>\n\n"
+        f"{rocket} Jami urinishlar: <code>{stats['total_uses']}</code>\n"
+        f"{stats_icon} Jami yuklamalar: <code>{stats['total_downloads']}</code>\n\n"
         f"{top_icon} <b>Top Emojilar:</b>\n"
         f"{top_text}\n\n"
         "<b>Buyruqlar:</b>\n"
@@ -74,7 +75,7 @@ async def cmd_broadcast(message: types.Message, bot: Bot):
         await message.answer(f"{error} Xabar matnini kiriting: <code>/broadcast Salom!</code>", parse_mode="HTML")
         return
 
-    user_ids = db.get_all_user_ids()
+    user_ids = await db.get_all_user_ids()
     count = 0
     failed = 0
 
@@ -155,7 +156,7 @@ async def cmd_ping(message: types.Message):
     temp_count = len(os.listdir(temp_dir)) if os.path.exists(temp_dir) else 0
 
     # DB stats
-    stats = db.get_global_stats()
+    stats = await db.get_global_stats()
 
     # Emojilar
     latency_icon = config.get_emoji("PING", "🏓")
@@ -179,7 +180,7 @@ async def cmd_ping(message: types.Message):
         f"{cpu_icon} <b>CPU:</b> {cpu_pct}%\n"
         f"{temp_icon} <b>Temp fayllar:</b> {temp_count}\n"
         f"{user_icon} <b>Foydalanuvchilar:</b> {stats['user_count']}\n"
-        f"{stats_icon} <b>Jami yuklamalar:</b> {stats['total_uses']}",
+        f"{stats_icon} <b>Jami yuklamalar:</b> {stats['total_downloads']}",
         parse_mode="HTML"
     )
     logger.info("/ping: latency={}ms, mem={}MB, uptime={}", latency, mem_mb, uptime_str)

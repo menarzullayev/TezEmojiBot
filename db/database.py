@@ -1,122 +1,162 @@
-import sqlite3
+import aiosqlite
 import os
 from datetime import datetime
 import config
+from loguru import logger
 
 DB_PATH = os.path.join(config.DB_DIR, "bot.db")
 
-def init_db():
-    conn = sqlite3.connect(DB_PATH)
-    cursor = conn.cursor()
-    
-    # Create tables
-    cursor.execute('''
-        CREATE TABLE IF NOT EXISTS users (
-            user_id INTEGER PRIMARY KEY,
-            joined_at TIMESTAMP,
-            language TEXT DEFAULT 'uz'
-        )
-    ''')
-    
-    # Migration: Add language column if it doesn't exist
-    try:
-        cursor.execute('ALTER TABLE users ADD COLUMN language TEXT DEFAULT "uz"')
-    except sqlite3.OperationalError:
-        pass # Column already exists
-    
-    cursor.execute('''
-        CREATE TABLE IF NOT EXISTS stats (
-            emoji_id TEXT PRIMARY KEY,
-            use_count INTEGER DEFAULT 0
-        )
-    ''')
+async def init_db():
+    async with aiosqlite.connect(DB_PATH) as db:
+        # 1. Users table expansion
+        await db.execute('''
+            CREATE TABLE IF NOT EXISTS users (
+                user_id INTEGER PRIMARY KEY,
+                joined_at TIMESTAMP,
+                language TEXT DEFAULT 'uz',
+                username TEXT,
+                first_name TEXT,
+                last_active TIMESTAMP,
+                total_downloads INTEGER DEFAULT 0
+            )
+        ''')
+        
+        # Migration for existing users table
+        columns = [row[1] for row in await (await db.execute("PRAGMA table_info(users)")).fetchall()]
+        if "username" not in columns:
+            await db.execute('ALTER TABLE users ADD COLUMN username TEXT')
+        if "first_name" not in columns:
+            await db.execute('ALTER TABLE users ADD COLUMN first_name TEXT')
+        if "last_active" not in columns:
+            await db.execute('ALTER TABLE users ADD COLUMN last_active TIMESTAMP')
+        if "total_downloads" not in columns:
+            await db.execute('ALTER TABLE users ADD COLUMN total_downloads INTEGER DEFAULT 0')
 
-    cursor.execute('''
-        CREATE TABLE IF NOT EXISTS file_cache (
-            unique_id TEXT PRIMARY KEY,
-            file_id TEXT
-        )
-    ''')
-    
-    conn.commit()
-    conn.close()
+        # 2. Stats table (Legacy emoji usage)
+        await db.execute('''
+            CREATE TABLE IF NOT EXISTS stats (
+                emoji_id TEXT PRIMARY KEY,
+                use_count INTEGER DEFAULT 0
+            )
+        ''')
 
-def set_user_lang(user_id, lang):
-    conn = sqlite3.connect(DB_PATH)
-    cursor = conn.cursor()
-    cursor.execute('UPDATE users SET language = ? WHERE user_id = ?', (lang, user_id))
-    conn.commit()
-    conn.close()
+        # 3. File cache (From Phase 2)
+        await db.execute('''
+            CREATE TABLE IF NOT EXISTS file_cache (
+                unique_id TEXT PRIMARY KEY,
+                file_id TEXT
+            )
+        ''')
 
-def get_user_lang(user_id):
-    conn = sqlite3.connect(DB_PATH)
-    cursor = conn.cursor()
-    cursor.execute('SELECT language FROM users WHERE user_id = ?', (user_id,))
-    result = cursor.fetchone()
-    conn.close()
-    return result[0] if result else config.DEFAULT_LANG
+        # 4. Emoji Cache [NEW]
+        await db.execute('''
+            CREATE TABLE IF NOT EXISTS emoji_cache (
+                emoji_id TEXT PRIMARY KEY,
+                set_name TEXT,
+                file_type TEXT,
+                cached_at TIMESTAMP
+            )
+        ''')
 
-def add_user(user_id):
-    conn = sqlite3.connect(DB_PATH)
-    cursor = conn.cursor()
-    cursor.execute('INSERT OR IGNORE INTO users (user_id, joined_at) VALUES (?, ?)', 
-                   (user_id, datetime.now()))
-    conn.commit()
-    conn.close()
+        # 5. Downloads History [NEW]
+        await db.execute('''
+            CREATE TABLE IF NOT EXISTS downloads (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER,
+                emoji_id TEXT,
+                format TEXT,
+                file_size INTEGER,
+                created_at TIMESTAMP
+            )
+        ''')
 
-def log_emoji_usage(emoji_id):
-    conn = sqlite3.connect(DB_PATH)
-    cursor = conn.cursor()
-    cursor.execute('''
-        INSERT INTO stats (emoji_id, use_count) 
-        VALUES (?, 1)
-        ON CONFLICT(emoji_id) DO UPDATE SET use_count = use_count + 1
-    ''', (emoji_id,))
-    conn.commit()
-    conn.close()
+        await db.commit()
+    logger.info("🗄 Ma'lumotlar bazasi asinxron rejimda tayyorlandi ✅")
 
-def get_global_stats():
-    conn = sqlite3.connect(DB_PATH)
-    cursor = conn.cursor()
-    
-    cursor.execute('SELECT COUNT(*) FROM users')
-    user_count = cursor.fetchone()[0]
-    
-    cursor.execute('SELECT SUM(use_count) FROM stats')
-    total_uses = cursor.fetchone()[0] or 0
-    
-    cursor.execute('SELECT emoji_id, use_count FROM stats ORDER BY use_count DESC LIMIT 5')
-    top_emojis = cursor.fetchall()
-    
-    conn.close()
-    return {
-        "user_count": user_count,
-        "total_uses": total_uses,
-        "top_emojis": top_emojis
-    }
+# ─── User Functions ─────────────────────────────────────────────────────────
 
-def get_all_user_ids():
-    conn = sqlite3.connect(DB_PATH)
-    cursor = conn.cursor()
-    cursor.execute('SELECT user_id FROM users')
-    ids = [row[0] for row in cursor.fetchall()]
-    conn.close()
-    return ids
+async def add_user(user_id, username=None, first_name=None):
+    async with aiosqlite.connect(DB_PATH) as db:
+        now = datetime.now()
+        await db.execute('''
+            INSERT INTO users (user_id, joined_at, username, first_name, last_active) 
+            VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT(user_id) DO UPDATE SET 
+                username = excluded.username,
+                first_name = excluded.first_name,
+                last_active = excluded.last_active
+        ''', (user_id, now, username, first_name, now))
+        await db.commit()
 
-def save_file_id(unique_id, file_id):
-    conn = sqlite3.connect(DB_PATH)
-    cursor = conn.cursor()
-    cursor.execute('INSERT OR REPLACE INTO file_cache (unique_id, file_id) VALUES (?, ?)', (unique_id, file_id))
-    conn.commit()
-    conn.close()
+async def get_user_lang(user_id):
+    async with aiosqlite.connect(DB_PATH) as db:
+        async with db.execute('SELECT language FROM users WHERE user_id = ?', (user_id,)) as cursor:
+            row = await cursor.fetchone()
+            return row[0] if row else config.DEFAULT_LANG
 
-def get_file_id(unique_id):
-    conn = sqlite3.connect(DB_PATH)
-    cursor = conn.cursor()
-    cursor.execute('SELECT file_id FROM file_cache WHERE unique_id = ?', (unique_id,))
-    result = cursor.fetchone()
-    conn.close()
-    return result[0] if result else None
+async def set_user_lang(user_id, lang):
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute('UPDATE users SET language = ? WHERE user_id = ?', (lang, user_id))
+        await db.commit()
 
-# Auto-initialize on import
-init_db()
+# ─── Emoji & File Stats ─────────────────────────────────────────────────────
+
+async def log_emoji_usage(emoji_id):
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute('''
+            INSERT INTO stats (emoji_id, use_count) 
+            VALUES (?, 1)
+            ON CONFLICT(emoji_id) DO UPDATE SET use_count = use_count + 1
+        ''', (emoji_id,))
+        await db.commit()
+
+async def save_file_id(unique_id, file_id):
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute('INSERT OR REPLACE INTO file_cache (unique_id, file_id) VALUES (?, ?)', (unique_id, file_id))
+        await db.commit()
+
+async def get_file_id(unique_id):
+    async with aiosqlite.connect(DB_PATH) as db:
+        async with db.execute('SELECT file_id FROM file_cache WHERE unique_id = ?', (unique_id,)) as cursor:
+            row = await cursor.fetchone()
+            return row[0] if row else None
+
+# ─── Download Logging ───────────────────────────────────────────────────────
+
+async def log_download(user_id, emoji_id, format_name, file_size):
+    async with aiosqlite.connect(DB_PATH) as db:
+        # Log to downloads table
+        await db.execute('''
+            INSERT INTO downloads (user_id, emoji_id, format, file_size, created_at)
+            VALUES (?, ?, ?, ?, ?)
+        ''', (user_id, emoji_id, format_name, file_size, datetime.now()))
+        
+        # Update user total_downloads
+        await db.execute('UPDATE users SET total_downloads = total_downloads + 1 WHERE user_id = ?', (user_id,))
+        await db.commit()
+
+# ─── Admin Analytics ────────────────────────────────────────────────────────
+
+async def get_global_stats():
+    async with aiosqlite.connect(DB_PATH) as db:
+        stats = {}
+        async with db.execute('SELECT COUNT(*) FROM users') as c:
+            stats["user_count"] = (await c.fetchone())[0]
+            
+        async with db.execute('SELECT SUM(use_count) FROM stats') as c:
+            row = await c.fetchone()
+            stats["total_uses"] = row[0] if row[0] else 0
+            
+        async with db.execute('SELECT emoji_id, use_count FROM stats ORDER BY use_count DESC LIMIT 5') as c:
+            stats["top_emojis"] = await c.fetchall()
+            
+        async with db.execute('SELECT COUNT(*) FROM downloads') as c:
+            stats["total_downloads"] = (await c.fetchone())[0]
+
+        return stats
+
+async def get_all_user_ids():
+    async with aiosqlite.connect(DB_PATH) as db:
+        async with db.execute('SELECT user_id FROM users') as cursor:
+            rows = await cursor.fetchall()
+            return [row[0] for row in rows]

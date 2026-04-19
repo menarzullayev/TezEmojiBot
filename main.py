@@ -31,8 +31,7 @@ async def main():
         logger.info("🧹 Startup tozalash: {} ta eski fayl/papka o'chirildi", cleaned)
 
     # 3. Ma'lumotlar bazasini yaratish
-    init_db()
-    logger.info("🗄 Ma'lumotlar bazasi tayyor")
+    await init_db()
 
     # 4. Bot va dispatcher
     bot = Bot(token=config.BOT_TOKEN)

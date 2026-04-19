@@ -23,15 +23,20 @@ router = Router()
 
 # ─── Helper: Get User Language ──────────────────────────────────────────────
 async def get_lang(user_id):
-    return db.get_user_lang(user_id)
+    return await db.get_user_lang(user_id)
 
 # ─── /start Command ─────────────────────────────────────────────────────────
 @router.message(Command("start"))
 async def cmd_start(message: types.Message):
-    db.add_user(message.from_user.id)
+    await db.add_user(
+        message.from_user.id, 
+        username=message.from_user.username, 
+        first_name=message.from_user.first_name
+    )
     lang = await get_lang(message.from_user.id)
     
-    logger.info("👤 /start: user_id={}, lang={}", message.from_user.id, lang)
+    logger.info("👤 /start: user_id={}, username={}, lang={}", 
+                message.from_user.id, message.from_user.username, lang)
     
     welcome_text = texts.get_text("welcome", lang, bot_username=config.BOT_USERNAME)
     
@@ -64,7 +69,7 @@ async def cmd_lang(message: types.Message):
 @router.callback_query(F.data.startswith("setlang:"))
 async def handle_set_lang(callback: CallbackQuery):
     new_lang = callback.data.split(":")[1]
-    db.set_user_lang(callback.from_user.id, new_lang)
+    await db.set_user_lang(callback.from_user.id, new_lang)
     await callback.answer(texts.get_text("lang_updated", new_lang))
     await callback.message.edit_text(texts.get_text("lang_updated", new_lang))
     logger.info("🌐 Til o'zgartirildi: user_id={}, lang={}", callback.from_user.id, new_lang)
@@ -85,11 +90,15 @@ async def handle_custom_emoji_msg(message: types.Message, bot: Bot):
         return
 
     lang = await get_lang(message.from_user.id)
-    db.add_user(message.from_user.id)
+    await db.add_user(
+        message.from_user.id, 
+        username=message.from_user.username, 
+        first_name=message.from_user.first_name
+    )
 
     for entity in custom_emojis:
         emoji_id = entity.custom_emoji_id
-        db.log_emoji_usage(emoji_id)
+        await db.log_emoji_usage(emoji_id)
         
         logger.debug("Processing emoji_id={}", emoji_id)
         stickers = await bot.get_custom_emoji_stickers(custom_emoji_ids=[emoji_id])
@@ -103,7 +112,11 @@ async def handle_custom_emoji_msg(message: types.Message, bot: Bot):
 @router.message(F.sticker)
 async def handle_sticker_msg(message: types.Message, bot: Bot):
     logger.info("🎨 Sticker message: user_id={}, sticker_id={}", message.from_user.id, message.sticker.file_unique_id)
-    db.add_user(message.from_user.id)
+    await db.add_user(
+        message.from_user.id, 
+        username=message.from_user.username, 
+        first_name=message.from_user.first_name
+    )
     sticker = message.sticker
     if not sticker.is_animated and not sticker.is_video:
         lang = await get_lang(message.from_user.id)
@@ -112,7 +125,7 @@ async def handle_sticker_msg(message: types.Message, bot: Bot):
         return
 
     lang = await get_lang(message.from_user.id)
-    db.log_emoji_usage(sticker.file_unique_id)
+    await db.log_emoji_usage(sticker.file_unique_id)
     await show_format_selection(message, sticker, sticker.file_unique_id, lang)
 
 @router.message()
@@ -124,7 +137,7 @@ async def handle_any_msg(message: types.Message):
 async def show_format_selection(message: types.Message, sticker, sticker_id, lang):
     """Shows format selection keyboard."""
     # Save file_id to cache to avoid long callback_data
-    db.save_file_id(sticker_id, sticker.file_id)
+    await db.save_file_id(sticker_id, sticker.file_id)
     
     kb = InlineKeyboardMarkup(inline_keyboard=[
         [
@@ -146,7 +159,7 @@ async def handle_format_selection(callback: CallbackQuery, bot: Bot):
     lang = await get_lang(callback.from_user.id)
     
     # Retrieve file_id from DB
-    file_id = db.get_file_id(sticker_id)
+    file_id = await db.get_file_id(sticker_id)
     if not file_id:
         logger.error("Missing file_id in cache for unique_id={}", sticker_id)
         # Try to recover if it's a custom emoji
@@ -258,6 +271,12 @@ async def process_selected_format(callback, bot, fmt, file_id, sticker_id, lang)
                 vp = os.path.join(workspace, get_branded_filename(sticker_id, "mp4"))
                 if os.path.exists(vp):
                     await callback.message.reply_video(FSInputFile(vp), caption=".MP4", supports_streaming=True)
+
+            # Log results to downloads table
+            for format_done in formats_to_do:
+                res_file_val = os.path.join(workspace, get_branded_filename(sticker_id, format_done))
+                f_size = os.path.getsize(res_file_val) if os.path.exists(res_file_val) else 0
+                await db.log_download(callback.from_user.id, sticker_id, format_done, f_size)
 
             await status_msg.edit_text(texts.get_text("done", lang))
             
