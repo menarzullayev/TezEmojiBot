@@ -56,6 +56,45 @@ def get_user_lang(user_id):
     conn.close()
     return result[0] if result else config.DEFAULT_LANG
 
+def add_user(user_id):
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    cursor.execute('INSERT OR IGNORE INTO users (user_id, joined_at) VALUES (?, ?)', 
+                   (user_id, datetime.now()))
+    conn.commit()
+    conn.close()
+
+def log_emoji_usage(emoji_id):
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    cursor.execute('''
+        INSERT INTO stats (emoji_id, use_count) 
+        VALUES (?, 1)
+        ON CONFLICT(emoji_id) DO UPDATE SET use_count = use_count + 1
+    ''', (emoji_id,))
+    conn.commit()
+    conn.close()
+
+def get_global_stats():
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    
+    cursor.execute('SELECT COUNT(*) FROM users')
+    user_count = cursor.fetchone()[0]
+    
+    cursor.execute('SELECT SUM(use_count) FROM stats')
+    total_uses = cursor.fetchone()[0] or 0
+    
+    cursor.execute('SELECT emoji_id, use_count FROM stats ORDER BY use_count DESC LIMIT 5')
+    top_emojis = cursor.fetchall()
+    
+    conn.close()
+    return {
+        "user_count": user_count,
+        "total_uses": total_uses,
+        "top_emojis": top_emojis
+    }
+
 def get_all_user_ids():
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
