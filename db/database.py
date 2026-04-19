@@ -13,9 +13,16 @@ def init_db():
     cursor.execute('''
         CREATE TABLE IF NOT EXISTS users (
             user_id INTEGER PRIMARY KEY,
-            joined_at TIMESTAMP
+            joined_at TIMESTAMP,
+            language TEXT DEFAULT 'uz'
         )
     ''')
+    
+    # Migration: Add language column if it doesn't exist
+    try:
+        cursor.execute('ALTER TABLE users ADD COLUMN language TEXT DEFAULT "uz"')
+    except sqlite3.OperationalError:
+        pass # Column already exists
     
     cursor.execute('''
         CREATE TABLE IF NOT EXISTS stats (
@@ -26,6 +33,21 @@ def init_db():
     
     conn.commit()
     conn.close()
+
+def set_user_lang(user_id, lang):
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    cursor.execute('UPDATE users SET language = ? WHERE user_id = ?', (lang, user_id))
+    conn.commit()
+    conn.close()
+
+def get_user_lang(user_id):
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    cursor.execute('SELECT language FROM users WHERE user_id = ?', (user_id,))
+    result = cursor.fetchone()
+    conn.close()
+    return result[0] if result else config.DEFAULT_LANG
 
 def add_user(user_id):
     conn = sqlite3.connect(DB_PATH)

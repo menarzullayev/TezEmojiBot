@@ -20,6 +20,7 @@ LOG_DIR = "logs"
 MAX_PACK_EMOJIS = 50
 CONCURRENT_RENDERS = 5 # How many emojis to process at once
 RENDER_TIMEOUT = 30    # Maksimum render vaqti (sekund)
+DEFAULT_LANG = "uz"    # Standart til
 
 # Global Semaphore (Initialized in main)
 render_semaphore = asyncio.Semaphore(CONCURRENT_RENDERS)
@@ -50,6 +51,9 @@ PREMIUM_EMOJIS = {
     "RAM": "5373342633798167891",
     "CPU": "5350618807943576963",
     "TEMP": "5298853345241358103",
+    "RU": "5449408995691341691",
+    "UZ": "5449829434334912605",
+    "US": "5202021044105257611",
 }
 
 def get_emoji(name, fallback):
