@@ -174,11 +174,28 @@ async def handle_format_selection(callback: CallbackQuery, bot: Bot):
             await callback.answer("Error recovering file", show_alert=True)
             return
     
-    # Check semaphore
+    # 1. Check Cache (Single Formats)
+    if fmt != "all":
+        cached_id = await db.get_cached_file(sticker_id, fmt)
+        if cached_id:
+            logger.info("🚀 Cache Hit: sending {} for {}", fmt, sticker_id)
+            await callback.answer(texts.get_text("done", lang))
+            
+            sent_msg = None
+            if fmt == "zip": sent_msg = await callback.message.reply_document(cached_id, caption=".ZIP (Arxiv)")
+            elif fmt == "gif": sent_msg = await callback.message.reply_document(cached_id, caption=".GIF")
+            elif fmt == "webp": sent_msg = await callback.message.reply_document(cached_id, caption=".WebP")
+            elif fmt == "mp4": sent_msg = await callback.message.reply_video(cached_id, caption=".MP4")
+            
+            if sent_msg:
+                await db.log_download(callback.from_user.id, sticker_id, fmt, 0) # Size unknown from file_id
+                return
+
+    # 2. Check semaphore
     if config.render_semaphore.locked():
         await callback.answer(texts.get_text("queue", lang), show_alert=False)
     
-    # Start task
+    # 3. Start task
     task = asyncio.create_task(process_selected_format(callback, bot, fmt, file_id, sticker_id, lang))
     manager.register_task(callback.from_user.id, task)
     await callback.answer()
@@ -255,22 +272,28 @@ async def process_selected_format(callback, bot, fmt, file_id, sticker_id, lang)
             if "zip" in formats_to_do:
                 zip_p = os.path.join(workspace, get_branded_filename(sticker_id, "zip"))
                 if os.path.exists(zip_p):
-                    await callback.message.reply_document(FSInputFile(zip_p), caption=".ZIP (Arxiv)")
+                    sent = await callback.message.reply_document(FSInputFile(zip_p), caption=".ZIP (Arxiv)")
+                    await db.save_to_cache(sticker_id, "zip", sent.document.file_id)
             
             # Raster (GIF/WebP)
             if "gif" in formats_to_do or "webp" in formats_to_do or "all" in formats_to_do:
                 gp = os.path.join(workspace, get_branded_filename(sticker_id, "gif"))
                 wp = os.path.join(workspace, get_branded_filename(sticker_id, "webp"))
                 if "webp" in formats_to_do or fmt == "all":
-                    if os.path.exists(wp): await callback.message.reply_document(FSInputFile(wp), caption=".WebP")
+                    if os.path.exists(wp): 
+                        sent = await callback.message.reply_document(FSInputFile(wp), caption=".WebP")
+                        await db.save_to_cache(sticker_id, "webp", sent.document.file_id)
                 if "gif" in formats_to_do or fmt == "all":
-                    if os.path.exists(gp): await callback.message.reply_document(FSInputFile(gp), caption=".GIF")
+                    if os.path.exists(gp): 
+                        sent = await callback.message.reply_document(FSInputFile(gp), caption=".GIF")
+                        await db.save_to_cache(sticker_id, "gif", sent.document.file_id)
 
             # Video
             if "mp4" in formats_to_do:
                 vp = os.path.join(workspace, get_branded_filename(sticker_id, "mp4"))
                 if os.path.exists(vp):
-                    await callback.message.reply_video(FSInputFile(vp), caption=".MP4", supports_streaming=True)
+                    sent = await callback.message.reply_video(FSInputFile(vp), caption=".MP4", supports_streaming=True)
+                    await db.save_to_cache(sticker_id, "mp4", sent.video.file_id)
 
             # Log results to downloads table
             for format_done in formats_to_do:

@@ -44,17 +44,24 @@ async def cmd_admin(message: types.Message):
 
     stats = await db.get_global_stats()
 
+    # Calculate Cache Hit Rate
+    total_cache_events = stats["cache_hits"] + stats["cache_misses"]
+    hit_rate = (stats["cache_hits"] / total_cache_events * 100) if total_cache_events > 0 else 0
+
     top_text = "\n".join([f"{dot} <code>{e[0]}</code>: {e[1]} marta" for e in stats["top_emojis"]])
 
     response = (
         f"{stats_icon} <b>Bot Statistikasi</b>\n\n"
         f"{user_icon} Foydalanuvchilar: <code>{stats['user_count']}</code>\n"
-        f"{rocket} Jami urinishlar: <code>{stats['total_uses']}</code>\n"
-        f"{stats_icon} Jami yuklamalar: <code>{stats['total_downloads']}</code>\n\n"
+        f"{rocket} Jami urinishlar: <code>{stats['total_uses']}</code>\n\n"
+        f"⚡ <b>Kesh Tizimi:</b>\n"
+        f"🎯 Hit Rate: <code>{hit_rate:.1f}%</code>\n"
+        f"📂 Keshda: <code>{stats['cached_count']}</code> ta fayl\n\n"
         f"{top_icon} <b>Top Emojilar:</b>\n"
         f"{top_text}\n\n"
         "<b>Buyruqlar:</b>\n"
-        "<code>/broadcast [xabar]</code> - Hammaga xabar yuborish\n"
+        "<code>/broadcast [xabar]</code> - Xabar yuborish\n"
+        "<code>/clearcache</code> - Keshni tozalash\n"
         "<code>/errors</code> - Oxirgi xatolar\n"
         "<code>/ping</code> - Bot sog'ligi"
     )
@@ -180,7 +187,16 @@ async def cmd_ping(message: types.Message):
         f"{cpu_icon} <b>CPU:</b> {cpu_pct}%\n"
         f"{temp_icon} <b>Temp fayllar:</b> {temp_count}\n"
         f"{user_icon} <b>Foydalanuvchilar:</b> {stats['user_count']}\n"
-        f"{stats_icon} <b>Jami yuklamalar:</b> {stats['total_downloads']}",
+        f"{stats_icon} <b>Kesh Hit:</b> {stats['cache_hits']} / <b>Miss:</b> {stats['cache_misses']}",
         parse_mode="HTML"
     )
     logger.info("/ping: latency={}ms, mem={}MB, uptime={}", latency, mem_mb, uptime_str)
+
+# ─── /clearcache — Keshni tozalash ───────────────────────────────────────────
+@router.message(Command("clearcache"))
+async def cmd_clear_cache(message: types.Message):
+    if not is_admin(message.from_user.id):
+        return
+    
+    await db.clear_cache()
+    await message.answer("🧹 Barcha kesh (Redis + SQLite) muvaffaqiyatli tozalandi!", parse_mode="HTML")

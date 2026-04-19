@@ -70,8 +70,99 @@ async def init_db():
             )
         ''')
 
+        # 6. Cached Files [NEW]
+        await db.execute('''
+            CREATE TABLE IF NOT EXISTS cached_files (
+                emoji_id TEXT,
+                format TEXT,
+                file_id TEXT,
+                created_at TIMESTAMP,
+                PRIMARY KEY (emoji_id, format)
+            )
+        ''')
+
         await db.commit()
     logger.info("🗄 Ma'lumotlar bazasi asinxron rejimda tayyorlandi ✅")
+
+# ─── Caching Logic (Redis + SQLite) ──────────────────────────────────────────
+
+async def get_cached_file(emoji_id, format_name):
+    """Checks Redis first, then SQLite for a cached file_id."""
+    redis_key = f"cache:{emoji_id}:{format_name}"
+    
+    # 1. Try Redis
+    try:
+        cached_id = await config.redis_client.get(redis_key)
+        if cached_id:
+            logger.debug("⚡ Redis Cache Hit: {}:{}", emoji_id, format_name)
+            await log_cache_stat("hits")
+            return cached_id
+    except Exception as e:
+        logger.error("Redis error: {}", e)
+
+    # 2. Try SQLite
+    async with aiosqlite.connect(DB_PATH) as db:
+        async with db.execute(
+            'SELECT file_id FROM cached_files WHERE emoji_id = ? AND format = ?', 
+            (emoji_id, format_name)
+        ) as cursor:
+            row = await cursor.fetchone()
+            if row:
+                file_id = row[0]
+                logger.debug("📂 SQLite Cache Hit: {}:{}", emoji_id, format_name)
+                # Restore to Redis for next time
+                try:
+                    await config.redis_client.setex(redis_key, config.CACHE_TTL, file_id)
+                except Exception: pass
+                
+                await log_cache_stat("hits")
+                return file_id
+
+    await log_cache_stat("misses")
+    return None
+
+async def save_to_cache(emoji_id, format_name, file_id):
+    """Saves file_id to both SQLite and Redis."""
+    redis_key = f"cache:{emoji_id}:{format_name}"
+    
+    # 1. Save to SQLite
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute('''
+            INSERT OR REPLACE INTO cached_files (emoji_id, format, file_id, created_at)
+            VALUES (?, ?, ?, ?)
+        ''', (emoji_id, format_name, file_id, datetime.now()))
+        await db.commit()
+    
+    # 2. Save to Redis
+    try:
+        await config.redis_client.setex(redis_key, config.CACHE_TTL, file_id)
+    except Exception as e:
+        logger.error("Redis save error: {}", e)
+    
+    logger.debug("💾 Cached: {}:{}", emoji_id, format_name)
+
+async def log_cache_stat(stat_type):
+    """Logs cache hits or misses."""
+    key = f"cache_{stat_type}"
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute('''
+            INSERT INTO stats (emoji_id, use_count) 
+            VALUES (?, 1)
+            ON CONFLICT(emoji_id) DO UPDATE SET use_count = use_count + 1
+        ''', (key,))
+        await db.commit()
+
+async def clear_cache():
+    """Clears both Redis and SQLite cache."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute('DELETE FROM cached_files')
+        await db.commit()
+    try:
+        keys = await config.redis_client.keys("cache:*")
+        if keys:
+            await config.redis_client.delete(*keys)
+    except Exception: pass
+    logger.warning("🧹 Kesh toliq tozalandi!")
 
 # ─── User Functions ─────────────────────────────────────────────────────────
 
@@ -143,15 +234,27 @@ async def get_global_stats():
         async with db.execute('SELECT COUNT(*) FROM users') as c:
             stats["user_count"] = (await c.fetchone())[0]
             
-        async with db.execute('SELECT SUM(use_count) FROM stats') as c:
+        async with db.execute('SELECT SUM(use_count) FROM stats WHERE emoji_id NOT LIKE "cache_%"') as c:
             row = await c.fetchone()
             stats["total_uses"] = row[0] if row[0] else 0
             
-        async with db.execute('SELECT emoji_id, use_count FROM stats ORDER BY use_count DESC LIMIT 5') as c:
+        async with db.execute('SELECT emoji_id, use_count FROM stats WHERE emoji_id NOT LIKE "cache_%" ORDER BY use_count DESC LIMIT 5') as c:
             stats["top_emojis"] = await c.fetchall()
             
         async with db.execute('SELECT COUNT(*) FROM downloads') as c:
             stats["total_downloads"] = (await c.fetchone())[0]
+
+        # Cache stats
+        async with db.execute('SELECT use_count FROM stats WHERE emoji_id = "cache_hits"') as c:
+            row = await c.fetchone()
+            stats["cache_hits"] = row[0] if row else 0
+            
+        async with db.execute('SELECT use_count FROM stats WHERE emoji_id = "cache_misses"') as c:
+            row = await c.fetchone()
+            stats["cache_misses"] = row[0] if row else 0
+
+        async with db.execute('SELECT COUNT(*) FROM cached_files') as c:
+            stats["cached_count"] = (await c.fetchone())[0]
 
         return stats
 
