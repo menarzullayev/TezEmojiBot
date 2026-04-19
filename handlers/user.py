@@ -7,8 +7,9 @@ from aiogram.types import FSInputFile, InlineKeyboardMarkup, InlineKeyboardButto
 import config
 import db.database as db
 from utils.processor import (
-    process_tgs, export_to_raster, render_to_video, 
-    clean_up_folder, create_workspace, get_branded_filename
+    process_tgs, export_to_raster, render_to_video,
+    clean_up_folder, create_workspace, get_branded_filename,
+    detect_sticker_type
 )
 
 router = Router()
@@ -104,7 +105,6 @@ async def handle_sticker(message: types.Message, bot: Bot):
         await status_msg.delete()
     
     if sticker.set_name:
-        gift = config.get_emoji("GIFT", "🎁")
         kb = InlineKeyboardMarkup(inline_keyboard=[
             [InlineKeyboardButton(
                 text="To'liq packni yuklash (.zip)", 
@@ -124,16 +124,14 @@ async def process_and_send_sticker(message, bot, sticker, sticker_id):
     workspace = create_workspace()
     
     # Branded filenames
-    tgs_name = get_branded_filename(sticker_id, "tgs")
-    json_name = get_branded_filename(sticker_id, "json")
+    raw_name = get_branded_filename(sticker_id, "tgs")  # temporary download name
     zip_name = get_branded_filename(sticker_id, "zip")
     gif_name = get_branded_filename(sticker_id, "gif")
     webp_name = get_branded_filename(sticker_id, "webp")
     mp4_name = get_branded_filename(sticker_id, "mp4")
 
     # Absolute paths
-    tgs_path = os.path.join(workspace, tgs_name)
-    json_path = os.path.join(workspace, json_name)
+    raw_path = os.path.join(workspace, raw_name)
     zip_path = os.path.join(workspace, zip_name)
     gif_path = os.path.join(workspace, gif_name)
     webp_path = os.path.join(workspace, webp_name)
@@ -148,46 +146,90 @@ async def process_and_send_sticker(message, bot, sticker, sticker_id):
     try:
         # Download
         file = await bot.get_file(sticker.file_id)
-        await bot.download_file(file.file_path, tgs_path)
-        
-        # Process
-        process_tgs(tgs_path, json_path, zip_path)
-        export_to_raster(tgs_path, gif_path, webp_path)
-        render_to_video(tgs_path, mp4_path)
-        
-        # Send
-        await message.reply_document(FSInputFile(zip_path), caption=f"{box} Arxiv (TGS + JSON)", parse_mode="HTML")
-        await message.reply_document(FSInputFile(webp_path), caption=f"{img_icon} WebP formatida", parse_mode="HTML")
-        await message.reply_document(FSInputFile(gif_path), caption=f"{film} GIF formatida", parse_mode="HTML")
-        
-        await message.reply_video(
-            FSInputFile(mp4_path), 
-            caption=f"{vid} MP4 (Video) formatida",
-            width=512, height=512,
-            supports_streaming=True,
-            parse_mode="HTML"
-        )
+        await bot.download_file(file.file_path, raw_path)
+
+        # Detect actual sticker type by file magic bytes
+        sticker_type = detect_sticker_type(raw_path)
+        loop = asyncio.get_event_loop()
+
+        if sticker_type == 'tgs':
+            # TGS (Lottie/gzip) — full conversion pipeline
+            json_name = get_branded_filename(sticker_id, "json")
+            json_path = os.path.join(workspace, json_name)
+            tgs_path = raw_path
+
+            tgs_ok = process_tgs(tgs_path, json_path, zip_path)
+            raster_ok = await loop.run_in_executor(None, export_to_raster, tgs_path, gif_path, webp_path)
+            video_ok = await loop.run_in_executor(None, render_to_video, tgs_path, mp4_path)
+
+            if tgs_ok and os.path.exists(zip_path):
+                await message.reply_document(FSInputFile(zip_path), caption=f"{box} Arxiv (TGS + JSON)", parse_mode="HTML")
+            else:
+                await message.answer("❌ ZIP fayl yaratishda xatolik.")
+
+            if raster_ok and os.path.exists(webp_path):
+                await message.reply_document(FSInputFile(webp_path), caption=f"{img_icon} WebP formatida", parse_mode="HTML")
+            else:
+                await message.answer("❌ WebP formatiga o'tkazishda xatolik.")
+
+            if raster_ok and os.path.exists(gif_path):
+                await message.reply_document(FSInputFile(gif_path), caption=f"{film} GIF formatida", parse_mode="HTML")
+            else:
+                await message.answer("❌ GIF formatiga o'tkazishda xatolik.")
+
+            if video_ok and os.path.exists(mp4_path):
+                await message.reply_video(
+                    FSInputFile(mp4_path),
+                    caption=f"{vid} MP4 (Video) formatida",
+                    width=512, height=512,
+                    supports_streaming=True,
+                    parse_mode="HTML"
+                )
+            else:
+                await message.answer("❌ MP4 formatiga o'tkazishda xatolik.")
+
+        else:
+            # WebM (video sticker) — send directly, also pack into zip
+            webm_name = get_branded_filename(sticker_id, "webm")
+            webm_path = os.path.join(workspace, webm_name)
+            os.rename(raw_path, webm_path)
+
+            # Zip archive of the .webm file
+            import zipfile as zf
+            with zf.ZipFile(zip_path, 'w', zf.ZIP_DEFLATED) as zipf:
+                zipf.write(webm_path, os.path.basename(webm_path))
+
+            await message.reply_document(FSInputFile(zip_path), caption=f"{box} Arxiv (WebM)", parse_mode="HTML")
+            await message.reply_video(
+                FSInputFile(webm_path),
+                caption=f"{vid} Video stiker (WebM)",
+                supports_streaming=True,
+                parse_mode="HTML"
+            )
 
     except Exception as e:
         await message.answer(f"Xatolik: {e}")
     finally:
         clean_up_folder(workspace)
 
+
 @router.callback_query(F.data.startswith("pack:"))
 async def handle_pack_download(callback: CallbackQuery, bot: Bot):
     set_name = callback.data.split(":")[1]
     wait = config.get_emoji("WAIT", "⏳")
-    await callback.answer(f"Pack tayyorlanmoqda... {wait}")
+    await callback.answer(f"Pack tayyorlanmoqda...")
     
     sticker_set = await bot.get_sticker_set(name=set_name)
     box = config.get_emoji("BOX", "📦")
+    total = min(len(sticker_set.stickers), config.MAX_PACK_EMOJIS)
     status_msg = await callback.message.answer(
-        f"{box} <code>{set_name}</code> packi yuklanmoqda (0/{min(len(sticker_set.stickers), config.MAX_PACK_EMOJIS)})...",
+        f"{box} <code>{set_name}</code> packi yuklanmoqda (0/{total})...",
         parse_mode="HTML"
     )
     
     workspace = create_workspace()
     zip_path = os.path.join(workspace, f"{set_name}_full_pack.zip")
+    last_text = ""
     
     try:
         with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED) as zipf:
@@ -197,8 +239,15 @@ async def handle_pack_download(callback: CallbackQuery, bot: Bot):
                 await bot.download_file(file.file_path, tgs_path)
                 zipf.write(tgs_path, f"{sticker.file_unique_id}.tgs")
                 
+                # Update progress every 10 items, but only if text actually changed
                 if i % 10 == 0:
-                    await status_msg.edit_text(f"{box} <code>{set_name}</code> packi yuklanmoqda ({i}/{config.MAX_PACK_EMOJIS})...", parse_mode="HTML")
+                    new_text = f"{box} <code>{set_name}</code> packi yuklanmoqda ({i}/{total})..."
+                    if new_text != last_text:
+                        try:
+                            await status_msg.edit_text(new_text, parse_mode="HTML")
+                            last_text = new_text
+                        except Exception:
+                            pass  # MessageNotModified yoki boshqa xato — skip
 
         gift = config.get_emoji("GIFT", "🎁")
         await callback.message.reply_document(
@@ -210,4 +259,7 @@ async def handle_pack_download(callback: CallbackQuery, bot: Bot):
         await callback.message.answer(f"Pack yuklashda xatolik: {e}")
     finally:
         clean_up_folder(workspace)
-        await status_msg.delete()
+        try:
+            await status_msg.delete()
+        except Exception:
+            pass
