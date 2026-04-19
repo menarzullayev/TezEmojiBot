@@ -164,6 +164,17 @@ async def clear_cache():
     except Exception: pass
     logger.warning("🧹 Kesh toliq tozalandi!")
 
+async def delete_from_cache(emoji_id, format_name):
+    """Deletes a specific invalid entry from SQLite and Redis."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute('DELETE FROM cached_files WHERE emoji_id = ? AND format = ?', (emoji_id, format_name))
+        await db.commit()
+    try:
+        redis_key = f"cache:{emoji_id}:{format_name}"
+        await config.redis_client.delete(redis_key)
+    except Exception: pass
+    logger.info("🗑 Keshdan o'chirildi (invalid file_id): {}:{}", emoji_id, format_name)
+
 # ─── User Functions ─────────────────────────────────────────────────────────
 
 async def add_user(user_id, username=None, first_name=None):
