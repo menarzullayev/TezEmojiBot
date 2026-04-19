@@ -14,11 +14,18 @@ BOT_USERNAME = "@TezEmojiBot"
 REDIS_HOST = os.getenv("REDIS_HOST", "localhost")
 REDIS_PORT = int(os.getenv("REDIS_PORT", 6379))
 REDIS_DB = int(os.getenv("REDIS_DB", 0))
+REDIS_PASSWORD = os.getenv("REDIS_PASSWORD", "DaDV98zLUN")
 CACHE_TTL = 60 * 60 * 24 * 7  # 7 kun (TTL)
 
 # Global Redis instance (lazy init mentioned in main but can be defined here)
 from redis.asyncio import Redis
-redis_client = Redis(host=REDIS_HOST, port=REDIS_PORT, db=REDIS_DB, decode_responses=True)
+redis_client = Redis(
+    host=REDIS_HOST, 
+    port=REDIS_PORT, 
+    db=REDIS_DB, 
+    password=REDIS_PASSWORD,
+    decode_responses=True
+)
 
 # Directories
 DOWNLOAD_DIR = "downloads"

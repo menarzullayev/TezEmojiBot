@@ -15,6 +15,7 @@ import utils.texts as texts
 import utils.manager as manager
 from utils.processor import (
     process_tgs, export_to_raster, render_to_video,
+    process_webm_to_raster, process_webm_to_video, process_webm_to_zip,
     clean_up_folder, create_workspace, get_branded_filename,
     detect_sticker_type
 )
@@ -255,15 +256,25 @@ async def process_selected_format(callback, bot, fmt, file_id, sticker_id, lang)
                 
                 res_path = os.path.join(workspace, get_branded_filename(sticker_id, f))
                 
-                if f == "zip":
-                    json_path = os.path.join(workspace, get_branded_filename(sticker_id, "json"))
-                    results["zip"] = await loop.run_in_executor(None, process_tgs, raw_path, json_path, res_path)
-                elif f == "gif" or f == "webp":
-                    gif_path = os.path.join(workspace, get_branded_filename(sticker_id, "gif"))
-                    webp_path = os.path.join(workspace, get_branded_filename(sticker_id, "webp"))
-                    results["raster"] = await asyncio.wait_for(loop.run_in_executor(None, export_to_raster, raw_path, gif_path, webp_path), timeout=config.RENDER_TIMEOUT)
-                elif f == "mp4":
-                    results["mp4"] = await asyncio.wait_for(loop.run_in_executor(None, render_to_video, raw_path, res_path), timeout=config.RENDER_TIMEOUT)
+                if sticker_type == 'tgs':
+                    if f == "zip":
+                        json_path = os.path.join(workspace, get_branded_filename(sticker_id, "json"))
+                        results["zip"] = await loop.run_in_executor(None, process_tgs, raw_path, json_path, res_path)
+                    elif f == "gif" or f == "webp":
+                        gif_path = os.path.join(workspace, get_branded_filename(sticker_id, "gif"))
+                        webp_path = os.path.join(workspace, get_branded_filename(sticker_id, "webp"))
+                        results["raster"] = await asyncio.wait_for(loop.run_in_executor(None, export_to_raster, raw_path, gif_path, webp_path), timeout=config.RENDER_TIMEOUT)
+                    elif f == "mp4":
+                        results["mp4"] = await asyncio.wait_for(loop.run_in_executor(None, render_to_video, raw_path, res_path), timeout=config.RENDER_TIMEOUT)
+                else:  # webm
+                    if f == "zip":
+                        results["zip"] = await loop.run_in_executor(None, process_webm_to_zip, raw_path, res_path)
+                    elif f == "gif" or f == "webp":
+                        gif_path = os.path.join(workspace, get_branded_filename(sticker_id, "gif"))
+                        webp_path = os.path.join(workspace, get_branded_filename(sticker_id, "webp"))
+                        results["raster"] = await loop.run_in_executor(None, process_webm_to_raster, raw_path, gif_path, webp_path)
+                    elif f == "mp4":
+                        results["mp4"] = await loop.run_in_executor(None, process_webm_to_video, raw_path, res_path)
 
             # Sending results (90%)
             await update_progress(90)

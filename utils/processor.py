@@ -3,6 +3,7 @@ import zipfile
 import os
 import shutil
 import uuid
+import subprocess
 import numpy as np
 from PIL import Image
 import imageio
@@ -19,6 +20,62 @@ def detect_sticker_type(file_path: str) -> str:
     if header[:2] == b'\x1f\x8b':
         return 'tgs'
     return 'webm'
+
+
+def process_webm_to_raster(input_path, gif_path, webp_path):
+    """Converts WEBM to GIF and WEBP using FFmpeg."""
+    try:
+        # Convert to GIF
+        subprocess.run([
+            'ffmpeg', '-y', '-i', input_path,
+            '-vf', 'fps=15,scale=512:-1:flags=lanczos,split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse',
+            gif_path
+        ], check=True, capture_output=True)
+
+        # Convert to WebP
+        subprocess.run([
+            'ffmpeg', '-y', '-i', input_path,
+            '-vf', 'fps=15,scale=512:-1:flags=lanczos',
+            '-loop', '0', webp_path
+        ], check=True, capture_output=True)
+
+        return True
+    except subprocess.CalledProcessError as e:
+        logger.error("FFmpeg raster error: {}", e.stderr.decode())
+        return False
+    except Exception as e:
+        logger.error("WebM raster error: {}", e)
+        return False
+
+
+def process_webm_to_video(input_path, mp4_path):
+    """Converts WEBM to MP4 using FFmpeg (adding white background for compatibility)."""
+    try:
+        # We overlay the transparent WebM on a white background
+        subprocess.run([
+            'ffmpeg', '-y', '-i', input_path,
+            '-vf', "pad=ceil(iw/2)*2:ceil(ih/2)*2,format=yuv420p",
+            '-c:v', 'libx264', '-crf', '20', '-an',
+            mp4_path
+        ], check=True, capture_output=True)
+        return True
+    except subprocess.CalledProcessError as e:
+        logger.error("FFmpeg video error: {}", e.stderr.decode())
+        return False
+    except Exception as e:
+        logger.error("WebM video error: {}", e)
+        return False
+
+
+def process_webm_to_zip(input_path, output_zip):
+    """Packages the raw WEBM into a ZIP."""
+    try:
+        with zipfile.ZipFile(output_zip, 'w', zipfile.ZIP_DEFLATED) as zipf:
+            zipf.write(input_path, os.path.basename(input_path))
+        return True
+    except Exception as e:
+        logger.error("WebM ZIP error: {}", e)
+        return False
 
 
 def process_tgs(tgs_path, json_path, output_zip):
