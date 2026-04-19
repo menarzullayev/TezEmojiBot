@@ -157,20 +157,29 @@ async def cmd_ping(message: types.Message):
     # DB stats
     stats = db.get_global_stats()
 
+    # Emojilar
+    latency_icon = config.get_emoji("PING", "🏓")
+    uptime_icon = config.get_emoji("UPTIME", "⏱")
+    python_icon = config.get_emoji("PYTHON", "🐍")
+    ram_icon = config.get_emoji("RAM", "💾")
+    cpu_icon = config.get_emoji("CPU", "⚡")
+    temp_icon = config.get_emoji("TEMP", "📂")
+    user_icon = config.get_emoji("USER", "👥")
+    stats_icon = config.get_emoji("STATS", "📊")
     rocket = config.get_emoji("ROCKET", "🚀")
     check = config.get_emoji("CHECK", "✅")
 
     await msg.edit_text(
         f"{rocket} <b>Bot Health Check</b>\n\n"
         f"{check} <b>Holat:</b> Ishlayapti\n"
-        f"🏓 <b>Latency:</b> {latency}ms\n"
-        f"⏱ <b>Uptime:</b> {uptime_str}\n"
-        f"🐍 <b>Python:</b> {platform.python_version()}\n"
-        f"💾 <b>RAM:</b> {mem_mb} MB\n"
-        f"⚡ <b>CPU:</b> {cpu_pct}%\n"
-        f"📂 <b>Temp fayllar:</b> {temp_count}\n"
-        f"👥 <b>Foydalanuvchilar:</b> {stats['user_count']}\n"
-        f"📊 <b>Jami yuklamalar:</b> {stats['total_uses']}",
+        f"{latency_icon} <b>Latency:</b> {latency}ms\n"
+        f"{uptime_icon} <b>Uptime:</b> {uptime_str}\n"
+        f"{python_icon} <b>Python:</b> {platform.python_version()}\n"
+        f"{ram_icon} <b>RAM:</b> {mem_mb} MB\n"
+        f"{cpu_icon} <b>CPU:</b> {cpu_pct}%\n"
+        f"{temp_icon} <b>Temp fayllar:</b> {temp_count}\n"
+        f"{user_icon} <b>Foydalanuvchilar:</b> {stats['user_count']}\n"
+        f"{stats_icon} <b>Jami yuklamalar:</b> {stats['total_uses']}",
         parse_mode="HTML"
     )
     logger.info("/ping: latency={}ms, mem={}MB, uptime={}", latency, mem_mb, uptime_str)
