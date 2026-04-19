@@ -1,0 +1,52 @@
+import os
+import asyncio
+
+# Telegram Bot Token
+BOT_TOKEN = "8678767309:AAE_zYZsLXEkBJ6f-jTqaUAbk6JMwHSMShE"
+
+# Admin User IDs (List of IDs)
+ADMIN_IDS = [1396503733, 1808327630] # Updated by user
+
+# Branding
+BOT_USERNAME = "@TezEmojiBot"
+
+# Directories
+DOWNLOAD_DIR = "downloads"
+TEMP_DIR = "temp"
+DB_DIR = "db"
+
+# Limits
+MAX_PACK_EMOJIS = 50
+CONCURRENT_RENDERS = 5 # How many emojis to process at once
+
+# Global Semaphore (Initialized in main)
+render_semaphore = asyncio.Semaphore(CONCURRENT_RENDERS)
+
+# Premium Emojis (Custom Emoji IDs)
+PREMIUM_EMOJIS = {
+    "WAVE": "6008263495932448198",
+    "CHECK": "5348095454527635884",
+    "WAIT": "5206356981094310220",
+    "BOX": "5409380072291316349",
+    "IMAGE": "6030466823290360017",
+    "FILM": "5944777041709633960",
+    "VIDEO": "5258077307985207053",
+    "GIFT": "5778672437122045013",
+    "STATS": "5783078953308655968",
+    "USER": "5346136537123801643",
+    "ROCKET": "5258332798409783582",
+    "ERROR": "5852812849780362931",
+    "TOP": "5348276504579031076",
+    "DOT": "5314509918374480339",
+}
+
+def get_emoji(name, fallback):
+    """Returns the HTML for a custom emoji or a fallback standard emoji."""
+    if name in PREMIUM_EMOJIS:
+        return f'<tg-emoji emoji-id="{PREMIUM_EMOJIS[name]}">{fallback}</tg-emoji>'
+    return fallback
+
+# Ensure directories exist
+for directory in [DOWNLOAD_DIR, TEMP_DIR, DB_DIR]:
+    if not os.path.exists(directory):
+        os.makedirs(directory)

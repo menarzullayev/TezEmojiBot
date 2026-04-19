@@ -1,0 +1,7 @@
+aiogram
+aiohttp
+rlottie-python
+pillow
+imageio
+imageio-ffmpeg
+numpy
