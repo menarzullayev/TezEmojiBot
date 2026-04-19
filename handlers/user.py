@@ -78,8 +78,10 @@ async def cmd_help(message: types.Message):
 # ─── Custom Emoji & Sticker Handlers ────────────────────────────────────────
 @router.message(F.entities)
 async def handle_custom_emoji_msg(message: types.Message, bot: Bot):
+    logger.info("🎯 Custom emoji message: user_id={}, text='{}'", message.from_user.id, message.text)
     custom_emojis = [e for e in message.entities if e.type == "custom_emoji"]
     if not custom_emojis:
+        logger.debug("No custom_emoji entities found in message")
         return
 
     lang = await get_lang(message.from_user.id)
@@ -89,18 +91,23 @@ async def handle_custom_emoji_msg(message: types.Message, bot: Bot):
         emoji_id = entity.custom_emoji_id
         db.log_emoji_usage(emoji_id)
         
+        logger.debug("Processing emoji_id={}", emoji_id)
         stickers = await bot.get_custom_emoji_stickers(custom_emoji_ids=[emoji_id])
-        if not stickers: continue
+        if not stickers: 
+            logger.warning("No stickers found for emoji_id={}", emoji_id)
+            continue
         sticker = stickers[0]
         
         await show_format_selection(message, sticker, emoji_id, lang)
 
 @router.message(F.sticker)
 async def handle_sticker_msg(message: types.Message, bot: Bot):
+    logger.info("🎨 Sticker message: user_id={}, sticker_id={}", message.from_user.id, message.sticker.file_unique_id)
     db.add_user(message.from_user.id)
     sticker = message.sticker
     if not sticker.is_animated and not sticker.is_video:
         lang = await get_lang(message.from_user.id)
+        logger.info("Non-animated/video sticker ignored")
         await message.answer("Only animated/video stickers are supported!")
         return
 
@@ -108,16 +115,25 @@ async def handle_sticker_msg(message: types.Message, bot: Bot):
     db.log_emoji_usage(sticker.file_unique_id)
     await show_format_selection(message, sticker, sticker.file_unique_id, lang)
 
+@router.message()
+async def handle_any_msg(message: types.Message):
+    """Catch-all for debugging."""
+    logger.debug("Received unknown message type: user_id={}, content_type={}, text='{}'", 
+                 message.from_user.id, message.content_type, message.text)
+
 async def show_format_selection(message: types.Message, sticker, sticker_id, lang):
     """Shows format selection keyboard."""
+    # Save file_id to cache to avoid long callback_data
+    db.save_file_id(sticker_id, sticker.file_id)
+    
     kb = InlineKeyboardMarkup(inline_keyboard=[
         [
-            InlineKeyboardButton(text=".ZIP", callback_data=f"fmt:zip:{sticker.file_id}:{sticker_id}"),
-            InlineKeyboardButton(text=".GIF", callback_data=f"fmt:gif:{sticker.file_id}:{sticker_id}"),
-            InlineKeyboardButton(text=".MP4", callback_data=f"fmt:mp4:{sticker.file_id}:{sticker_id}"),
-            InlineKeyboardButton(text=".WebP", callback_data=f"fmt:webp:{sticker.file_id}:{sticker_id}"),
+            InlineKeyboardButton(text=".ZIP", callback_data=f"fmt:zip:{sticker_id}"),
+            InlineKeyboardButton(text=".GIF", callback_data=f"fmt:gif:{sticker_id}"),
+            InlineKeyboardButton(text=".MP4", callback_data=f"fmt:mp4:{sticker_id}"),
+            InlineKeyboardButton(text=".WebP", callback_data=f"fmt:webp:{sticker_id}"),
         ],
-        [InlineKeyboardButton(text="✅ ALL", callback_data=f"fmt:all:{sticker.file_id}:{sticker_id}")],
+        [InlineKeyboardButton(text="✅ ALL", callback_data=f"fmt:all:{sticker_id}")],
     ])
     
     await message.reply(texts.get_text("select_format", lang), reply_markup=kb)
@@ -125,14 +141,29 @@ async def show_format_selection(message: types.Message, sticker, sticker_id, lan
 # ─── Format Selection Callback ──────────────────────────────────────────────
 @router.callback_query(F.data.startswith("fmt:"))
 async def handle_format_selection(callback: CallbackQuery, bot: Bot):
-    # fmt:type:file_id:sticker_id
-    _, fmt, file_id, sticker_id = callback.data.split(":")
+    # fmt:type:unique_id
+    _, fmt, sticker_id = callback.data.split(":")
     lang = await get_lang(callback.from_user.id)
+    
+    # Retrieve file_id from DB
+    file_id = db.get_file_id(sticker_id)
+    if not file_id:
+        logger.error("Missing file_id in cache for unique_id={}", sticker_id)
+        # Try to recover if it's a custom emoji
+        try:
+            stickers = await bot.get_custom_emoji_stickers(custom_emoji_ids=[sticker_id])
+            if stickers:
+                file_id = stickers[0].file_id
+            else:
+                await callback.answer("Error: file_id lost", show_alert=True)
+                return
+        except Exception:
+            await callback.answer("Error recovering file", show_alert=True)
+            return
     
     # Check semaphore
     if config.render_semaphore.locked():
         await callback.answer(texts.get_text("queue", lang), show_alert=False)
-        # We don't block here, just show alert. The actual processing will wait for semaphore.
     
     # Start task
     task = asyncio.create_task(process_selected_format(callback, bot, fmt, file_id, sticker_id, lang))
