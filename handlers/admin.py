@@ -1,29 +1,51 @@
+import time
+import platform
+import os
+import psutil
 from aiogram import Router, types, Bot, F
 from aiogram.filters import Command
 from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
+from loguru import logger
 import config
 import db.database as db
+from utils.logger import get_recent_errors
 
 router = Router()
 
 def is_admin(user_id: int):
     return user_id in config.ADMIN_IDS
 
+
+def _format_uptime(seconds: float) -> str:
+    """Sekundlarni odam o'qiydigan formatga o'tkazadi."""
+    days = int(seconds // 86400)
+    hours = int((seconds % 86400) // 3600)
+    minutes = int((seconds % 3600) // 60)
+    parts = []
+    if days:
+        parts.append(f"{days}k")
+    if hours:
+        parts.append(f"{hours}s")
+    parts.append(f"{minutes}d")
+    return " ".join(parts)
+
+
+# ─── /admin — Statistika ────────────────────────────────────────────────────
 @router.message(Command("admin"))
 async def cmd_admin(message: types.Message):
     if not is_admin(message.from_user.id):
         return
-        
+
     stats_icon = config.get_emoji("STATS", "📊")
     user_icon = config.get_emoji("USER", "👤")
     rocket = config.get_emoji("ROCKET", "🚀")
     top_icon = config.get_emoji("TOP", "🔝")
     dot = config.get_emoji("DOT", "🔹")
-    
+
     stats = db.get_global_stats()
-    
+
     top_text = "\n".join([f"{dot} <code>{e[0]}</code>: {e[1]} marta" for e in stats["top_emojis"]])
-    
+
     response = (
         f"{stats_icon} <b>Bot Statistikasi</b>\n\n"
         f"{user_icon} Foydalanuvchilar: <code>{stats['user_count']}</code>\n"
@@ -31,34 +53,124 @@ async def cmd_admin(message: types.Message):
         f"{top_icon} <b>Top Emojilar:</b>\n"
         f"{top_text}\n\n"
         "<b>Buyruqlar:</b>\n"
-        "<code>/broadcast [xabar]</code> - Hammaga xabar yuborish"
+        "<code>/broadcast [xabar]</code> - Hammaga xabar yuborish\n"
+        "<code>/errors</code> - Oxirgi xatolar\n"
+        "<code>/ping</code> - Bot sog'ligi"
     )
-    
+
+    logger.info("Admin panel: user_id={}", message.from_user.id)
     await message.answer(response, parse_mode="HTML")
 
+
+# ─── /broadcast — Hammaga xabar ─────────────────────────────────────────────
 @router.message(Command("broadcast"))
 async def cmd_broadcast(message: types.Message, bot: Bot):
     if not is_admin(message.from_user.id):
         return
-        
+
     broadcast_msg = message.text.replace("/broadcast", "").strip()
     if not broadcast_msg:
         error = config.get_emoji("ERROR", "❌")
         await message.answer(f"{error} Xabar matnini kiriting: <code>/broadcast Salom!</code>", parse_mode="HTML")
         return
-        
+
     user_ids = db.get_all_user_ids()
     count = 0
-    
+    failed = 0
+
     wait = config.get_emoji("WAIT", "⏳")
     status_msg = await message.answer(f"{wait} Xabar yuborilmoqda... (0/{len(user_ids)})", parse_mode="HTML")
-    
+
     for uid in user_ids:
         try:
             await bot.send_message(uid, broadcast_msg)
             count += 1
         except Exception:
-            pass
-            
+            failed += 1
+
     check = config.get_emoji("CHECK", "✅")
-    await status_msg.edit_text(f"{check} Xabar yuborildi! Jami: {count} ta foydalanuvchiga.", parse_mode="HTML")
+    await status_msg.edit_text(
+        f"{check} Xabar yuborildi!\n"
+        f"✅ Muvaffaqiyatli: {count}\n"
+        f"❌ Xatolik: {failed}\n"
+        f"📊 Jami: {len(user_ids)}",
+        parse_mode="HTML"
+    )
+    logger.info("Broadcast: admin={}, muvaffaqiyatli={}, xatolik={}", message.from_user.id, count, failed)
+
+
+# ─── /errors — Oxirgi xatolar ───────────────────────────────────────────────
+@router.message(Command("errors"))
+async def cmd_errors(message: types.Message):
+    if not is_admin(message.from_user.id):
+        return
+
+    errors = get_recent_errors(10)
+
+    if not errors:
+        check = config.get_emoji("CHECK", "✅")
+        await message.answer(f"{check} Xatolar ro'yxati bo'sh! Bot sog'lom ishlayapti.", parse_mode="HTML")
+        return
+
+    error_icon = config.get_emoji("ERROR", "❌")
+    lines = [f"{error_icon} <b>Oxirgi {len(errors)} ta xato:</b>\n"]
+
+    for i, err in enumerate(errors, 1):
+        lines.append(
+            f"<b>{i}.</b> 🕐 {err['time']}\n"
+            f"   📍 {err['module']}.{err['function']}:{err['line']}\n"
+            f"   💬 <code>{err['message'][:200]}</code>\n"
+        )
+
+    await message.answer("\n".join(lines), parse_mode="HTML")
+    logger.info("/errors: admin={}, xatolar_soni={}", message.from_user.id, len(errors))
+
+
+# ─── /ping — Health check ───────────────────────────────────────────────────
+@router.message(Command("ping"))
+async def cmd_ping(message: types.Message):
+    if not is_admin(message.from_user.id):
+        return
+
+    # Javob vaqtini hisoblash
+    start = time.time()
+    msg = await message.answer("🏓 Pong!")
+    latency = round((time.time() - start) * 1000)
+
+    # Uptime
+    uptime = time.time() - config.BOT_START_TIME
+    uptime_str = _format_uptime(uptime)
+
+    # Tizim resurslari
+    try:
+        process = psutil.Process(os.getpid())
+        mem_mb = round(process.memory_info().rss / 1024 / 1024, 1)
+        cpu_pct = process.cpu_percent(interval=0.1)
+    except Exception:
+        mem_mb = "?"
+        cpu_pct = "?"
+
+    # Temp papka holati
+    temp_dir = config.TEMP_DIR
+    temp_count = len(os.listdir(temp_dir)) if os.path.exists(temp_dir) else 0
+
+    # DB stats
+    stats = db.get_global_stats()
+
+    rocket = config.get_emoji("ROCKET", "🚀")
+    check = config.get_emoji("CHECK", "✅")
+
+    await msg.edit_text(
+        f"{rocket} <b>Bot Health Check</b>\n\n"
+        f"{check} <b>Holat:</b> Ishlayapti\n"
+        f"🏓 <b>Latency:</b> {latency}ms\n"
+        f"⏱ <b>Uptime:</b> {uptime_str}\n"
+        f"🐍 <b>Python:</b> {platform.python_version()}\n"
+        f"💾 <b>RAM:</b> {mem_mb} MB\n"
+        f"⚡ <b>CPU:</b> {cpu_pct}%\n"
+        f"📂 <b>Temp fayllar:</b> {temp_count}\n"
+        f"👥 <b>Foydalanuvchilar:</b> {stats['user_count']}\n"
+        f"📊 <b>Jami yuklamalar:</b> {stats['total_uses']}",
+        parse_mode="HTML"
+    )
+    logger.info("/ping: latency={}ms, mem={}MB, uptime={}", latency, mem_mb, uptime_str)

@@ -14,13 +14,19 @@ BOT_USERNAME = "@TezEmojiBot"
 DOWNLOAD_DIR = "downloads"
 TEMP_DIR = "temp"
 DB_DIR = "db"
+LOG_DIR = "logs"
 
 # Limits
 MAX_PACK_EMOJIS = 50
 CONCURRENT_RENDERS = 5 # How many emojis to process at once
+RENDER_TIMEOUT = 30    # Maksimum render vaqti (sekund)
 
 # Global Semaphore (Initialized in main)
 render_semaphore = asyncio.Semaphore(CONCURRENT_RENDERS)
+
+# Bot ishga tushgan vaqt (health check uchun)
+import time
+BOT_START_TIME = time.time()
 
 # Premium Emojis (Custom Emoji IDs)
 PREMIUM_EMOJIS = {
@@ -47,6 +53,6 @@ def get_emoji(name, fallback):
     return fallback
 
 # Ensure directories exist
-for directory in [DOWNLOAD_DIR, TEMP_DIR, DB_DIR]:
+for directory in [DOWNLOAD_DIR, TEMP_DIR, DB_DIR, LOG_DIR]:
     if not os.path.exists(directory):
         os.makedirs(directory)
