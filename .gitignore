@@ -16,3 +16,6 @@ db/*.db
 # OS
 .DS_Store
 Thumbs.db
+
+# Scratch / exploratory
+scratch/

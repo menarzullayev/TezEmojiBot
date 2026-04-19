@@ -1,15 +1,17 @@
+import asyncio
 import gzip
-import zipfile
 import os
 import shutil
 import uuid
-import subprocess
-import numpy as np
-from PIL import Image
+import zipfile
+
 import imageio
-from rlottie_python import LottieAnimation
-import config
+import numpy as np
 from loguru import logger
+from PIL import Image
+from rlottie_python import LottieAnimation
+
+import config
 
 
 def detect_sticker_type(file_path: str) -> str:
@@ -22,48 +24,92 @@ def detect_sticker_type(file_path: str) -> str:
     return 'webm'
 
 
-def process_webm_to_raster(input_path, gif_path, webp_path):
-    """Converts WEBM to GIF and WEBP using FFmpeg."""
+async def process_webm_to_raster(input_path, gif_path, webp_path):
+    """Converts WEBM to GIF and WEBP using asynchronuous FFmpeg."""
     try:
         # Convert to GIF
-        subprocess.run([
+        process_gif = await asyncio.create_subprocess_exec(
             'ffmpeg', '-y', '-i', input_path,
             '-vf', 'fps=15,scale=512:-1:flags=lanczos,split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse',
-            gif_path
-        ], check=True, capture_output=True)
+            gif_path,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE
+        )
+        _, stderr_gif = await process_gif.communicate()
 
         # Convert to WebP
-        subprocess.run([
+        process_webp = await asyncio.create_subprocess_exec(
             'ffmpeg', '-y', '-i', input_path,
             '-vf', 'fps=15,scale=512:-1:flags=lanczos',
-            '-loop', '0', webp_path
-        ], check=True, capture_output=True)
+            '-loop', '0', webp_path,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE
+        )
+        _, stderr_webp = await process_webp.communicate()
+
+        if process_gif.returncode != 0:
+            logger.error("FFmpeg GIF error: {}", stderr_gif.decode())
+            return False
+        if process_webp.returncode != 0:
+            logger.error("FFmpeg WebP error: {}", stderr_webp.decode())
+            return False
 
         return True
-    except subprocess.CalledProcessError as e:
-        logger.error("FFmpeg raster error: {}", e.stderr.decode())
-        return False
     except Exception as e:
-        logger.error("WebM raster error: {}", e)
+        logger.error("WebM raster async error: {}", e)
         return False
 
 
-def process_webm_to_video(input_path, mp4_path):
-    """Converts WEBM to MP4 using FFmpeg (adding white background for compatibility)."""
+async def process_webm_to_video(input_path, mp4_path):
+    """Converts WEBM to MP4 using asynchronuous FFmpeg."""
     try:
-        # We overlay the transparent WebM on a white background
-        subprocess.run([
+        process = await asyncio.create_subprocess_exec(
             'ffmpeg', '-y', '-i', input_path,
             '-vf', "pad=ceil(iw/2)*2:ceil(ih/2)*2,format=yuv420p",
             '-c:v', 'libx264', '-crf', '20', '-an',
-            mp4_path
-        ], check=True, capture_output=True)
+            mp4_path,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE
+        )
+        _, stderr = await process.communicate()
+
+        if process.returncode != 0:
+            logger.error("FFmpeg video error: {}", stderr.decode())
+            return False
         return True
-    except subprocess.CalledProcessError as e:
-        logger.error("FFmpeg video error: {}", e.stderr.decode())
-        return False
     except Exception as e:
-        logger.error("WebM video error: {}", e)
+        logger.error("WebM video async error: {}", e)
+        return False
+
+
+async def convert_video_to_webm(input_path, output_path):
+    """
+    Converts any video to a Telegram-compatible Video Sticker (WebM/VP9).
+    Constraints: 512x512 max, 3s max, no audio, <256KB.
+    """
+    try:
+        # scale='if(gt(iw,ih),512,-1)':'if(gt(iw,ih),-1,512)' - Ensures at least one side is 512
+        # -t 3 - Trims to 3 seconds
+        # -an - No audio
+        # -c:v libvpx-vp9 - Codec
+        # -b:v 512k - Bitrate to stay under 256KB for 3s
+        process = await asyncio.create_subprocess_exec(
+            'ffmpeg', '-y', '-i', input_path,
+            '-vf', "scale='if(gt(iw,ih),512,-1)':'if(gt(iw,ih),-1,512)',fps=30",
+            '-c:v', 'libvpx-vp9', '-b:v', '512k', '-crf', '32',
+            '-t', '3', '-an', '-f', 'webm',
+            output_path,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE
+        )
+        _, stderr = await process.communicate()
+
+        if process.returncode != 0:
+            logger.error("FFmpeg video-to-webm error: {}", stderr.decode())
+            return False
+        return True
+    except Exception as e:
+        logger.error("Video to WebM conversion error: {}", e)
         return False
 
 
@@ -97,77 +143,103 @@ def process_tgs(tgs_path, json_path, output_zip):
 
 
 def export_to_raster(tgs_path, gif_path, webp_path):
-    """Converts TGS to animated GIF and WEBP formats."""
+    """Converts TGS to animated GIF and WEBP formats using memory-efficient streaming."""
+    import gc
     try:
         anim = LottieAnimation.from_tgs(tgs_path)
-        width = anim.lottie_animation_get_size()[0] or 512
-        height = anim.lottie_animation_get_size()[1] or 512
+        size = anim.lottie_animation_get_size()
+        width, height = (size[0] or 512, size[1] or 512)
         fps = anim.lottie_animation_get_framerate() or 30
         total_frames = anim.lottie_animation_get_totalframe()
 
-        logger.debug("Raster eksport: {}x{}, {} kadr, {} fps", width, height, total_frames, fps)
+        logger.debug("Streaming raster export: {}x{}, {} frames", width, height, total_frames)
+        duration_ms = max(20, int(1000 / min(fps, 50)))
 
-        anim.save_animation(
-            gif_path,
-            fps=min(fps, 50),
-            frame_num_start=0,
-            frame_num_end=total_frames - 1,
-            width=width,
-            height=height,
-        )
+        # 1. GIF: collect RGBA frames then save via Pillow with disposal=2
+        #    disposal=2 = restore-to-background before each frame → no ghosting
+        gif_frames = []
+        for i in range(total_frames):
+            buffer = anim.lottie_animation_render(frame_num=i, width=width, height=height)
+            im = Image.frombuffer("RGBA", (width, height), buffer, "raw", "BGRA")
+            gif_frames.append(im.convert("RGBA"))
+            del buffer, im
 
-        anim.save_animation(
-            webp_path,
-            fps=fps,
-            frame_num_start=0,
-            frame_num_end=total_frames - 1,
-            width=width,
-            height=height,
-        )
+        if gif_frames:
+            gif_frames[0].save(
+                gif_path,
+                format="GIF",
+                save_all=True,
+                append_images=gif_frames[1:],
+                loop=0,
+                duration=duration_ms,
+                disposal=2,
+                optimize=False,
+            )
+        del gif_frames
+        gc.collect()
+
+        # 2. WebP Render (Frame by frame via imageio — natively supports RGBA animation)
+        with imageio.get_writer(webp_path, fps=fps, loop=0) as writer:
+            for i in range(total_frames):
+                buffer = anim.lottie_animation_render(frame_num=i, width=width, height=height)
+                im = Image.frombuffer("RGBA", (width, height), buffer, "raw", "BGRA")
+                writer.append_data(np.array(im))  # type: ignore[attr-defined]
+                del buffer, im
 
         if not os.path.exists(gif_path) or os.path.getsize(gif_path) == 0:
-            raise RuntimeError(f"GIF fayl yaratilmadi: {gif_path}")
+            raise RuntimeError("GIF generation failed")
         if not os.path.exists(webp_path) or os.path.getsize(webp_path) == 0:
-            raise RuntimeError(f"WebP fayl yaratilmadi: {webp_path}")
+            raise RuntimeError("WebP generation failed")
 
-        logger.debug("GIF: {} bayt, WebP: {} bayt",
-                      os.path.getsize(gif_path), os.path.getsize(webp_path))
+        gc.collect() # Clean up frames from memory
         return True
     except Exception as e:
-        logger.error("Raster konvertatsiyada xato: {}", e)
+        logger.error("Raster streaming error: {}", e)
         return False
 
 
 def render_to_video(tgs_path, mp4_path):
-    """Converts TGS to MP4 video using imageio and rlottie."""
+    """Converts TGS to MP4 video with optimized memory usage and background reuse."""
+    import gc
     try:
         anim = LottieAnimation.from_tgs(tgs_path)
-
-        width = anim.lottie_animation_get_size()[0] or 512
-        height = anim.lottie_animation_get_size()[1] or 512
+        size = anim.lottie_animation_get_size()
+        width, height = (size[0] or 512, size[1] or 512)
+        
+        # FFmpeg requires even dimensions
         width = width if width % 2 == 0 else width + 1
         height = height if height % 2 == 0 else height + 1
 
         total_frames = anim.lottie_animation_get_totalframe()
         fps = anim.lottie_animation_get_framerate() or 30
 
-        logger.debug("Video render: {}x{}, {} kadr", width, height, total_frames)
+        logger.debug("Streaming video render: {}x{}, {} frames", width, height, total_frames)
 
-        with imageio.get_writer(mp4_path, fps=fps, codec='libx264', pixelformat='yuv420p') as writer:
+        # Pre-create background to reuse (Saves RAM/CPU)
+        bg = Image.new("RGB", (width, height), (255, 255, 255))
+
+        with imageio.get_writer(mp4_path, fps=fps, codec='libx264', pixelformat='yuv420p', quality=8) as writer:
             for i in range(total_frames):
                 buffer = anim.lottie_animation_render(frame_num=i, width=width, height=height)
+                # Convert buffer to image
                 im = Image.frombuffer("RGBA", (width, height), buffer, "raw", "BGRA")
-                bg = Image.new("RGB", im.size, (255, 255, 255))
-                bg.paste(im, mask=im.split()[3])
-                writer.append_data(np.array(bg))
+                
+                # Composite on background (Reuse bg object)
+                curr_bg = bg.copy() 
+                curr_bg.paste(im, mask=im.split()[3])
+                
+                writer.append_data(np.array(curr_bg))  # type: ignore[attr-defined]
+
+                # Cleanup iteration
+                del buffer, im, curr_bg
 
         if not os.path.exists(mp4_path) or os.path.getsize(mp4_path) == 0:
-            raise RuntimeError(f"MP4 fayl yaratilmadi: {mp4_path}")
+            raise RuntimeError("MP4 generation failed")
 
-        logger.debug("MP4: {} bayt", os.path.getsize(mp4_path))
+        gc.collect()
         return True
     except Exception as e:
-        logger.error("Video renderlashda xato: {}", e)
+        logger.error("Video streaming error: {}", e)
         return False
 
 

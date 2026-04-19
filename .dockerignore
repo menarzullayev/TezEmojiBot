@@ -1,0 +1,16 @@
+venv/
+__pycache__/
+*.pyc
+*.pyo
+.env
+logs/
+temp/
+downloads/
+db/*.db
+scratch/
+tests/
+*.service
+deploy.sh
+roadmap.md
+README.md
+.git/

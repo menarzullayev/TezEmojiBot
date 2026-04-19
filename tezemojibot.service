@@ -1,0 +1,20 @@
+[Unit]
+Description=TezEmojiBot - Telegram Premium Emoji Downloader
+After=network.target redis.service
+Wants=network-online.target redis.service
+
+[Service]
+Type=simple
+User=faceid
+Group=faceid
+WorkingDirectory=/home/faceid/.projects/bots/TezEmojiBot
+ExecStart=/home/faceid/.projects/bots/TezEmojiBot/venv/bin/python main.py
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=tezemojibot
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

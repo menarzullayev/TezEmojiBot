@@ -1,8 +1,8 @@
-import sys
-import os
 import logging
-from datetime import datetime
+import os
+import sys
 from collections import deque
+
 from loguru import logger
 
 # ─── Xatolar do'koni (oxirgi 50 ta xato xotirada saqlanadi) ──────────────────
@@ -42,7 +42,10 @@ class InterceptHandler(logging.Handler):
         # Xabarni loguru ga yuborish
         frame, depth = logging.currentframe(), 2
         while frame.f_code.co_filename == logging.__file__:
-            frame = frame.f_back
+            next_frame = frame.f_back
+            if next_frame is None:
+                break
+            frame = next_frame
             depth += 1
 
         logger.opt(depth=depth, exception=record.exc_info).log(level, record.getMessage())
@@ -61,7 +64,7 @@ def setup_logger():
         colorize=True,
     )
 
-    # 2. Fayl uchun handler
+    # 2. Fayl uchun handler (human-readable)
     logs_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "logs")
     os.makedirs(logs_dir, exist_ok=True)
     logger.add(
@@ -74,7 +77,18 @@ def setup_logger():
         encoding="utf-8",
     )
 
-    # 3. Xatolarni xotirada saqlash (ERROR+)
+    # 3. JSON structured log (Grafana Loki / log aggregator uchun)
+    logger.add(
+        os.path.join(logs_dir, "bot_json_{time:YYYY-MM-DD}.log"),
+        level="INFO",
+        serialize=True,          # loguru built-in JSON format
+        rotation="50 MB",
+        retention="30 days",
+        compression="gz",
+        encoding="utf-8",
+    )
+
+    # 4. Xatolarni xotirada saqlash (ERROR+)
     logger.add(
         _error_sink,
         level="ERROR",

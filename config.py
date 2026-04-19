@@ -1,53 +1,72 @@
-import os
 import asyncio
+import os
+import time
 
-# Telegram Bot Token
-BOT_TOKEN = "8678767309:AAE_zYZsLXEkBJ6f-jTqaUAbk6JMwHSMShE"
-
-# Admin User IDs (List of IDs)
-ADMIN_IDS = [1396503733, 1808327630] # Updated by user
-
-# Branding
-BOT_USERNAME = "@TezEmojiBot"
-
-# Redis sozlamalari
-REDIS_HOST = os.getenv("REDIS_HOST", "localhost")
-REDIS_PORT = int(os.getenv("REDIS_PORT", 6379))
-REDIS_DB = int(os.getenv("REDIS_DB", 0))
-REDIS_PASSWORD = os.getenv("REDIS_PASSWORD", "DaDV98zLUN")
-CACHE_TTL = 60 * 60 * 24 * 7  # 7 kun (TTL)
-
-# Global Redis instance (lazy init mentioned in main but can be defined here)
+from pydantic_settings import BaseSettings, SettingsConfigDict
 from redis.asyncio import Redis
+
+
+class _Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    BOT_TOKEN: str
+    ADMIN_IDS: str = ""
+    REDIS_HOST: str = "localhost"
+    REDIS_PORT: int = 6379
+    REDIS_DB: int = 0
+    REDIS_PASSWORD: str | None = None
+    POSTGRES_DSN: str = "postgresql://postgres:***REMOVED***@localhost:5433/tezemojibot"
+
+
+_s = _Settings()  # type: ignore[call-arg]
+
+# ─── Backwards-compatible module-level exports ───────────────────────────────
+
+BOT_TOKEN: str = _s.BOT_TOKEN
+ADMIN_IDS: list[int] = [int(i.strip()) for i in _s.ADMIN_IDS.split(",") if i.strip()]
+BOT_USERNAME: str = "@TezEmojiBot"
+
+REDIS_HOST: str = _s.REDIS_HOST
+REDIS_PORT: int = _s.REDIS_PORT
+REDIS_DB: int = _s.REDIS_DB
+REDIS_PASSWORD: str | None = _s.REDIS_PASSWORD
+CACHE_TTL: int = 60 * 60 * 24 * 7
+
+POSTGRES_DSN: str = _s.POSTGRES_DSN
+
+_redis_url = (
+    f"redis://:{REDIS_PASSWORD}@{REDIS_HOST}:{REDIS_PORT}/{REDIS_DB}"
+    if REDIS_PASSWORD
+    else f"redis://{REDIS_HOST}:{REDIS_PORT}/{REDIS_DB}"
+)
+CELERY_BROKER_URL: str = _redis_url
+CELERY_RESULT_BACKEND: str = _redis_url
+
+DOWNLOAD_DIR: str = "downloads"
+TEMP_DIR: str = "temp"
+DB_DIR: str = "db"
+LOG_DIR: str = "logs"
+
+MAX_PACK_EMOJIS: int = 50
+CONCURRENT_RENDERS: int = 20
+RENDER_TIMEOUT: int = 30
+DEFAULT_LANG: str = "uz"
+
 redis_client = Redis(
-    host=REDIS_HOST, 
-    port=REDIS_PORT, 
-    db=REDIS_DB, 
+    host=REDIS_HOST,
+    port=REDIS_PORT,
+    db=REDIS_DB,
     password=REDIS_PASSWORD,
-    decode_responses=True
+    decode_responses=True,
+    socket_timeout=1.0,
+    socket_connect_timeout=1.0,
 )
 
-# Directories
-DOWNLOAD_DIR = "downloads"
-TEMP_DIR = "temp"
-DB_DIR = "db"
-LOG_DIR = "logs"
-
-# Limits
-MAX_PACK_EMOJIS = 50
-CONCURRENT_RENDERS = 5 # How many emojis to process at once
-RENDER_TIMEOUT = 30    # Maksimum render vaqti (sekund)
-DEFAULT_LANG = "uz"    # Standart til
-
-# Global Semaphore (Initialized in main)
 render_semaphore = asyncio.Semaphore(CONCURRENT_RENDERS)
 
-# Bot ishga tushgan vaqt (health check uchun)
-import time
-BOT_START_TIME = time.time()
+BOT_START_TIME: float = time.time()
 
-# Premium Emojis (Custom Emoji IDs)
-PREMIUM_EMOJIS = {
+PREMIUM_EMOJIS: dict[str, str] = {
     "WAVE": "6008263495932448198",
     "CHECK": "5348095454527635884",
     "WAIT": "5206356981094310220",
@@ -56,7 +75,7 @@ PREMIUM_EMOJIS = {
     "FILM": "5944777041709633960",
     "VIDEO": "5258077307985207053",
     "GIFT": "5778672437122045013",
-    "STATS": "5028746137645876535",
+    "STATS": "5974534868648856687",
     "USER": "6001526766714227911",
     "ROCKET": "5258332798409783582",
     "ERROR": "5852812849780362931",
@@ -71,15 +90,15 @@ PREMIUM_EMOJIS = {
     "RU": "5449408995691341691",
     "UZ": "5449829434334912605",
     "US": "5202021044105257611",
+    "BROADCAST": "4967957395331351254",
 }
 
-def get_emoji(name, fallback):
-    """Returns the HTML for a custom emoji or a fallback standard emoji."""
+
+def get_emoji(name: str, fallback: str) -> str:
     if name in PREMIUM_EMOJIS:
         return f'<tg-emoji emoji-id="{PREMIUM_EMOJIS[name]}">{fallback}</tg-emoji>'
     return fallback
 
-# Ensure directories exist
-for directory in [DOWNLOAD_DIR, TEMP_DIR, DB_DIR, LOG_DIR]:
-    if not os.path.exists(directory):
-        os.makedirs(directory)
+
+for _dir in [DOWNLOAD_DIR, TEMP_DIR, DB_DIR, LOG_DIR]:
+    os.makedirs(_dir, exist_ok=True)

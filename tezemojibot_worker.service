@@ -1,0 +1,19 @@
+[Unit]
+Description=TezEmojiBot Celery Worker - Video Rendering
+After=network.target redis.service
+Wants=network-online.target redis.service
+
+[Service]
+Type=simple
+User=faceid
+Group=faceid
+WorkingDirectory=/home/faceid/.projects/bots/TezEmojiBot
+ExecStart=/home/faceid/.projects/bots/TezEmojiBot/venv/bin/celery -A tasks worker --loglevel=info
+Restart=always
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=tezemojibot-worker
+
+[Install]
+WantedBy=multi-user.target

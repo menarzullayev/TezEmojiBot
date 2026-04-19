@@ -1,11 +1,12 @@
-import time
-import platform
 import os
+import platform
+import time
+
 import psutil
-from aiogram import Router, types, Bot, F
+from aiogram import Bot, Router, types
 from aiogram.filters import Command
-from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
 from loguru import logger
+
 import config
 import db.database as db
 from utils.logger import get_recent_errors
@@ -33,7 +34,7 @@ def _format_uptime(seconds: float) -> str:
 # ─── /admin — Statistika ────────────────────────────────────────────────────
 @router.message(Command("admin"))
 async def cmd_admin(message: types.Message):
-    if not is_admin(message.from_user.id):
+    if not message.from_user or not is_admin(message.from_user.id):
         return
 
     stats_icon = config.get_emoji("STATS", "📊")
@@ -66,17 +67,17 @@ async def cmd_admin(message: types.Message):
         "<code>/ping</code> - Bot sog'ligi"
     )
 
-    logger.info("Admin panel: user_id={}", message.from_user.id)
+    logger.info("Admin panel: user_id={}", message.from_user.id)  # from_user checked above
     await message.answer(response, parse_mode="HTML")
 
 
 # ─── /broadcast — Hammaga xabar ─────────────────────────────────────────────
 @router.message(Command("broadcast"))
 async def cmd_broadcast(message: types.Message, bot: Bot):
-    if not is_admin(message.from_user.id):
+    if not message.from_user or not is_admin(message.from_user.id):
         return
 
-    broadcast_msg = message.text.replace("/broadcast", "").strip()
+    broadcast_msg = (message.text or "").replace("/broadcast", "").strip()
     if not broadcast_msg:
         error = config.get_emoji("ERROR", "❌")
         await message.answer(f"{error} Xabar matnini kiriting: <code>/broadcast Salom!</code>", parse_mode="HTML")
@@ -104,13 +105,13 @@ async def cmd_broadcast(message: types.Message, bot: Bot):
         f"📊 Jami: {len(user_ids)}",
         parse_mode="HTML"
     )
-    logger.info("Broadcast: admin={}, muvaffaqiyatli={}, xatolik={}", message.from_user.id, count, failed)
+    logger.info("Broadcast: admin={}, muvaffaqiyatli={}, xatolik={}", message.from_user.id, count, failed)  # from_user checked above
 
 
 # ─── /errors — Oxirgi xatolar ───────────────────────────────────────────────
 @router.message(Command("errors"))
 async def cmd_errors(message: types.Message):
-    if not is_admin(message.from_user.id):
+    if not message.from_user or not is_admin(message.from_user.id):
         return
 
     errors = get_recent_errors(10)
@@ -131,13 +132,13 @@ async def cmd_errors(message: types.Message):
         )
 
     await message.answer("\n".join(lines), parse_mode="HTML")
-    logger.info("/errors: admin={}, xatolar_soni={}", message.from_user.id, len(errors))
+    logger.info("/errors: admin={}, xatolar_soni={}", message.from_user.id, len(errors))  # from_user checked above
 
 
 # ─── /ping — Health check ───────────────────────────────────────────────────
 @router.message(Command("ping"))
 async def cmd_ping(message: types.Message):
-    if not is_admin(message.from_user.id):
+    if not message.from_user or not is_admin(message.from_user.id):
         return
 
     # Javob vaqtini hisoblash
@@ -190,12 +191,12 @@ async def cmd_ping(message: types.Message):
         f"{stats_icon} <b>Kesh Hit:</b> {stats['cache_hits']} / <b>Miss:</b> {stats['cache_misses']}",
         parse_mode="HTML"
     )
-    logger.info("/ping: latency={}ms, mem={}MB, uptime={}", latency, mem_mb, uptime_str)
+    logger.info("/ping: latency={}ms, mem={}MB, uptime={}", latency, mem_mb, uptime_str)  # from_user checked above
 
 # ─── /clearcache — Keshni tozalash ───────────────────────────────────────────
 @router.message(Command("clearcache"))
 async def cmd_clear_cache(message: types.Message):
-    if not is_admin(message.from_user.id):
+    if not message.from_user or not is_admin(message.from_user.id):
         return
     
     await db.clear_cache()

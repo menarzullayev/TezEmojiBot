@@ -1,0 +1,58 @@
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+exclude = ["venv", "scratch", ".git", "__pycache__"]
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle errors
+    "F",    # pyflakes
+    "I",    # isort
+    "UP",   # pyupgrade
+    "B",    # flake8-bugbear
+    "ASYNC",# flake8-async
+    "RUF",  # ruff-specific
+]
+ignore = [
+    "E501",    # line too long (100 chars is enough, some bot messages are long)
+    "B008",    # do not perform function calls in default arguments
+    "RUF001",  # ambiguous unicode characters (we use emojis in strings)
+    "RUF002",  # ambiguous unicode in docstring
+    "RUF003",  # ambiguous unicode in comment
+    "ASYNC240", # os.path in async — we use asyncio not trio/anyio
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["config", "db", "handlers", "middleware", "utils", "tasks", "celery_app"]
+
+[tool.mypy]
+python_version = "3.12"
+warn_return_any = true
+warn_unused_ignores = true
+check_untyped_defs = true
+no_implicit_optional = true
+strict_optional = true
+exclude = ["venv/", "scratch/"]
+
+[[tool.mypy.overrides]]
+module = [
+    "rlottie_python",
+    "imageio",
+    "imageio_ffmpeg",
+    "celery",
+    "celery.*",
+    "redis.*",
+    "aiosqlite",
+    "asyncpg",
+    "PIL.*",
+    "numpy",
+    "loguru",
+    "psutil",
+    "prometheus_client",
+]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+pythonpath = ["."]
