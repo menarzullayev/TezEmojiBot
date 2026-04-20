@@ -1,5 +1,7 @@
 import asyncio
+import json
 import os
+import uuid
 import zipfile
 
 from aiogram import Bot, F, Router, types
@@ -284,6 +286,21 @@ async def cmd_invite(message: types.Message):
 
 # ─── Custom Emoji & Sticker Handlers ────────────────────────────────────────
 
+def _build_batch_keyboard(batch_uuid: str) -> InlineKeyboardMarkup:
+    _icons = {
+        "zip": "5778672437122045013", "gif": "5944777041709633960",
+        "mp4": "5258077307985207053", "webp": "6030466823290360017",
+        "png": "6030466823290360017",
+    }
+    def btn(label, fmt):
+        return InlineKeyboardButton(text=label, callback_data=f"bfmt:{fmt}:{batch_uuid}", icon_custom_emoji_id=_icons[fmt])
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [btn("ZIP", "zip"), btn("GIF", "gif"), btn("MP4", "mp4")],
+        [btn("WebP", "webp"), btn("PNG", "png")],
+        [InlineKeyboardButton(text="ALL", callback_data=f"bfmt:all:{batch_uuid}", icon_custom_emoji_id="5348095454527635884")],
+    ])
+
+
 @router.message(F.entities)
 async def handle_custom_emoji_msg(message: types.Message, bot: Bot):
     if not message.from_user:
@@ -292,34 +309,134 @@ async def handle_custom_emoji_msg(message: types.Message, bot: Bot):
     if not custom_emojis:
         return
 
-    logger.info("🎯 Custom emoji: user_id={}, text='{}'", message.from_user.id, message.text)
     lang = await get_lang(message.from_user.id)
     await db.add_user(
         message.from_user.id,
         username=message.from_user.username,
-        first_name=message.from_user.first_name
+        first_name=message.from_user.first_name,
     )
-
     preferred_fmt = await db.get_preferred_format(message.from_user.id)
 
-    for entity in custom_emojis:
-        emoji_id = entity.custom_emoji_id
-        if not emoji_id:
-            continue
+    # Deduplicate emoji IDs (bir xabarda 🌐🌐 → faqat bitta)
+    seen: set[str] = set()
+    unique: list[str] = []
+    for e in custom_emojis:
+        if e.custom_emoji_id and e.custom_emoji_id not in seen:
+            seen.add(e.custom_emoji_id)
+            unique.append(e.custom_emoji_id)
+    unique = unique[:5]  # max 5
+
+    logger.info("🎯 Custom emoji: user_id={}, count={}", message.from_user.id, len(unique))
+
+    # Bir API chaqiruvida barcha stickerlarni olish
+    sticker_list = await bot.get_custom_emoji_stickers(custom_emoji_ids=unique)
+    if not sticker_list:
+        return
+
+    # ── Bitta emoji → oddiy format tanlash ──────────────────────────────────
+    if len(sticker_list) == 1:
+        sticker = sticker_list[0]
+        emoji_id = unique[0]
         await db.log_emoji_usage(emoji_id)
-        stickers = await bot.get_custom_emoji_stickers(custom_emoji_ids=[emoji_id])
-        if not stickers:
-            continue
-        sticker = stickers[0]
         set_name = getattr(sticker, "set_name", None)
-        if sticker.is_animated:
-            stype = "tgs"
-        elif sticker.is_video:
-            stype = "webm"
-        else:
-            stype = "static_webp"
+        stype = "tgs" if sticker.is_animated else ("webm" if sticker.is_video else "static_webp")
         await show_format_selection(message, sticker, emoji_id, lang,
                                     sticker_type=stype, set_name=set_name, preferred_fmt=preferred_fmt)
+        return
+
+    # ── Bir nechta emoji → batch mode ───────────────────────────────────────
+    emojis_data = []
+    for emoji_id, sticker in zip(unique, sticker_list):
+        await db.log_emoji_usage(emoji_id)
+        await db.save_file_id(emoji_id, sticker.file_id, getattr(sticker, "set_name", None))
+        stype = "tgs" if sticker.is_animated else ("webm" if sticker.is_video else "static_webp")
+        emojis_data.append({
+            "id": emoji_id,
+            "file_id": sticker.file_id,
+            "sticker_type": stype,
+            "set_name": getattr(sticker, "set_name", None),
+        })
+
+    batch_uuid = uuid.uuid4().hex  # 32 hex chars, callback safe (≤64 bytes)
+    await config.redis_client.setex(
+        f"batch:{batch_uuid}", 3600,
+        json.dumps({"emojis": emojis_data}),
+    )
+
+    kb = _build_batch_keyboard(batch_uuid)
+    prompt = texts.get_text("batch_select_format", lang, count=len(emojis_data))
+    await message.reply(prompt, reply_markup=kb, parse_mode="HTML")
+
+
+@router.callback_query(F.data.startswith("bfmt:"))
+async def handle_batch_format(callback: CallbackQuery, bot: Bot):
+    if not callback.data or not isinstance(callback.message, types.Message):
+        return
+    _, fmt, batch_uuid = callback.data.split(":", 2)
+    lang = await get_lang(callback.from_user.id)
+
+    raw = await config.redis_client.get(f"batch:{batch_uuid}")
+    if not raw:
+        await callback.answer(texts.get_text("batch_expired", lang), show_alert=True)
+        return
+
+    batch_data = json.loads(raw)
+    emojis = batch_data["emojis"]
+
+    await callback.answer(texts.get_text("batch_queued", lang, count=len(emojis)))
+    await config.redis_client.delete(f"batch:{batch_uuid}")
+
+    # Keyboard'ni o'chirish — qayta bosilmasin
+    try:
+        await callback.message.edit_reply_markup(reply_markup=None)
+    except Exception:
+        pass
+
+    for emoji_info in emojis:
+        sticker_id = emoji_info["id"]
+        file_id    = emoji_info["file_id"]
+        set_name   = emoji_info.get("set_name")
+
+        status_msg = await callback.message.answer(
+            texts.get_text("processing", lang, progress_bar=texts.get_progress_bar(10), percent=10),
+            parse_mode="HTML",
+        )
+        workspace = create_workspace()
+        raw_path = os.path.join(workspace, "raw_input.tgs")
+
+        try:
+            file = await bot.get_file(file_id)
+            await bot.download_file(file.file_path or "", raw_path)
+            actual_type = detect_sticker_type(raw_path)
+
+            if fmt == "all":
+                if actual_type == "tgs":
+                    formats_to_do = ["zip", "tgs", "gif", "mp4", "webp", "png"]
+                elif actual_type == "webm":
+                    formats_to_do = ["zip", "gif", "mp4", "webp", "png"]
+                else:
+                    formats_to_do = ["png", "webp", "zip"]
+            else:
+                formats_to_do = [fmt]
+
+            from tasks import process_sticker_task
+            process_sticker_task.delay(
+                callback.message.chat.id,
+                status_msg.message_id,
+                actual_type,
+                raw_path,
+                formats_to_do,
+                sticker_id,
+                workspace,
+                lang,
+                set_name,
+                False,  # show_reselect=False — batch uchun takroriy keyboard yo'q
+            )
+        except Exception as e:
+            logger.error("Batch emoji {} error: {}", sticker_id, e)
+            await status_msg.edit_text(
+                texts.get_text("error", lang, error=str(e)[:100]), parse_mode="HTML"
+            )
 
 
 @router.message(F.sticker)

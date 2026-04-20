@@ -63,11 +63,11 @@ def _fmt_size(path: str) -> str:
 
 
 @app.task(bind=True)
-def process_sticker_task(self, chat_id, message_id, sticker_type, raw_path, formats_to_do, sticker_id, workspace, lang, set_name=None):
+def process_sticker_task(self, chat_id, message_id, sticker_type, raw_path, formats_to_do, sticker_id, workspace, lang, set_name=None, show_reselect=True):
     t0 = time.monotonic()
     try:
         asyncio.run(
-            _async_process_sticker(chat_id, message_id, sticker_type, raw_path, formats_to_do, sticker_id, workspace, lang, set_name)
+            _async_process_sticker(chat_id, message_id, sticker_type, raw_path, formats_to_do, sticker_id, workspace, lang, set_name, show_reselect)
         )
         tasks_total.labels(task_type="sticker", status="success").inc()
         task_duration_seconds.labels(task_type="sticker").observe(time.monotonic() - t0)
@@ -90,7 +90,7 @@ async def _redis_cache(emoji_id: str, fmt: str, file_id: str) -> None:
         logger.warning("Redis cache write failed: {}", e)
 
 
-async def _async_process_sticker(chat_id, message_id, sticker_type, raw_path, formats_to_do, sticker_id, workspace, lang, set_name=None):
+async def _async_process_sticker(chat_id, message_id, sticker_type, raw_path, formats_to_do, sticker_id, workspace, lang, set_name=None, show_reselect=True):
     bot = Bot(token=config.BOT_TOKEN)
 
     async def update_progress(percent, current_format=None):
@@ -184,13 +184,14 @@ async def _async_process_sticker(chat_id, message_id, sticker_type, raw_path, fo
             parse_mode="HTML",
         )
 
-        kb = _build_reselect_keyboard(sticker_id, lang, sticker_type, set_name)
-        await bot.send_message(
-            chat_id,
-            texts.get_text("select_another", lang),
-            reply_markup=kb,
-            parse_mode="HTML",
-        )
+        if show_reselect:
+            kb = _build_reselect_keyboard(sticker_id, lang, sticker_type, set_name)
+            await bot.send_message(
+                chat_id,
+                texts.get_text("select_another", lang),
+                reply_markup=kb,
+                parse_mode="HTML",
+            )
 
     except asyncio.TimeoutError:
         logger.error("Celery sticker task timeout")
