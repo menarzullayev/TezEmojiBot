@@ -16,12 +16,70 @@ import config
 
 def detect_sticker_type(file_path: str) -> str:
     """Detects sticker format by reading magic bytes.
-    Returns: 'tgs' for Lottie/gzip, 'webm' for video stickers."""
+    Returns: 'tgs' | 'webm' | 'static_webp'"""
     with open(file_path, 'rb') as f:
-        header = f.read(4)
+        header = f.read(12)
     if header[:2] == b'\x1f\x8b':
         return 'tgs'
+    if header[:4] == b'RIFF' and header[8:12] == b'WEBP':
+        return 'static_webp'
     return 'webm'
+
+
+def export_static_to_png(input_path: str, png_path: str) -> bool:
+    """Convert static WebP/sticker to lossless 512x512 RGBA PNG."""
+    try:
+        img = Image.open(input_path).convert("RGBA")
+        if img.size != (512, 512):
+            img = img.resize((512, 512), Image.LANCZOS)
+        img.save(png_path, "PNG", optimize=False, compress_level=1)
+        return True
+    except Exception as e:
+        logger.error("Static PNG export error: {}", e)
+        return False
+
+
+def export_tgs_frame_png(tgs_path: str, png_path: str) -> bool:
+    """Export best-looking (middle) frame from TGS as 512x512 RGBA PNG."""
+    try:
+        anim = LottieAnimation.from_tgs(tgs_path)
+        total_frames = anim.lottie_animation_get_totalframe()
+        frame_num = total_frames // 2  # middle frame — most visually complete
+        buffer = anim.lottie_animation_render(frame_num=frame_num, width=512, height=512)
+        img = Image.frombuffer("RGBA", (512, 512), buffer, "raw", "BGRA")
+        img.save(png_path, "PNG", optimize=False, compress_level=1)
+        return True
+    except Exception as e:
+        logger.error("TGS frame PNG export error: {}", e)
+        return False
+
+
+def export_webm_frame_png(webm_path: str, png_path: str) -> bool:
+    """Extract middle frame from WebM video sticker as 512x512 PNG (sync, call via executor)."""
+    import json as _json
+    import subprocess
+    try:
+        probe = subprocess.run(
+            ['ffprobe', '-v', 'quiet', '-print_format', 'json', '-show_streams', webm_path],
+            capture_output=True, text=True, timeout=10,
+        )
+        duration = 1.0
+        try:
+            info = _json.loads(probe.stdout)
+            duration = float(info['streams'][0].get('duration', '1.0'))
+        except Exception:
+            pass
+        mid = duration / 2.0
+
+        result = subprocess.run(
+            ['ffmpeg', '-y', '-ss', str(mid), '-i', webm_path,
+             '-vframes', '1', '-vf', 'scale=512:512:flags=lanczos', png_path],
+            capture_output=True, timeout=15,
+        )
+        return result.returncode == 0 and os.path.exists(png_path) and os.path.getsize(png_path) > 0
+    except Exception as e:
+        logger.error("WebM frame PNG export error: {}", e)
+        return False
 
 
 async def process_webm_to_raster(input_path, gif_path, webp_path):

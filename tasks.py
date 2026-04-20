@@ -15,22 +15,32 @@ from utils import processor, texts
 from utils.metrics import task_duration_seconds, tasks_total
 
 
-def _build_reselect_keyboard(sticker_id: str, lang: str, is_tgs: bool, set_name: str | None) -> InlineKeyboardMarkup:
+def _build_reselect_keyboard(sticker_id: str, lang: str, sticker_type: str, set_name: str | None) -> InlineKeyboardMarkup:
     _emoji = {
-        "zip": "5778672437122045013",
-        "tgs": "5944777041709633960",
-        "gif": "5944777041709633960",
+        "zip":  "5778672437122045013",
+        "tgs":  "5944777041709633960",
+        "gif":  "5944777041709633960",
         "webp": "6030466823290360017",
-        "mp4": "5258077307985207053",
+        "mp4":  "5258077307985207053",
+        "png":  "6030466823290360017",
     }
     def btn(label, fmt):
         return InlineKeyboardButton(text=label, callback_data=f"fmt:{fmt}:{sticker_id}", icon_custom_emoji_id=_emoji[fmt])
 
-    rows = [
-        [btn("ZIP", "zip"), btn("GIF", "gif"), btn("MP4", "mp4")],
-        [btn("WebP", "webp")] + ([btn("TGS", "tgs")] if is_tgs else []),
-        [InlineKeyboardButton(text="ALL", callback_data=f"fmt:all:{sticker_id}", icon_custom_emoji_id="5348095454527635884")],
-    ]
+    if sticker_type == "static_webp":
+        rows = [
+            [btn("PNG", "png"), btn("WebP", "webp"), btn("ZIP", "zip")],
+            [InlineKeyboardButton(text="ALL", callback_data=f"fmt:all:{sticker_id}", icon_custom_emoji_id="5348095454527635884")],
+        ]
+    else:
+        row2 = [btn("WebP", "webp"), btn("PNG", "png")]
+        if sticker_type == "tgs":
+            row2.append(btn("TGS", "tgs"))
+        rows = [
+            [btn("ZIP", "zip"), btn("GIF", "gif"), btn("MP4", "mp4")],
+            row2,
+            [InlineKeyboardButton(text="ALL", callback_data=f"fmt:all:{sticker_id}", icon_custom_emoji_id="5348095454527635884")],
+        ]
     if set_name:
         rows.append([InlineKeyboardButton(
             text=texts.get_text("pack_btn", lang),
@@ -115,9 +125,11 @@ async def _async_process_sticker(chat_id, message_id, sticker_type, raw_path, fo
                     await asyncio.get_running_loop().run_in_executor(None, processor.export_to_raster, raw_path, gif_path, webp_path)
                 elif f == "mp4":
                     await asyncio.get_running_loop().run_in_executor(None, processor.render_to_video, raw_path, res_path)
-            else:  # webm
+                elif f == "png":
+                    await asyncio.get_running_loop().run_in_executor(None, processor.export_tgs_frame_png, raw_path, res_path)
+            elif sticker_type == "webm":
                 if f == "tgs":
-                    continue  # webm stikerlar uchun TGS yo'q
+                    continue
                 elif f == "zip":
                     await asyncio.get_running_loop().run_in_executor(None, processor.process_webm_to_zip, raw_path, res_path)
                 elif f in ("gif", "webp"):
@@ -126,6 +138,17 @@ async def _async_process_sticker(chat_id, message_id, sticker_type, raw_path, fo
                     await processor.process_webm_to_raster(raw_path, gif_path, webp_path)
                 elif f == "mp4":
                     await processor.process_webm_to_video(raw_path, res_path)
+                elif f == "png":
+                    await asyncio.get_running_loop().run_in_executor(None, processor.export_webm_frame_png, raw_path, res_path)
+            else:  # static_webp
+                if f == "png":
+                    await asyncio.get_running_loop().run_in_executor(None, processor.export_static_to_png, raw_path, res_path)
+                elif f == "webp":
+                    shutil.copy(raw_path, res_path)
+                elif f == "zip":
+                    await asyncio.get_running_loop().run_in_executor(None, processor.process_webm_to_zip, raw_path, res_path)
+                else:
+                    continue  # gif, mp4, tgs — static uchun qo'llanilmaydi
 
             gc.collect()
 
@@ -161,7 +184,7 @@ async def _async_process_sticker(chat_id, message_id, sticker_type, raw_path, fo
             parse_mode="HTML",
         )
 
-        kb = _build_reselect_keyboard(sticker_id, lang, sticker_type == "tgs", set_name)
+        kb = _build_reselect_keyboard(sticker_id, lang, sticker_type, set_name)
         await bot.send_message(
             chat_id,
             texts.get_text("select_another", lang),

@@ -41,37 +41,46 @@ def get_msg_file_id(msg: types.Message) -> str | None:
         return msg.video.file_id
     return None
 
-def _build_format_keyboard(sticker_id: str, lang: str, is_tgs: bool, set_name: str | None, preferred_fmt: str | None) -> InlineKeyboardMarkup:
+def _build_format_keyboard(sticker_id: str, lang: str, sticker_type: str, set_name: str | None, preferred_fmt: str | None) -> InlineKeyboardMarkup:
     """Build the format selection keyboard."""
     def btn(text, fmt):
-        data = f"fmt:{fmt}:{sticker_id}"
-        emoji_map = {
-            "zip": "5778672437122045013",
-            "tgs": "5944777041709633960",
-            "gif": "5944777041709633960",
+        _icons = {
+            "zip":  "5778672437122045013",
+            "tgs":  "5944777041709633960",
+            "gif":  "5944777041709633960",
             "webp": "6030466823290360017",
-            "mp4": "5258077307985207053",
+            "mp4":  "5258077307985207053",
+            "png":  "6030466823290360017",
         }
         label = f"★ {text}" if preferred_fmt == fmt else text
-        return InlineKeyboardButton(text=label, callback_data=data, icon_custom_emoji_id=emoji_map.get(fmt, ""))
+        return InlineKeyboardButton(text=label, callback_data=f"fmt:{fmt}:{sticker_id}", icon_custom_emoji_id=_icons.get(fmt, ""))
 
-    row1 = [btn("ZIP", "zip"), btn("GIF", "gif"), btn("MP4", "mp4")]
-    row2 = [btn("WebP", "webp")]
-    if is_tgs:
-        row2.append(btn("TGS", "tgs"))
-    row3 = [InlineKeyboardButton(
+    all_btn = InlineKeyboardButton(
         text="★ ALL" if preferred_fmt else "ALL",
         callback_data=f"fmt:all:{sticker_id}",
-        icon_custom_emoji_id="5348095454527635884"
-    )]
+        icon_custom_emoji_id="5348095454527635884",
+    )
 
-    rows = [row1, row2, row3]
+    if sticker_type == "static_webp":
+        rows = [
+            [btn("PNG", "png"), btn("WebP", "webp"), btn("ZIP", "zip")],
+            [all_btn],
+        ]
+    else:
+        row2 = [btn("WebP", "webp"), btn("PNG", "png")]
+        if sticker_type == "tgs":
+            row2.append(btn("TGS", "tgs"))
+        rows = [
+            [btn("ZIP", "zip"), btn("GIF", "gif"), btn("MP4", "mp4")],
+            row2,
+            [all_btn],
+        ]
 
     if set_name:
         rows.append([InlineKeyboardButton(
             text=texts.get_text("pack_btn", lang),
             callback_data=f"pack_preview:{set_name}",
-            icon_custom_emoji_id="5778672437122045013"
+            icon_custom_emoji_id="5778672437122045013",
         )])
 
     return InlineKeyboardMarkup(inline_keyboard=rows)
@@ -177,6 +186,7 @@ async def cmd_format(message: types.Message):
         ],
         [
             InlineKeyboardButton(text=f"{'★ ' if current=='webp' else ''}WebP", callback_data="set_fmt:webp"),
+            InlineKeyboardButton(text=f"{'★ ' if current=='png' else ''}PNG",  callback_data="set_fmt:png"),
             InlineKeyboardButton(text=f"{'★ ' if current=='mp4' else ''}MP4",  callback_data="set_fmt:mp4"),
         ],
         [InlineKeyboardButton(text=texts.get_text("format_none_btn", lang), callback_data="set_fmt:none")],
@@ -302,8 +312,14 @@ async def handle_custom_emoji_msg(message: types.Message, bot: Bot):
             continue
         sticker = stickers[0]
         set_name = getattr(sticker, "set_name", None)
+        if sticker.is_animated:
+            stype = "tgs"
+        elif sticker.is_video:
+            stype = "webm"
+        else:
+            stype = "static_webp"
         await show_format_selection(message, sticker, emoji_id, lang,
-                                    is_tgs=True, set_name=set_name, preferred_fmt=preferred_fmt)
+                                    sticker_type=stype, set_name=set_name, preferred_fmt=preferred_fmt)
 
 
 @router.message(F.sticker)
@@ -319,16 +335,19 @@ async def handle_sticker_msg(message: types.Message):
         first_name=message.from_user.first_name
     )
 
-    if not sticker.is_animated and not sticker.is_video:
-        lang = await get_lang(message.from_user.id)
-        await message.answer(texts.get_text("not_animated", lang), parse_mode="HTML")
-        return
-
     lang = await get_lang(message.from_user.id)
     preferred_fmt = await db.get_preferred_format(message.from_user.id)
     await db.log_emoji_usage(sticker.file_unique_id)
+
+    if sticker.is_animated:
+        stype = "tgs"
+    elif sticker.is_video:
+        stype = "webm"
+    else:
+        stype = "static_webp"
+
     await show_format_selection(message, sticker, sticker.file_unique_id, lang,
-                                is_tgs=sticker.is_animated, set_name=sticker.set_name,
+                                sticker_type=stype, set_name=sticker.set_name,
                                 preferred_fmt=preferred_fmt)
 
 
@@ -385,14 +404,18 @@ async def show_format_selection(
     sticker,
     sticker_id: str,
     lang: str,
-    is_tgs: bool = True,
+    sticker_type: str = "tgs",
     set_name: str | None = None,
     preferred_fmt: str | None = None,
 ):
     await db.save_file_id(sticker_id, sticker.file_id, getattr(sticker, "set_name", None))
-    kb = _build_format_keyboard(sticker_id, lang, is_tgs, set_name, preferred_fmt)
-    fmt_key = "select_format_default" if preferred_fmt else "select_format"
-    prompt = texts.get_text(fmt_key, lang, fmt=preferred_fmt.upper() if preferred_fmt else "")
+    kb = _build_format_keyboard(sticker_id, lang, sticker_type, set_name, preferred_fmt)
+    if sticker_type == "static_webp":
+        prompt = texts.get_text("select_format_static", lang)
+    elif preferred_fmt:
+        prompt = texts.get_text("select_format_default", lang, fmt=preferred_fmt.upper())
+    else:
+        prompt = texts.get_text("select_format", lang)
     await message.reply(prompt, reply_markup=kb, parse_mode="HTML")
 
 
@@ -498,9 +521,12 @@ async def process_selected_format(callback, bot, fmt, file_id, sticker_id, lang,
             sticker_type = detect_sticker_type(raw_path)
 
             if fmt == "all":
-                formats_to_do = ["zip", "gif", "mp4", "webp"]
                 if sticker_type == "tgs":
-                    formats_to_do.insert(1, "tgs")
+                    formats_to_do = ["zip", "tgs", "gif", "mp4", "webp", "png"]
+                elif sticker_type == "webm":
+                    formats_to_do = ["zip", "gif", "mp4", "webp", "png"]
+                else:  # static_webp
+                    formats_to_do = ["png", "webp", "zip"]
             else:
                 formats_to_do = [fmt]
 
