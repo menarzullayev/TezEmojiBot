@@ -17,5 +17,15 @@ db/*.db
 .DS_Store
 Thumbs.db
 
+# Test artifacts
+.coverage
+htmlcov/
+.pytest_cache/
+
+# Celery
+celerybeat-schedule.db
+celerybeat-schedule
+
 # Scratch / exploratory
 scratch/
+tree.txt
