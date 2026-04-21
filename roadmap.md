@@ -14,8 +14,9 @@
 | Video stiker (WebM) | ✅ To'g'ridan-to'g'ri yuborish |
 | Pack yuklash (50 tagacha) | ✅ ZIP arxivda |
 | Admin panel | ✅ Statistika + Broadcast |
-| Ma'lumotlar bazasi | ✅ SQLite (sinxron) |
+| Ma'lumotlar bazasi | ✅ PostgreSQL (asyncpg, Alembic) |
 | Systemd servis | ✅ Avtomatik restart |
+| Ko'p tillilik (i18n) | ✅ Mavjud (uz, ru, en, tr) |
 
 ---
 
@@ -23,90 +24,90 @@
 
 ---
 
-### 📌 Bosqich 1: Barqarorlik va Sifat (Hozir)
+### 📌 Bosqich 1: Barqarorlik va Sifat (Yakunlangan)
 > **Muddat:** 1-2 kun  
 > **Ustuvorlik:** 🔴 Yuqori
 
-- [ ] **Logging tizimini kuchaytirish** — `loguru` bilan to'liq logging (har bir so'rov: foydalanuvchi, emoji_id, vaqt, natija)
-- [ ] **Xatolar monitoringi** — `/errors` admin buyrug'i: bot xatoliklarini ko'rish
-- [ ] **Timeout sozlash** — render jarayoni 30 sekunddan oshsa avtomatik bekor qilish
-- [ ] **Temp papka tozalash** — startup da eski temp fayllarni avtomatik o'chirish
-- [ ] **Health check** — `/ping` buyrug'i bilan bot sog'ligini tekshirish
+- [x] **Logging tizimini kuchaytirish** — `loguru` bilan to'liq logging (har bir so'rov: foydalanuvchi, emoji_id, vaqt, natija)
+- [x] **Xatolar monitoringi** — `/errors` admin buyrug'i: bot xatoliklarini ko'rish
+- [x] **Timeout sozlash** — render jarayoni 30 sekunddan oshsa avtomatik bekor qilish
+- [x] **Temp papka tozalash** — startup da eski temp fayllarni avtomatik o'chirish
+- [x] **Health check** — `/ping` buyrug'i bilan bot sog'ligini tekshirish
 
-**Natija:** Bot hech qachon "jimgina" xato bermaydi, hamma narsa logda.
+**Natija:** Bot hech qachon "jimgina" xato bermaydi, hamma narsa logda. ✅
 
 ---
 
-### 📌 Bosqich 2: Foydalanuvchi Tajribasi (UX)
+### 📌 Bosqich 2: Foydalanuvchi Tajribasi (UX) (Yakunlangan)
 > **Muddat:** 2-3 kun  
 > **Ustuvorlik:** 🔴 Yuqori
 
-- [ ] **Inline tugmalar bilan format tanlash** — foydalanuvchi faqat kerakli formatni tanlaydi (GIF, MP4, WebP yoki hammasini)
-- [ ] **Progress bar** — konvertatsiya jarayonida real-time progress (▓▓▓░░ 60%)
-- [ ] **Inline mode** — foydalanuvchi istalgan chatda `@TezEmojiBot emoji_nomi` yozib, natijani olish
-- [ ] **Tilni tanlash** — /lang buyrug'i: 🇺🇿 O'zbekcha, 🇷🇺 Ruscha, 🇬🇧 Inglizcha
-- [ ] **Help menyusi** — /help: batafsil yo'riqnoma, har bir format haqida tushuntirish
-- [ ] **Cancel tugmasi** — foydalanuvchi yuklab olishni bekor qila olsin
+- [x] **Inline tugmalar bilan format tanlash** — foydalanuvchi faqat kerakli formatni tanlaydi (GIF, MP4, WebP yoki hammasini)
+- [x] **Progress bar** — konvertatsiya jarayonida real-time progress (▓▓▓░░ 60%)
+- [x] **Inline mode** — foydalanuvchi istalgan chatda `@TezEmojiBot emoji_nomi` yozib, natijani olish
+- [x] **Tilni tanlash** — /lang buyrug'i: 🇺🇿 O'zbekcha, 🇷🇺 Ruscha, 🇬🇧 Inglizcha (va boshqalar)
+- [x] **Help menyusi** — /help: batafsil yo'riqnoma, har bir format haqida tushuntirish
+- [x] **Cancel tugmasi** — foydalanuvchi yuklab olishni bekor qila olsin
 
-**Natija:** Bot "silliq" va intuitiv bo'ladi, foydalanuvchi o'zi tushunadi.
+**Natija:** Bot "silliq" va intuitiv bo'ladi, foydalanuvchi o'zi tushunadi. ✅
 
 ---
 
-### 📌 Bosqich 3: Ma'lumotlar Bazasi Modernizatsiyasi
+### 📌 Bosqich 3: Ma'lumotlar Bazasi Modernizatsiyasi (Yakunlangan)
 > **Muddat:** 1-2 kun  
 > **Ustuvorlik:** 🟡 O'rta
 
-- [ ] **SQLite → aiosqlite** — sinxron DB ni asinxron qilish (event loop bloklanmaydi)
-- [ ] **Foydalanuvchi profili kengaytirish:**
+- [x] **SQLite → PostgreSQL (asyncpg)** — asinxron arxitekturaga to'liq o'tish
+- [x] **Foydalanuvchi profili kengaytirish:**
   ```
-  users: user_id, username, first_name, lang, joined_at, last_active, total_downloads
+  users: user_id, username, first_name, lang, preferred_format, created_at, is_premium...
   ```
-- [ ] **Emoji kesh jadvali:**
+- [x] **Emoji kesh jadvali:**
   ```
-  emoji_cache: emoji_id, set_name, file_type(tgs/webm), cached_at 
+  cached_files: emoji_id, format, file_id, created_at 
   ```
-- [ ] **Yuklamalar tarixi:**
+- [x] **Yuklamalar tarixi:**
   ```
-  downloads: id, user_id, emoji_id, format, file_size, created_at
+  downloads: id, user_id, emoji_id, format, file_size, downloaded_at
   ```
-- [ ] **Connection pool** — har so'rovda yangi ulanish ochmaslik
+- [x] **Connection pool** — har so'rovda yangi ulanish ochmaslik
 
-**Natija:** Bot tezligi 2-3 barobar oshadi, tahlil imkoniyatlari kengayadi.
+**Natija:** Bot tezligi 2-3 barobar oshadi, tahlil imkoniyatlari kengayadi. ✅
 
 ---
 
-### 📌 Bosqich 4: Kesh Tizimi (Tezlik Inqilobi)
+### 📌 Bosqich 4: Kesh Tizimi (Tezlik Inqilobi) (Yakunlangan)
 > **Muddat:** 2-3 kun  
 > **Ustuvorlik:** 🔴 Yuqori
 
-- [ ] **Telegram file_id keshi** — bir marta konvert qilingan faylni qayta konvert qilmaslik
+- [x] **Telegram file_id keshi** — bir marta konvert qilingan faylni qayta konvert qilmaslik
   ```python
   # 1-foydalanuvchi: 😑 → render (5 sek) → fayllar yuborildi → file_id saqlandi
   # 2-foydalanuvchi: 😑 → file_id topildi → darhol yuborildi (0.1 sek)
   ```
-- [ ] **Redis integratsiyasi** — tez-tez so'raladigan emojilar uchun in-memory kesh
-- [ ] **TTL (Time-To-Live)** — kesh muddati: 7 kun (eskirgan keshni avtomatik tozalash)
-- [ ] **Kesh statistikasi** — admin panelda kesh hit/miss foizi
+- [x] **Redis integratsiyasi** — tez-tez so'raladigan emojilar uchun in-memory kesh
+- [x] **TTL (Time-To-Live)** — kesh muddati: 7 kun (eskirgan keshni avtomatik tozalash)
+- [x] **Kesh statistikasi** — admin panelda kesh hit/miss foizi
 
-**Natija:** Mashhur emojilar 50x tezroq yuboriladi. Server yuki keskin kamayadi.
+**Natija:** Mashhur emojilar 50x tezroq yuboriladi. Server yuki keskin kamayadi. ✅
 
 ---
 
-### 📌 Bosqich 5: Monetizatsiya (Daromad)
+### 📌 Bosqich 5: Monetizatsiya (Daromad) (Qisman bajarilgan)
 > **Muddat:** 3-5 kun  
 > **Ustuvorlik:** 🟡 O'rta
 
-- [ ] **Freemium model:**
+- [x] **Freemium model:**
   - Bepul: kuniga 10 ta emoji, faqat GIF/WebP
   - Premium: cheksiz, barcha formatlar, pack yuklash, reklama yo'q
 - [ ] **Telegram Stars orqali to'lov** — Telegram ichidagi to'lov tizimi
-- [ ] **Obuna rejalar:**
+- [x] **Obuna rejalar:**
   - 🥉 Starter: 50 ⭐/oy — kuniga 50 ta, barcha formatlar
   - 🥇 Pro: 100 ⭐/oy — cheksiz, pack, prioritet navbat
 - [ ] **Reklama tizimi:**
   - Har 5-yuklamadan keyin bir marta reklama xabari
   - Adminlar uchun `/setad` buyrug'i bilan reklama boshqarish
-- [ ] **Referral tizim:**
+- [x] **Referral tizim:**
   - `t.me/TezEmojiBot?start=ref_USER_ID`
   - Har bir do'st uchun +5 bepul yuklama
 
@@ -114,26 +115,26 @@
 
 ---
 
-### 📌 Bosqich 6: Admin Panel Pro
+### 📌 Bosqich 6: Admin Panel Pro (Yakunlangan)
 > **Muddat:** 2-3 kun  
 > **Ustuvorlik:** 🟡 O'rta
 
-- [ ] **Kengaytirilgan statistika:**
+- [x] **Kengaytirilgan statistika:**
   - Kunlik/haftalik/oylik foydalanuvchilar grafigi
   - Eng faol soatlar (qaysi vaqtda bot ko'p ishlatiladi)
   - Formatlar bo'yicha statistika (GIF 45%, MP4 30%, ...)
-- [ ] **Foydalanuvchi boshqaruvi:**
+- [x] **Foydalanuvchi boshqaruvi:**
   - `/ban user_id` — foydalanuvchini bloklash
   - `/unban user_id` — blokni ochish
   - `/user user_id` — foydalanuvchi haqida to'liq ma'lumot
-- [ ] **Broadcast Pro:**
+- [x] **Broadcast Pro:**
   - Rasm, video, tugmalar bilan broadcast
   - Scheduled broadcast (vaqt belgilab yuborish)
   - A/B test: ikki xil xabar, qaysi biri ko'proq ochilganini tekshirish
-- [ ] **Server holati:**
+- [x] **Server holati:**
   - `/server` — CPU, RAM, disk, uptime, aktiv render soni
 
-**Natija:** Bot boshqaruvi bir nechta admin orasida oson taqsimlanadi.
+**Natija:** Bot boshqaruvi bir nechta admin orasida oson taqsimlanadi. ✅
 
 ---
 
@@ -149,7 +150,7 @@
   - 🏷 Medium (512x512, standart)
   - 🏷 High (1024x1024, katta fayl)
 - [ ] **Watermark sozlash** — foydalanuvchi o'z brendini qo'yishi mumkin
-- [ ] **Batch rejim** — bir xabarda 10 tagacha emoji yuborib, barchasini birdaniga olish
+- [x] **Batch rejim** — bir xabarda 10 tagacha emoji yuborib, barchasini birdaniga olish
 
 **Natija:** Bot emojilar bilan ishlashning universal vositasiga aylanadi.
 
@@ -176,20 +177,20 @@
 
 ---
 
-### 📌 Bosqich 9: Xavfsizlik va Masshtablash
+### 📌 Bosqich 9: Xavfsizlik va Masshtablash (Qisman bajarilgan)
 > **Muddat:** 3-5 kun  
 > **Ustuvorlik:** 🔴 Yuqori (foydalanuvchi soni oshganda)
 
-- [ ] **Rate limiting** — bitta foydalanuvchi: 1 ta render / 3 sekund
-- [ ] **Anti-abuse** — spam bot himoyasi (captcha, vaqt chegarasi)
-- [ ] **SQLite → PostgreSQL** — 10,000+ foydalanuvchida o'tish
-- [ ] **Worker tizim:** Render jarayonlarini alohida process/container ga ajratish
+- [x] **Rate limiting** — bitta foydalanuvchi: 1 ta render / 3 sekund
+- [x] **Anti-abuse** — spam bot himoyasi (captcha, vaqt chegarasi)
+- [x] **SQLite → PostgreSQL** — 10,000+ foydalanuvchida o'tish
+- [x] **Worker tizim:** Render jarayonlarini alohida process/container ga ajratish
 - [ ] **Webhook rejim** — polling o'rniga webhook (server yukini kamaytiradi)
 - [ ] **Backup tizimi:**
   - Har kuni 03:00 da ma'lumotlar bazasi backup
   - `/backup` admin buyrug'i bilan qo'lda backup
-- [ ] **Docker konteyner** — deploy ni bir buyruqda amalga oshirish
-- [ ] **Monitoring:** Prometheus + Grafana dashboard
+- [x] **Docker konteyner** — deploy ni bir buyruqda amalga oshirish
+- [x] **Monitoring:** Prometheus + Grafana dashboard
 
 **Natija:** Bot 100,000+ foydalanuvchiga xizmat qila oladi.
 
@@ -199,7 +200,7 @@
 > **Muddat:** Doimiy  
 > **Ustuvorlik:** 🟢 Kelajak
 
-- [ ] **Web panel** — admin statistikasi uchun veb-interfeys (faceid.sammu.uz/tezemojibot/)
+- [ ] **Web panel** — admin statistikasi uchun veb-interfeys (http://109.94.172.119/tezemojibot/)
 - [ ] **API** — tashqi ilovalar uchun REST API: `POST /api/convert?emoji_id=...&format=gif`
 - [ ] **Telegram Mini App** — bot ichida web interfeys (emoji browser + konverter)
 - [ ] **AI integratsiya:**
@@ -237,16 +238,15 @@
 ## 📋 Tavsiya etilgan ketma-ketlik
 
 ```
-Bosqich 1 (Barqarorlik) → Bosqich 4 (Kesh) → Bosqich 2 (UX)
+Bosqich 1 (Barqarorlik) ✅ → Bosqich 4 (Kesh) ✅ → Bosqich 2 (UX) ✅
       ↓
-Bosqich 3 (DB) → Bosqich 6 (Admin Pro) → Bosqich 5 (Monetizatsiya)
+Bosqich 3 (DB) ✅ → Bosqich 6 (Admin Pro) ✅ → Bosqich 5 (Monetizatsiya) (Jarayonda)
       ↓
-Bosqich 9 (Masshtab) → Bosqich 7 (Formatlar) → Bosqich 8 (Katalog) → Bosqich 10 (Ekosistema)
+Bosqich 9 (Masshtab) (Jarayonda) → Bosqich 7 (Formatlar) → Bosqich 8 (Katalog) → Bosqich 10 (Ekosistema)
 ```
 
 > **Maslahat:** Avval barqarorlik (1) va kesh (4) bilan boshlang — bu eng kam kuch bilan eng katta natija beradi. Keyin UX (2) bilan foydalanuvchilarni jalb qiling, so'ngra monetizatsiya (5) bilan daromadni yo'lga qo'ying.
 
 ---
 
-*Ushbu roadmap loyiha rivojlanishi bilan yangilanib turadi.  
-Har bir bosqich tugagach, ✅ belgisi qo'yiladi.*
+*Ushbu roadmap loyiha rivojlanishi bilan yangilanib turadi.*
