@@ -13,6 +13,7 @@ fi
 services=(
   tezemojibot
   tezemojibot_worker
+  tezemojibot_beat
 )
 
 echo "Running migrations..."
