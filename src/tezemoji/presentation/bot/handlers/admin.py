@@ -132,9 +132,21 @@ async def cmd_broadcast(message: types.Message, state: FSMContext, bot: Bot):
     # Backward compat: /broadcast text → send immediately
     inline_text = admin_service.parse_broadcast_text(message.text)
     if inline_text:
+        # Offset adjustment: remove "/broadcast " prefix length from entity offsets
+        prefix_len = len(re.match(r'/broadcast\s*', message.text or "").group(0))
+        entities = []
+        for e in (message.entities or []):
+            if e.type == "bot_command":
+                continue
+            new_offset = e.offset - prefix_len
+            if new_offset >= 0:
+                d = e.model_dump(exclude_none=True)
+                d["offset"] = new_offset
+                entities.append(d)
+
         user_ids = await user_repository.get_all_active_user_ids()
         status_msg = await message.answer(admin_service.build_broadcast_prompt(len(user_ids)), parse_mode="HTML")
-        payload = {"type": "text", "text": inline_text, "file_id": None, "entities": [], "buttons": []}
+        payload = {"type": "text", "text": inline_text, "file_id": None, "entities": entities, "buttons": []}
         result = await admin_service.execute_broadcast(bot, payload, user_ids)
         await status_msg.edit_text(
             admin_service.build_broadcast_result(result["success"], result["failed"], result["total"]),
