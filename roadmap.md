@@ -104,9 +104,9 @@
 - [x] **Obuna rejalar:**
   - 🥉 Starter: 50 ⭐/oy — kuniga 50 ta, barcha formatlar
   - 🥇 Pro: 100 ⭐/oy — cheksiz, pack, prioritet navbat
-- [ ] **Reklama tizimi:**
+- [x] **Reklama tizimi:**
   - Har 5-yuklamadan keyin bir marta reklama xabari
-  - Adminlar uchun `/setad` buyrug'i bilan reklama boshqarish
+  - Adminlar uchun `/setad` buyrug'i bilan reklama boshqarish ✅
 - [x] **Referral tizim:**
   - `t.me/TezEmojiBot?start=ref_USER_ID`
   - Har bir do'st uchun +5 bepul yuklama
