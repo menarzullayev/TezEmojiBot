@@ -433,10 +433,9 @@ TEXTS = {
     }
 }
 
-def get_text(key, lang="uz", **kwargs):
-    """Returns the localized text for a key."""
+def get_text(key: str, lang: str = "uz", **kwargs: object) -> str:
     lang_texts = TEXTS.get(lang, TEXTS["uz"])
-    text = lang_texts.get(key, TEXTS["uz"].get(key, key))
+    text: str = lang_texts.get(key, TEXTS["uz"].get(key, key)) or key
     if kwargs:
         return text.format(**kwargs)
     return text
