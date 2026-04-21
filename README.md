@@ -48,6 +48,12 @@ sudo apt install ffmpeg libcairo2-dev pkg-config python3-dev
 
 ## 📦 O'rnatish
 
+### 0. Environment namunasi
+
+```bash
+cp .env.example .env
+```
+
 ### 1. Repozitoriyani klonlash
 
 ```bash
@@ -91,7 +97,7 @@ Telegram ID ni bilish uchun: [@userinfobot](https://t.me/userinfobot)
 
 ### Oddiy (test uchun)
 ```bash
-/home/faceid/.projects/bots/.venv/bin/python main.py
+/home/faceid/.projects/bots/.venv/bin/python main_bot.py
 ```
 
 ### Systemd servisi orqali (production — tavsiya)
@@ -112,7 +118,7 @@ Type=simple
 User=faceid
 Group=faceid
 WorkingDirectory=/home/faceid/.projects/bots/TezEmojiBot
-ExecStart=/home/faceid/.projects/bots/.venv/bin/python main.py
+ExecStart=/home/faceid/.projects/bots/.venv/bin/python main_bot.py
 Restart=always
 RestartSec=5
 StandardOutput=journal
@@ -142,13 +148,25 @@ sudo systemctl status tezemojibot   # Holat tekshirish
 | `journalctl -u tezemojibot -f` | Real-time loglarni kuzatish |
 | `journalctl -u tezemojibot -n 50` | So'nggi 50 qator log |
 
+## 🧱 Migrations
+
+```bash
+./scripts/migrate.sh
+```
+
+## ✅ Preflight
+
+```bash
+./scripts/preflight.sh
+```
+
 ---
 
 ## 📂 Loyiha tuzilishi
 
 ```
 TezEmojiBot/
-├── main.py              # Botning kirish nuqtasi
+├── main_bot.py          # Botning asosiy kirish nuqtasi
 ├── config.py            # BOT_TOKEN, ADMIN_IDS, sozlamalar
 ├── requirements.txt     # Python kutubxonalar ro'yxati
 ├── deploy.sh            # Deploy skripti

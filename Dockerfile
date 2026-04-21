@@ -40,9 +40,9 @@ RUN mkdir -p downloads temp db logs && chown -R botuser:botuser downloads temp d
 
 USER botuser
 
-EXPOSE 8443
+EXPOSE 9091
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
-    CMD python3 -c "import urllib.request; urllib.request.urlopen('http://localhost:8443/health')"
+    CMD python3 -c "import urllib.request; urllib.request.urlopen('http://localhost:9091/ready')"
 
-CMD ["python3", "main.py"]
+CMD ["python3", "main_bot.py"]

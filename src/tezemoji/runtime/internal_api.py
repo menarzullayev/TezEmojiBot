@@ -1,0 +1,84 @@
+import asyncio
+
+from aiohttp import web
+from loguru import logger
+
+import config
+import db.database as db
+from tezemoji.infrastructure.db.core import get_pool
+from utils.metrics import get_metrics_response, refresh_user_count
+
+INTERNAL_HOST = "0.0.0.0"
+INTERNAL_PORT = 9091
+
+
+async def handle_metrics(_request: web.Request) -> web.Response:
+    await refresh_user_count()
+    body, _ = get_metrics_response()
+    return web.Response(
+        body=body,
+        content_type="text/plain",
+        charset="utf-8",
+        headers={"X-Content-Type-Options": "nosniff"},
+    )
+
+
+async def handle_health(_request: web.Request) -> web.Response:
+    db_ok = get_pool() is not None
+    redis_ok = False
+    try:
+        await config.redis_client.ping()  # type: ignore[misc]
+        redis_ok = True
+    except Exception:
+        pass
+    status = 200 if (db_ok and redis_ok) else 503
+    return web.json_response(
+        {"status": "ok" if status == 200 else "degraded", "db": db_ok, "redis": redis_ok},
+        status=status,
+    )
+
+
+async def handle_ready(_request: web.Request) -> web.Response:
+    db_ok = get_pool() is not None
+    redis_ok = False
+    try:
+        await config.redis_client.ping()  # type: ignore[misc]
+        redis_ok = True
+    except Exception:
+        pass
+    ready = db_ok and redis_ok
+    return web.json_response(
+        {
+            "ready": ready,
+            "version": config.SERVICE_VERSION,
+            "components": {"db": db_ok, "redis": redis_ok},
+        },
+        status=200 if ready else 503,
+    )
+
+
+def create_internal_app() -> web.Application:
+    app = web.Application()
+    app.router.add_get("/metrics", handle_metrics)
+    app.router.add_get("/health", handle_health)
+    app.router.add_get("/ready", handle_ready)
+    return app
+
+
+async def run_internal_server() -> web.AppRunner:
+    runner = web.AppRunner(create_internal_app())
+    await runner.setup()
+    site = web.TCPSite(runner, INTERNAL_HOST, INTERNAL_PORT)
+    await site.start()
+    logger.info("Internal server: http://{}:{}", INTERNAL_HOST, INTERNAL_PORT)
+    return runner
+
+
+async def serve_internal_api() -> None:
+    await db.init_db()
+    runner = await run_internal_server()
+    stop_event = asyncio.Event()
+    try:
+        await stop_event.wait()
+    finally:
+        await runner.cleanup()

@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+if [[ ${EUID:-$(id -u)} -eq 0 ]]; then
+  SUDO=""
+else
+  SUDO="sudo"
+fi
+
+services=(
+  tezemojibot
+  tezemojibot_worker
+)
+
+echo "Running migrations..."
+"$ROOT_DIR/scripts/migrate.sh"
+
+echo "Reloading systemd daemon..."
+$SUDO systemctl daemon-reload
+
+for service in "${services[@]}"; do
+  echo "Restarting ${service}..."
+  $SUDO systemctl restart "${service}"
+done
+
+echo
+echo "Service status:"
+$SUDO systemctl is-active "${services[@]}"

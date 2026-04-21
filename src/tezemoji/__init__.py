@@ -1,0 +1,2 @@
+"""TezEmojiBot application package."""
+

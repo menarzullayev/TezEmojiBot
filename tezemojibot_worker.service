@@ -8,7 +8,7 @@ Type=simple
 User=faceid
 Group=faceid
 WorkingDirectory=/home/faceid/.projects/bots/TezEmojiBot
-ExecStart=/home/faceid/.projects/bots/TezEmojiBot/venv/bin/celery -A tasks worker --loglevel=info
+ExecStart=/home/faceid/.projects/bots/TezEmojiBot/venv/bin/python main_worker.py
 Restart=always
 RestartSec=10
 StandardOutput=journal

@@ -23,7 +23,7 @@ ignore = [
 ]
 
 [tool.ruff.lint.isort]
-known-first-party = ["config", "db", "handlers", "middleware", "utils", "tasks", "celery_app"]
+known-first-party = ["config", "db", "handlers", "middleware", "utils", "tasks", "celery_app", "tezemoji"]
 
 [tool.mypy]
 python_version = "3.12"
@@ -55,4 +55,4 @@ ignore_missing_imports = true
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"
-pythonpath = ["."]
+pythonpath = [".", "src"]

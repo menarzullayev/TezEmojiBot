@@ -37,9 +37,12 @@ echo -e "${CYAN}>>> 5. Ishchi papkalar yaratilmoqda...${NC}"
 mkdir -p downloads temp db logs
 
 echo -e "${GREEN}>>> O'rnatish yakunlandi! ✅${NC}"
+echo -e "${CYAN}>>> 6. Migratsiyalar qo'llanmoqda...${NC}"
+./scripts/migrate.sh
 echo -e "${YELLOW}------------------------------------------------------------${NC}"
 echo -e "${GREEN}Botingizni ishga tushirish uchun quyidagi 2 ta jarayonni yoqing:${NC}"
-echo -e "${CYAN}1. Asosiy Bot: ${NC} ./venv/bin/python main.py"
-echo -e "${CYAN}2. Celery Worker: ${NC} ./venv/bin/celery -A tasks worker --loglevel=info"
+echo -e "${CYAN}1. Asosiy Bot: ${NC} ./venv/bin/python main_bot.py"
+echo -e "${CYAN}2. Celery Worker: ${NC} ./venv/bin/python main_worker.py"
+echo -e "${CYAN}3. Preflight: ${NC} ./scripts/preflight.sh"
 echo -e "${YELLOW}------------------------------------------------------------${NC}"
 echo -e "${GREEN}Maslahat: Har doim fonda ishlashi uchun 'systemd' yoki 'screen' dan foydalaning.${NC}"

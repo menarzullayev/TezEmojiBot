@@ -1,0 +1,185 @@
+from __future__ import annotations
+
+from datetime import datetime
+
+import config
+
+from ..core import db_session
+
+
+async def upsert_user(user_id: int, username: str | None = None, first_name: str | None = None) -> None:
+    now = datetime.now()
+    async with db_session() as conn:
+        await conn.execute(
+            """
+            INSERT INTO users (user_id, joined_at, username, first_name, last_active)
+            VALUES ($1, $2, $3, $4, $5)
+            ON CONFLICT (user_id) DO UPDATE SET
+                username = EXCLUDED.username,
+                first_name = EXCLUDED.first_name,
+                last_active = EXCLUDED.last_active
+            """,
+            user_id,
+            now,
+            username,
+            first_name,
+            now,
+        )
+
+
+async def user_exists(user_id: int) -> bool:
+    async with db_session() as conn:
+        row = await conn.fetchrow("SELECT 1 FROM users WHERE user_id = $1", user_id)
+        return row is not None
+
+
+async def get_user_lang(user_id: int) -> str:
+    async with db_session() as conn:
+        row = await conn.fetchrow("SELECT language FROM users WHERE user_id = $1", user_id)
+        return row["language"] if row else config.DEFAULT_LANG
+
+
+async def set_user_lang(user_id: int, lang: str) -> None:
+    async with db_session() as conn:
+        await conn.execute("UPDATE users SET language = $1 WHERE user_id = $2", lang, user_id)
+
+
+async def get_preferred_format(user_id: int) -> str | None:
+    async with db_session() as conn:
+        row = await conn.fetchrow("SELECT preferred_format FROM users WHERE user_id = $1", user_id)
+        return row["preferred_format"] if row else None
+
+
+async def set_preferred_format(user_id: int, fmt: str | None) -> None:
+    async with db_session() as conn:
+        await conn.execute(
+            "UPDATE users SET preferred_format = $1 WHERE user_id = $2",
+            fmt,
+            user_id,
+        )
+
+
+async def save_file_info(unique_id: str, file_id: str, set_name: str | None = None) -> None:
+    async with db_session() as conn:
+        await conn.execute(
+            """
+            INSERT INTO file_cache (unique_id, file_id, set_name)
+            VALUES ($1, $2, $3)
+            ON CONFLICT (unique_id) DO UPDATE SET
+                file_id = EXCLUDED.file_id,
+                set_name = EXCLUDED.set_name
+            """,
+            unique_id,
+            file_id,
+            set_name,
+        )
+
+
+async def get_file_info(unique_id: str):
+    async with db_session() as conn:
+        row = await conn.fetchrow(
+            "SELECT file_id, set_name FROM file_cache WHERE unique_id = $1",
+            unique_id,
+        )
+        return (row["file_id"], row["set_name"]) if row else (None, None)
+
+
+async def log_download(user_id: int, emoji_id: str, format_name: str, file_size: int) -> None:
+    async with db_session() as conn:
+        await conn.execute(
+            """
+            INSERT INTO downloads (user_id, emoji_id, format, file_size, created_at)
+            VALUES ($1, $2, $3, $4, $5)
+            """,
+            user_id,
+            emoji_id,
+            format_name,
+            file_size,
+            datetime.now(),
+        )
+        await conn.execute(
+            "UPDATE users SET total_downloads = total_downloads + 1 WHERE user_id = $1",
+            user_id,
+        )
+
+
+async def get_user_history(user_id: int, limit: int = 10) -> list[dict]:
+    async with db_session() as conn:
+        rows = await conn.fetch(
+            """
+            SELECT emoji_id, format, file_size, created_at
+            FROM downloads
+            WHERE user_id = $1
+            ORDER BY created_at DESC
+            LIMIT $2
+            """,
+            user_id,
+            limit,
+        )
+        return [dict(row) for row in rows]
+
+
+async def get_user_stats(user_id: int) -> dict:
+    async with db_session() as conn:
+        user = await conn.fetchrow(
+            """
+            SELECT total_downloads, joined_at, preferred_format, referral_count
+            FROM users
+            WHERE user_id = $1
+            """,
+            user_id,
+        )
+        fmt_rows = await conn.fetch(
+            """
+            SELECT format, COUNT(*) AS cnt
+            FROM downloads
+            WHERE user_id = $1
+            GROUP BY format
+            ORDER BY cnt DESC
+            """,
+            user_id,
+        )
+    return {
+        "total_downloads": user["total_downloads"] if user else 0,
+        "joined_at": user["joined_at"] if user else None,
+        "preferred_format": user["preferred_format"] if user else None,
+        "referral_count": user["referral_count"] if user else 0,
+        "formats": [(row["format"], row["cnt"]) for row in fmt_rows],
+    }
+
+
+async def add_referral(referrer_id: int, referee_id: int) -> bool:
+    async with db_session() as conn:
+        result = await conn.execute(
+            """
+            INSERT INTO referrals (referrer_id, referee_id, created_at)
+            VALUES ($1, $2, $3)
+            ON CONFLICT (referee_id) DO NOTHING
+            """,
+            referrer_id,
+            referee_id,
+            datetime.now(),
+        )
+        if result != "INSERT 0 1":
+            return False
+        await conn.execute(
+            "UPDATE users SET referral_count = referral_count + 1 WHERE user_id = $1",
+            referrer_id,
+        )
+        return True
+
+
+async def get_referral_count(user_id: int) -> int:
+    async with db_session() as conn:
+        value = await conn.fetchval(
+            "SELECT COUNT(*) FROM referrals WHERE referrer_id = $1",
+            user_id,
+        )
+        return value or 0
+
+
+async def get_all_user_ids() -> list[int]:
+    async with db_session() as conn:
+        rows = await conn.fetch("SELECT user_id FROM users")
+        return [row["user_id"] for row in rows]
+
