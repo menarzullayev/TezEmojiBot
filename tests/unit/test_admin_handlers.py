@@ -40,6 +40,7 @@ def _msg(user_id=1, text="/admin", username="admin", first_name="Admin"):
     msg.from_user.username = username
     msg.from_user.first_name = first_name
     msg.text = text
+    msg.entities = []
     msg.answer = AsyncMock()
     return msg
 

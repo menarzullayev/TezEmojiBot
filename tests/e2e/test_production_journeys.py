@@ -67,6 +67,7 @@ async def test_admin_broadcast_journey_reports_results():
     message.from_user = MagicMock(spec=types.User)
     message.from_user.id = 999
     message.text = "/broadcast Hello team"
+    message.entities = []
     status_message = AsyncMock()
     status_message.edit_text = AsyncMock()
     message.answer = AsyncMock(return_value=status_message)
