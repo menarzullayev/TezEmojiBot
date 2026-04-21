@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 from aiogram import Bot
+from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from tezemoji.config import settings as config
 from tezemoji.infrastructure.db.repositories import premium_repository, user_repository

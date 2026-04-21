@@ -28,7 +28,7 @@ def promo_keyboard(lang: str) -> InlineKeyboardMarkup:
         callback_data="enter_promo",
         icon_custom_emoji_id=config.PREMIUM_EMOJIS.get("GIFT", ""),
     )
-    return InlineKeyboardMarkup(inline_keyboard=kb.inline_keyboard + [[promo_btn]])
+    return InlineKeyboardMarkup(inline_keyboard=[*kb.inline_keyboard, [promo_btn]])
 
 
 async def build_promo_entry_view(user_id: int) -> dict:

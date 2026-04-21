@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-import random
-import string
 import os
 import platform
+import random
+import string
 import time
 
 import psutil

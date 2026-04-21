@@ -4,9 +4,13 @@ from aiohttp import web
 from loguru import logger
 
 from tezemoji.config import settings as config
-from tezemoji.infrastructure.db.database import init_db
 from tezemoji.infrastructure.db.core import get_pool
-from tezemoji.infrastructure.observability.metrics import get_metrics_response, refresh_user_count
+from tezemoji.infrastructure.db.database import init_db
+from tezemoji.infrastructure.observability.metrics import (
+    get_metrics_response,
+    refresh_user_count,
+    update_component_health,
+)
 
 INTERNAL_HOST = "0.0.0.0"
 INTERNAL_PORT = 9091
@@ -31,6 +35,7 @@ async def handle_health(_request: web.Request) -> web.Response:
         redis_ok = True
     except Exception:
         pass
+    update_component_health(db_ok=db_ok, redis_ok=redis_ok)
     status = 200 if (db_ok and redis_ok) else 503
     return web.json_response(
         {"status": "ok" if status == 200 else "degraded", "db": db_ok, "redis": redis_ok},
@@ -46,6 +51,7 @@ async def handle_ready(_request: web.Request) -> web.Response:
         redis_ok = True
     except Exception:
         pass
+    update_component_health(db_ok=db_ok, redis_ok=redis_ok)
     ready = db_ok and redis_ok
     return web.json_response(
         {

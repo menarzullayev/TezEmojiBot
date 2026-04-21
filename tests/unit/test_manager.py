@@ -2,8 +2,6 @@
 import asyncio
 from unittest.mock import MagicMock
 
-import pytest
-
 
 def _make_task(done=False, cancelled=False):
     task = MagicMock(spec=asyncio.Task)

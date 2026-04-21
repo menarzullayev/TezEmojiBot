@@ -4,6 +4,7 @@
 - Bot entrypoint: `python main_bot.py`
 - Worker entrypoint: `python main_worker.py`
 - Internal API: `python main_internal.py`
+- Full readiness gate: `./scripts/release_readiness.sh`
 
 ## Endpoints
 - `/health` returns degraded vs ok status for DB and Redis.
@@ -16,7 +17,16 @@
 3. `sudo ./restart.sh`
 4. Verify `/ready` and `/metrics`.
 
+## Release workflow
+1. Run `./scripts/release_readiness.sh`
+2. Follow [RELEASE_WORKFLOW.md](./RELEASE_WORKFLOW.md)
+3. If alerts trigger after rollout, follow [ROLLBACK.md](./ROLLBACK.md)
+
+## Observability
+- Dashboard asset: `monitoring/grafana/tezemojibot-dashboard.json`
+- Alert rules: `monitoring/prometheus/alerts.yml`
+- Reference guide: [OBSERVABILITY.md](./OBSERVABILITY.md)
+
 ## Error budget
 - Target availability: `99.5%` monthly for bot and worker combined.
 - Immediate rollback trigger: repeated startup failure, DB migration failure, or message processing error spike over `5%` for 10 minutes.
-

@@ -1,0 +1,53 @@
+groups:
+  - name: tezemojibot.rules
+    interval: 30s
+    rules:
+      - alert: TezEmojiBotReadinessFailing
+        expr: tezemojibot_readiness_status == 0
+        for: 2m
+        labels:
+          severity: critical
+          service: tezemojibot
+        annotations:
+          summary: "TezEmojiBot readiness is failing"
+          description: "The bot is not ready for more than 2 minutes. Check /ready, Redis, DB, and systemd service state."
+
+      - alert: TezEmojiBotRedisDown
+        expr: tezemojibot_component_status{component="redis"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          service: tezemojibot
+        annotations:
+          summary: "TezEmojiBot Redis dependency is down"
+          description: "Redis component health has been unhealthy for 2 minutes."
+
+      - alert: TezEmojiBotDbDown
+        expr: tezemojibot_component_status{component="db"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          service: tezemojibot
+        annotations:
+          summary: "TezEmojiBot database dependency is down"
+          description: "Database component health has been unhealthy for 2 minutes."
+
+      - alert: TezEmojiBotTaskErrorsHigh
+        expr: sum(rate(tezemojibot_tasks_total{status="error"}[10m])) / clamp_min(sum(rate(tezemojibot_tasks_total[10m])), 1) > 0.05
+        for: 10m
+        labels:
+          severity: warning
+          service: tezemojibot
+        annotations:
+          summary: "TezEmojiBot task error ratio is high"
+          description: "Celery task error ratio has exceeded 5% over the last 10 minutes."
+
+      - alert: TezEmojiBotNoUpdates
+        expr: increase(tezemojibot_updates_total[15m]) == 0
+        for: 15m
+        labels:
+          severity: warning
+          service: tezemojibot
+        annotations:
+          summary: "TezEmojiBot has not processed updates"
+          description: "No Telegram updates have been observed for 15 minutes."

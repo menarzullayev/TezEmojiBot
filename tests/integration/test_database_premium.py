@@ -231,8 +231,6 @@ async def test_get_global_stats_returns_all_keys():
 
 @pytest.mark.asyncio
 async def test_get_all_user_ids_returns_list():
-    rows = [MagicMock(**{"__getitem__": lambda s, k: {1: 10, 2: 20}[s._idx]})]
-    # Simpler approach:
     pool = MagicMock()
     conn = AsyncMock()
     r1 = MagicMock()
@@ -275,7 +273,7 @@ async def test_add_referral_conflict_no_increment():
 
 @pytest.mark.asyncio
 async def test_get_referral_count_returns_count():
-    pool, conn = _mock_pool(fetchval=5)
+    pool, _conn = _mock_pool(fetchval=5)
     with patch("tezemoji.infrastructure.db.core._pool", pool):
         import db.database as db
         count = await db.get_referral_count(10)
@@ -284,7 +282,7 @@ async def test_get_referral_count_returns_count():
 
 @pytest.mark.asyncio
 async def test_get_referral_count_none_returns_zero():
-    pool, conn = _mock_pool(fetchval=None)
+    pool, _conn = _mock_pool(fetchval=None)
     with patch("tezemoji.infrastructure.db.core._pool", pool):
         import db.database as db
         count = await db.get_referral_count(10)
@@ -308,7 +306,7 @@ async def test_clear_cache_deletes_db_and_redis():
 
 @pytest.mark.asyncio
 async def test_clear_cache_no_redis_keys():
-    pool, conn = _mock_pool()
+    pool, _conn = _mock_pool()
     with patch("tezemoji.infrastructure.db.core._pool", pool), \
          patch("config.redis_client") as mock_redis:
         mock_redis.keys = AsyncMock(return_value=[])

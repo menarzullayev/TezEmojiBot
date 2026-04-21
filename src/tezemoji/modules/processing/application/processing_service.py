@@ -9,7 +9,6 @@ from aiogram import Bot
 from aiogram.types import FSInputFile, InlineKeyboardButton, InlineKeyboardMarkup
 from loguru import logger
 
-from tezemoji.config import settings as config
 from tezemoji.infrastructure.db.repositories import cache_repository
 from tezemoji.modules.processing.infrastructure import processor
 from tezemoji.modules.shared import texts

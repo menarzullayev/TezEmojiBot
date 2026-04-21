@@ -1,12 +1,14 @@
 from __future__ import annotations
 
-from tezemoji.infrastructure.db.core import close_db, db_session, get_pool, init_db as _core_init_db
+from tezemoji.infrastructure.db.core import close_db
+from tezemoji.infrastructure.db.core import init_db as _core_init_db
 from tezemoji.infrastructure.db.repositories import (
     analytics_repository,
     cache_repository,
     premium_repository,
     user_repository,
 )
+
 
 async def init_db() -> None:  # type: ignore[no-redef]
     await _core_init_db()

@@ -1,8 +1,5 @@
 """Tests for utils/logger.py — error store, sink, get_recent_errors."""
-from collections import deque
-from unittest.mock import MagicMock, patch
-
-import pytest
+from unittest.mock import MagicMock
 
 
 def _make_record(msg="Test error", module="mod", function="fn", line=10, level="ERROR"):
@@ -64,7 +61,7 @@ def test_get_recent_errors_count_exceeds_store():
 # ─── _error_sink ─────────────────────────────────────────────────────────────
 
 def test_error_sink_appends_to_store():
-    from utils.logger import _error_store, _error_sink
+    from utils.logger import _error_sink, _error_store
     _error_store.clear()
     msg = _make_loguru_message("Something broke")
     _error_sink(msg)
@@ -72,7 +69,7 @@ def test_error_sink_appends_to_store():
 
 
 def test_error_sink_stores_correct_fields():
-    from utils.logger import _error_store, _error_sink
+    from utils.logger import _error_sink, _error_store
     _error_store.clear()
     msg = _make_loguru_message("DB connection failed", module="database", function="init_db", line=42)
     _error_sink(msg)
@@ -87,7 +84,7 @@ def test_error_sink_stores_correct_fields():
 
 def test_error_sink_maxlen_50():
     """Store should not grow beyond 50 entries (deque maxlen)."""
-    from utils.logger import _error_store, _error_sink
+    from utils.logger import _error_sink, _error_store
     _error_store.clear()
     for i in range(60):
         _error_sink(_make_loguru_message(f"error {i}"))
@@ -97,7 +94,7 @@ def test_error_sink_maxlen_50():
 
 
 def test_error_sink_oldest_dropped_at_capacity():
-    from utils.logger import _error_store, _error_sink
+    from utils.logger import _error_sink, _error_store
     _error_store.clear()
     for i in range(50):
         _error_sink(_make_loguru_message(f"msg {i}"))

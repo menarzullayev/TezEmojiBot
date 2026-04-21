@@ -93,7 +93,7 @@ async def _async_process_sticker(chat_id, message_id, sticker_type, raw_path, fo
                 parse_mode="HTML",
             )
 
-    except asyncio.TimeoutError:
+    except TimeoutError:
         logger.error("Celery sticker task timeout")
         await bot.send_message(chat_id, texts.get_text("error_timeout", lang), parse_mode="HTML")
     except Exception as e:

@@ -24,16 +24,16 @@ from tezemoji.infrastructure.db.repositories import (
     cache_repository,
     user_repository,
 )
+from tezemoji.modules.premium.application.limits import (
+    build_premium_keyboard,
+    check_limit,
+    increment_daily_usage,
+)
 from tezemoji.modules.processing.application.processing_service import resolve_output_formats
 from tezemoji.modules.processing.infrastructure.processor import (
     clean_up_folder,
     create_workspace,
     detect_sticker_type,
-)
-from tezemoji.modules.premium.application.limits import (
-    build_premium_keyboard,
-    check_limit,
-    increment_daily_usage,
 )
 from tezemoji.modules.shared import manager, texts
 from tezemoji.modules.users.application import user_service
@@ -238,7 +238,7 @@ async def handle_custom_emoji_msg(message: types.Message, bot: Bot):
 
     # ── Bir nechta emoji → batch mode ───────────────────────────────────────
     emojis_data = []
-    for emoji_id, sticker in zip(unique, sticker_list):
+    for emoji_id, sticker in zip(unique, sticker_list, strict=False):
         await analytics_repository.log_emoji_usage(emoji_id)
         await user_repository.save_file_info(emoji_id, sticker.file_id, getattr(sticker, "set_name", None))
         stype = "tgs" if sticker.is_animated else ("webm" if sticker.is_video else "static_webp")
@@ -475,7 +475,8 @@ async def handle_format_selection(callback: CallbackQuery, bot: Bot):
 
     # Cache check (single format)
     if fmt != "all":
-        cached_id = await cache_repository.get_cached_file(sticker_id, fmt)
+        cached_id, cache_source = await cache_repository.get_cached_file(sticker_id, fmt)
+        await cache_repository.log_cache_stat("hits" if cache_source in {"redis", "db"} else "misses")
         if cached_id:
             logger.info("🚀 Cache Hit: {} for {}", fmt, sticker_id)
             try:

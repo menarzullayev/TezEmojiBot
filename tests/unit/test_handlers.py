@@ -4,7 +4,7 @@ import pytest
 from aiogram import types
 
 import config
-from handlers.user import cmd_start, handle_sticker_msg  # noqa: E402
+from handlers.user import cmd_start, handle_format_selection, handle_sticker_msg
 from utils import texts
 
 
@@ -146,3 +146,31 @@ def test_welcome_text_all_languages():
         text = texts.get_text("welcome", lang, bot_username="@TestBot")
         assert "@TestBot" in text
         assert len(text) > 10
+
+
+@pytest.mark.asyncio
+async def test_handle_format_selection_cache_miss_does_not_send_tuple():
+    callback = AsyncMock(spec=types.CallbackQuery)
+    callback.data = "fmt:png:emoji123"
+    callback.from_user = MagicMock(spec=types.User)
+    callback.from_user.id = 12345
+    callback.message = AsyncMock(spec=types.Message)
+    callback.message.reply_document = AsyncMock()
+    callback.message.reply_video = AsyncMock()
+    callback.answer = AsyncMock()
+
+    bot = AsyncMock()
+
+    with patch("tezemoji.infrastructure.db.repositories.user_repository.get_user_lang", AsyncMock(return_value="uz")), \
+         patch("tezemoji.presentation.bot.handlers.user.check_limit", AsyncMock(return_value=(True, 0, 10))), \
+         patch("tezemoji.presentation.bot.handlers.user.increment_daily_usage", AsyncMock()), \
+         patch("tezemoji.infrastructure.db.repositories.user_repository.get_file_info", AsyncMock(return_value=("file_id", None))), \
+         patch("tezemoji.infrastructure.db.repositories.cache_repository.get_cached_file", AsyncMock(return_value=(None, "miss"))), \
+         patch("tezemoji.infrastructure.db.repositories.cache_repository.log_cache_stat", AsyncMock()), \
+         patch("tezemoji.presentation.bot.handlers.user.process_selected_format", AsyncMock()), \
+         patch("tezemoji.modules.shared.manager.register_task"), \
+         patch("tezemoji.config.settings.render_semaphore.locked", return_value=False):
+        await handle_format_selection(callback, bot)
+
+    callback.message.reply_document.assert_not_called()
+    callback.message.reply_video.assert_not_called()

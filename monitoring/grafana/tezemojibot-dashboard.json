@@ -1,0 +1,106 @@
+{
+  "title": "TezEmojiBot Production Overview",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "tags": ["telegram", "bot", "tezemojibot"],
+  "timezone": "browser",
+  "panels": [
+    {
+      "id": 1,
+      "title": "Readiness",
+      "type": "stat",
+      "targets": [
+        {
+          "expr": "tezemojibot_readiness_status",
+          "legendFormat": "ready"
+        }
+      ],
+      "gridPos": {"h": 4, "w": 6, "x": 0, "y": 0}
+    },
+    {
+      "id": 2,
+      "title": "Component Health",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "tezemojibot_component_status",
+          "legendFormat": "{{component}}"
+        }
+      ],
+      "gridPos": {"h": 8, "w": 10, "x": 6, "y": 0}
+    },
+    {
+      "id": 3,
+      "title": "Updates Per Minute",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "sum by (type) (rate(tezemojibot_updates_total[5m])) * 60",
+          "legendFormat": "{{type}}"
+        }
+      ],
+      "gridPos": {"h": 8, "w": 8, "x": 16, "y": 0}
+    },
+    {
+      "id": 4,
+      "title": "Task Throughput",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "sum by (task_type, status) (rate(tezemojibot_tasks_total[5m]))",
+          "legendFormat": "{{task_type}}/{{status}}"
+        }
+      ],
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8}
+    },
+    {
+      "id": 5,
+      "title": "Task Duration P95",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, task_type) (rate(tezemojibot_task_duration_seconds_bucket[5m])))",
+          "legendFormat": "{{task_type}}"
+        }
+      ],
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8}
+    },
+    {
+      "id": 6,
+      "title": "Cache Hit Ratio",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "sum(rate(tezemojibot_cache_ops_total{result=\"hit\"}[5m])) / clamp_min(sum(rate(tezemojibot_cache_ops_total[5m])), 1)",
+          "legendFormat": "hit_ratio"
+        }
+      ],
+      "gridPos": {"h": 8, "w": 8, "x": 0, "y": 16}
+    },
+    {
+      "id": 7,
+      "title": "Users Total",
+      "type": "stat",
+      "targets": [
+        {
+          "expr": "tezemojibot_users_total",
+          "legendFormat": "users"
+        }
+      ],
+      "gridPos": {"h": 4, "w": 8, "x": 8, "y": 16}
+    },
+    {
+      "id": 8,
+      "title": "Release Info",
+      "type": "table",
+      "targets": [
+        {
+          "expr": "tezemojibot_release_info",
+          "legendFormat": "{{version}}"
+        }
+      ],
+      "gridPos": {"h": 4, "w": 8, "x": 16, "y": 16}
+    }
+  ]
+}

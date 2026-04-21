@@ -1,8 +1,7 @@
 """Tests for utils/limits.py — daily counter, premium check, keyboard."""
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, patch
 
 import pytest
-
 
 # ─── get_daily_usage ─────────────────────────────────────────────────────────
 
@@ -89,7 +88,7 @@ async def test_check_limit_free_user_under_limit():
          patch("config.redis_client") as mock_redis:
         mock_db.is_premium = AsyncMock(return_value=False)
         mock_redis.get = AsyncMock(return_value="3")
-        from utils.limits import check_limit, DAILY_FREE_LIMIT
+        from utils.limits import DAILY_FREE_LIMIT, check_limit
         allowed, used, limit = await check_limit(1)
     assert allowed is True
     assert used == 3
@@ -102,8 +101,8 @@ async def test_check_limit_free_user_at_limit():
          patch("config.redis_client") as mock_redis:
         mock_db.is_premium = AsyncMock(return_value=False)
         mock_redis.get = AsyncMock(return_value="10")
-        from utils.limits import check_limit, DAILY_FREE_LIMIT
-        allowed, used, limit = await check_limit(1)
+        from utils.limits import DAILY_FREE_LIMIT, check_limit
+        allowed, used, _limit = await check_limit(1)
     assert allowed is False
     assert used == DAILY_FREE_LIMIT
 

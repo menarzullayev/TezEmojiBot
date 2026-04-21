@@ -56,10 +56,31 @@ uptime_seconds = Gauge(
     registry=registry,
 )
 
+component_status = Gauge(
+    "tezemojibot_component_status",
+    "Runtime component holati (1=healthy, 0=unhealthy)",
+    ["component"],
+    registry=registry,
+)
+
+readiness_status = Gauge(
+    "tezemojibot_readiness_status",
+    "Service readiness holati (1=ready, 0=not ready)",
+    registry=registry,
+)
+
+release_info = Gauge(
+    "tezemojibot_release_info",
+    "Release metadata gauge",
+    ["version"],
+    registry=registry,
+)
+
 
 def get_metrics_response() -> tuple[bytes, str]:
     """aiohttp response uchun (body, content_type) qaytaradi."""
     uptime_seconds.set(time.time() - config.BOT_START_TIME)
+    release_info.labels(version=config.SERVICE_VERSION).set(1)
     return generate_latest(registry), CONTENT_TYPE_LATEST
 
 
@@ -72,3 +93,9 @@ async def refresh_user_count():
             users_total.set(val or 0)
     except Exception:
         pass
+
+
+def update_component_health(*, db_ok: bool, redis_ok: bool) -> None:
+    component_status.labels(component="db").set(int(db_ok))
+    component_status.labels(component="redis").set(int(redis_ok))
+    readiness_status.set(int(db_ok and redis_ok))

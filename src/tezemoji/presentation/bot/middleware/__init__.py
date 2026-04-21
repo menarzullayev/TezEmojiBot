@@ -1,2 +1,3 @@
-from .throttling import ThrottlingMiddleware
+from .throttling import ThrottlingMiddleware as ThrottlingMiddleware
 
+__all__ = ["ThrottlingMiddleware"]

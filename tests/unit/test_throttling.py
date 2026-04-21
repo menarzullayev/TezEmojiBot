@@ -38,7 +38,7 @@ async def test_message_without_from_user_passes_through():
     msg = MagicMock(spec=types.Message)
     msg.from_user = None
     msg.text = "hello"
-    result = await mw(handler, msg, {})
+    await mw(handler, msg, {})
     handler.assert_called_once()
 
 
@@ -53,7 +53,7 @@ async def test_exempt_commands_bypass_throttle(cmd):
     msg = _make_message(text=cmd)
     with patch("config.redis_client") as mock_redis:
         mock_redis.set = AsyncMock(return_value=None)
-        result = await mw(handler, msg, {})
+        await mw(handler, msg, {})
     handler.assert_called_once()
     mock_redis.set.assert_not_called()
 
@@ -83,7 +83,7 @@ async def test_first_message_allowed():
     msg = _make_message(text="hello", user_id=5)
     with patch("config.redis_client") as mock_redis:
         mock_redis.set = AsyncMock(return_value=True)  # SET succeeded
-        result = await mw(handler, msg, {})
+        await mw(handler, msg, {})
     handler.assert_called_once()
 
 
@@ -136,5 +136,5 @@ async def test_redis_down_allows_through():
     msg = _make_message(text="hello")
     with patch("config.redis_client") as mock_redis:
         mock_redis.set = AsyncMock(side_effect=ConnectionError("Redis down"))
-        result = await mw(handler, msg, {})
+        await mw(handler, msg, {})
     handler.assert_called_once()
