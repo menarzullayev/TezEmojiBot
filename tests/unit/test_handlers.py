@@ -3,7 +3,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from aiogram import types
 
-import config
+from tezemoji.config import settings as config
 from handlers.user import cmd_start, handle_format_selection, handle_sticker_msg
 from utils import texts
 
