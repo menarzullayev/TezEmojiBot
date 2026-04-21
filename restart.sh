@@ -29,4 +29,7 @@ done
 
 echo
 echo "Service status:"
-$SUDO systemctl is-active "${services[@]}"
+for service in "${services[@]}"; do
+  status=$($SUDO systemctl is-active "$service" 2>/dev/null || true)
+  echo "  $service: $status"
+done
