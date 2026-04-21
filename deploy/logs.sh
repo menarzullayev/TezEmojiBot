@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # View logs from all TezEmojiBot services.
 # Usage:
-#   ./logs.sh          — last 50 lines from all services (follow)
-#   ./logs.sh bot      — only main bot
-#   ./logs.sh worker   — only celery worker
-#   ./logs.sh beat     — only celery beat
-#   ./logs.sh -n 100   — last 100 lines (follow)
+#   ./deploy/logs.sh          — last 50 lines from all services (follow)
+#   ./deploy/logs.sh bot      — only main bot
+#   ./deploy/logs.sh worker   — only celery worker
+#   ./deploy/logs.sh beat     — only celery beat
+#   ./deploy/logs.sh -n 100   — last 100 lines (follow)
 
 set -euo pipefail
 

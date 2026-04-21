@@ -87,7 +87,8 @@ tezemojibot_worker   — Celery worker
 tezemojibot_beat     — Celery beat (60s schedule)
 ```
 
-Restart: `./restart.sh` | Stop: `./stop.sh` | Logs: `./logs.sh [bot|worker|beat]`
+Restart: `./deploy/restart.sh` | Stop: `./deploy/stop.sh` | Logs: `./deploy/logs.sh [bot|worker|beat]`
+Deploy: `./deploy/deploy.sh` — yangi serverda birinchi o'rnatish
 Tozalash: `./clean.sh` — __pycache__, .pyc, test artifaktlar
 
 ## Testlar
