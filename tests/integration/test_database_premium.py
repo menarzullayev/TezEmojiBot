@@ -22,7 +22,7 @@ def _mock_pool(fetchrow=None, fetchval=None, fetch=None, execute=None):
 @pytest.mark.asyncio
 async def test_is_premium_user_not_found():
     pool, _ = _mock_pool(fetchrow=None)
-    with patch("tezemoji.infrastructure.db.core._pool", pool):
+    with patch("tezemoji.infrastructure.db.core.get_pool", return_value=pool):
         import db.database as db
         assert await db.is_premium(1) is False
 
@@ -30,7 +30,7 @@ async def test_is_premium_user_not_found():
 @pytest.mark.asyncio
 async def test_is_premium_false_flag():
     pool, _ = _mock_pool(fetchrow={"is_premium": False, "premium_until": None})
-    with patch("tezemoji.infrastructure.db.core._pool", pool):
+    with patch("tezemoji.infrastructure.db.core.get_pool", return_value=pool):
         import db.database as db
         assert await db.is_premium(1) is False
 
@@ -39,7 +39,7 @@ async def test_is_premium_false_flag():
 async def test_is_premium_active():
     future = datetime.now() + timedelta(days=30)
     pool, _ = _mock_pool(fetchrow={"is_premium": True, "premium_until": future})
-    with patch("tezemoji.infrastructure.db.core._pool", pool):
+    with patch("tezemoji.infrastructure.db.core.get_pool", return_value=pool):
         import db.database as db
         assert await db.is_premium(1) is True
 
@@ -49,7 +49,7 @@ async def test_is_premium_expired_auto_revokes():
     """Expired premium should return False and revoke in DB."""
     past = datetime.now() - timedelta(days=1)
     pool, conn = _mock_pool(fetchrow={"is_premium": True, "premium_until": past})
-    with patch("tezemoji.infrastructure.db.core._pool", pool):
+    with patch("tezemoji.infrastructure.db.core.get_pool", return_value=pool):
         import db.database as db
         result = await db.is_premium(1)
     assert result is False
@@ -62,7 +62,7 @@ async def test_is_premium_expired_auto_revokes():
 async def test_is_premium_no_until_but_flag_true():
     """is_premium=True with premium_until=None counts as unlimited premium."""
     pool, _ = _mock_pool(fetchrow={"is_premium": True, "premium_until": None})
-    with patch("tezemoji.infrastructure.db.core._pool", pool):
+    with patch("tezemoji.infrastructure.db.core.get_pool", return_value=pool):
         import db.database as db
         result = await db.is_premium(1)
     assert result is True
@@ -74,7 +74,7 @@ async def test_is_premium_no_until_but_flag_true():
 async def test_activate_premium_new_user():
     """New premium: base = now, expires = now + days."""
     pool, conn = _mock_pool(fetchrow=None)  # no existing premium
-    with patch("tezemoji.infrastructure.db.core._pool", pool):
+    with patch("tezemoji.infrastructure.db.core.get_pool", return_value=pool):
         import db.database as db
         await db.activate_premium(1, days=30, stars=99, charge_id="charge_abc")
     assert conn.execute.call_count == 2  # UPDATE users + INSERT subscription
@@ -87,7 +87,7 @@ async def test_activate_premium_extends_existing():
     """Existing active premium: expires = current premium_until + days."""
     current_until = datetime.now() + timedelta(days=15)
     pool, conn = _mock_pool(fetchrow={"premium_until": current_until})
-    with patch("tezemoji.infrastructure.db.core._pool", pool):
+    with patch("tezemoji.infrastructure.db.core.get_pool", return_value=pool):
         import db.database as db
         await db.activate_premium(1, days=30, stars=99)
     # expires should be ~45 days from now (15 remaining + 30 new)
@@ -101,7 +101,7 @@ async def test_activate_premium_extends_existing():
 @pytest.mark.asyncio
 async def test_activate_premium_inserts_subscription_record():
     pool, conn = _mock_pool(fetchrow=None)
-    with patch("tezemoji.infrastructure.db.core._pool", pool):
+    with patch("tezemoji.infrastructure.db.core.get_pool", return_value=pool):
         import db.database as db
         await db.activate_premium(2, days=180, stars=499, charge_id="ch_xyz")
     insert_call = conn.execute.call_args_list[1][0]
@@ -117,7 +117,7 @@ async def test_activate_premium_inserts_subscription_record():
 @pytest.mark.asyncio
 async def test_get_premium_info_non_premium():
     pool, _ = _mock_pool(fetchrow={"is_premium": False, "premium_until": None})
-    with patch("tezemoji.infrastructure.db.core._pool", pool):
+    with patch("tezemoji.infrastructure.db.core.get_pool", return_value=pool):
         import db.database as db
         assert await db.get_premium_info(1) is None
 
@@ -125,7 +125,7 @@ async def test_get_premium_info_non_premium():
 @pytest.mark.asyncio
 async def test_get_premium_info_user_not_found():
     pool, _ = _mock_pool(fetchrow=None)
-    with patch("tezemoji.infrastructure.db.core._pool", pool):
+    with patch("tezemoji.infrastructure.db.core.get_pool", return_value=pool):
         import db.database as db
         assert await db.get_premium_info(1) is None
 
@@ -134,7 +134,7 @@ async def test_get_premium_info_user_not_found():
 async def test_get_premium_info_active_returns_dict():
     future = datetime.now() + timedelta(days=10)
     pool, _ = _mock_pool(fetchrow={"is_premium": True, "premium_until": future})
-    with patch("tezemoji.infrastructure.db.core._pool", pool):
+    with patch("tezemoji.infrastructure.db.core.get_pool", return_value=pool):
         import db.database as db
         info = await db.get_premium_info(1)
     assert info is not None
@@ -146,7 +146,7 @@ async def test_get_premium_info_active_returns_dict():
 async def test_get_premium_info_expired_returns_none():
     past = datetime.now() - timedelta(days=1)
     pool, _ = _mock_pool(fetchrow={"is_premium": True, "premium_until": past})
-    with patch("tezemoji.infrastructure.db.core._pool", pool):
+    with patch("tezemoji.infrastructure.db.core.get_pool", return_value=pool):
         import db.database as db
         assert await db.get_premium_info(1) is None
 
@@ -156,7 +156,7 @@ async def test_get_premium_info_expired_returns_none():
 @pytest.mark.asyncio
 async def test_add_user_calls_upsert():
     pool, conn = _mock_pool()
-    with patch("tezemoji.infrastructure.db.core._pool", pool):
+    with patch("tezemoji.infrastructure.db.core.get_pool", return_value=pool):
         import db.database as db
         await db.add_user(100, username="testuser", first_name="Test")
     conn.execute.assert_called_once()
@@ -170,7 +170,7 @@ async def test_add_user_calls_upsert():
 @pytest.mark.asyncio
 async def test_get_user_lang_found():
     pool, _ = _mock_pool(fetchrow={"language": "ru"})
-    with patch("tezemoji.infrastructure.db.core._pool", pool):
+    with patch("tezemoji.infrastructure.db.core.get_pool", return_value=pool):
         import db.database as db
         lang = await db.get_user_lang(1)
     assert lang == "ru"
@@ -179,7 +179,7 @@ async def test_get_user_lang_found():
 @pytest.mark.asyncio
 async def test_get_user_lang_not_found_returns_default():
     pool, _ = _mock_pool(fetchrow=None)
-    with patch("tezemoji.infrastructure.db.core._pool", pool), \
+    with patch("tezemoji.infrastructure.db.core.get_pool", return_value=pool), \
          patch("tezemoji.config.settings.DEFAULT_LANG", "uz"):
         import db.database as db
         lang = await db.get_user_lang(1)
@@ -191,7 +191,7 @@ async def test_get_user_lang_not_found_returns_default():
 @pytest.mark.asyncio
 async def test_log_download_inserts_and_increments():
     pool, conn = _mock_pool()
-    with patch("tezemoji.infrastructure.db.core._pool", pool):
+    with patch("tezemoji.infrastructure.db.core.get_pool", return_value=pool):
         import db.database as db
         await db.log_download(1, "emoji_1", "gif", 50000)
     assert conn.execute.call_count == 2
@@ -218,7 +218,7 @@ async def test_get_global_stats_returns_all_keys():
     pool.acquire.return_value.__aenter__ = AsyncMock(return_value=conn)
     pool.acquire.return_value.__aexit__ = AsyncMock(return_value=False)
 
-    with patch("tezemoji.infrastructure.db.core._pool", pool):
+    with patch("tezemoji.infrastructure.db.core.get_pool", return_value=pool):
         import db.database as db
         stats = await db.get_global_stats()
 
@@ -240,7 +240,7 @@ async def test_get_all_user_ids_returns_list():
     conn.fetch = AsyncMock(return_value=[r1, r2])
     pool.acquire.return_value.__aenter__ = AsyncMock(return_value=conn)
     pool.acquire.return_value.__aexit__ = AsyncMock(return_value=False)
-    with patch("tezemoji.infrastructure.db.core._pool", pool):
+    with patch("tezemoji.infrastructure.db.core.get_pool", return_value=pool):
         import db.database as db
         ids = await db.get_all_user_ids()
     assert ids == [10, 20]
@@ -251,7 +251,7 @@ async def test_get_all_user_ids_returns_list():
 @pytest.mark.asyncio
 async def test_add_referral_new_inserts_and_increments():
     pool, conn = _mock_pool(execute="INSERT 0 1")
-    with patch("tezemoji.infrastructure.db.core._pool", pool):
+    with patch("tezemoji.infrastructure.db.core.get_pool", return_value=pool):
         import db.database as db
         await db.add_referral(referrer_id=10, referee_id=20)
     assert conn.execute.call_count == 2
@@ -263,7 +263,7 @@ async def test_add_referral_new_inserts_and_increments():
 async def test_add_referral_conflict_no_increment():
     """If referee already referred (INSERT 0 0), referral_count must NOT increase."""
     pool, conn = _mock_pool(execute="INSERT 0 0")
-    with patch("tezemoji.infrastructure.db.core._pool", pool):
+    with patch("tezemoji.infrastructure.db.core.get_pool", return_value=pool):
         import db.database as db
         await db.add_referral(referrer_id=10, referee_id=20)
     assert conn.execute.call_count == 1  # only the INSERT, no UPDATE
@@ -274,7 +274,7 @@ async def test_add_referral_conflict_no_increment():
 @pytest.mark.asyncio
 async def test_get_referral_count_returns_count():
     pool, _conn = _mock_pool(fetchval=5)
-    with patch("tezemoji.infrastructure.db.core._pool", pool):
+    with patch("tezemoji.infrastructure.db.core.get_pool", return_value=pool):
         import db.database as db
         count = await db.get_referral_count(10)
     assert count == 5
@@ -283,7 +283,7 @@ async def test_get_referral_count_returns_count():
 @pytest.mark.asyncio
 async def test_get_referral_count_none_returns_zero():
     pool, _conn = _mock_pool(fetchval=None)
-    with patch("tezemoji.infrastructure.db.core._pool", pool):
+    with patch("tezemoji.infrastructure.db.core.get_pool", return_value=pool):
         import db.database as db
         count = await db.get_referral_count(10)
     assert count == 0
@@ -294,7 +294,7 @@ async def test_get_referral_count_none_returns_zero():
 @pytest.mark.asyncio
 async def test_clear_cache_deletes_db_and_redis():
     pool, conn = _mock_pool()
-    with patch("tezemoji.infrastructure.db.core._pool", pool), \
+    with patch("tezemoji.infrastructure.db.core.get_pool", return_value=pool), \
          patch("config.redis_client") as mock_redis:
         mock_redis.keys = AsyncMock(return_value=["cache:a", "cache:b"])
         mock_redis.delete = AsyncMock()
@@ -307,7 +307,7 @@ async def test_clear_cache_deletes_db_and_redis():
 @pytest.mark.asyncio
 async def test_clear_cache_no_redis_keys():
     pool, _conn = _mock_pool()
-    with patch("tezemoji.infrastructure.db.core._pool", pool), \
+    with patch("tezemoji.infrastructure.db.core.get_pool", return_value=pool), \
          patch("config.redis_client") as mock_redis:
         mock_redis.keys = AsyncMock(return_value=[])
         mock_redis.delete = AsyncMock()

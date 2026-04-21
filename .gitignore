@@ -17,6 +17,9 @@ db/*.db
 .DS_Store
 Thumbs.db
 
+# IDE
+.vscode/
+
 # Test artifacts
 .coverage
 htmlcov/

@@ -97,7 +97,7 @@ services: ## Install / update systemd unit files
 .PHONY: clean hooks release-check
 
 clean: ## Remove __pycache__, .pyc, test artifacts, celerybeat DB
-	@bash clean.sh
+	@bash scripts/clean.sh
 
 hooks: ## Install pre-commit / pre-push git hooks
 	@bash scripts/install_hooks.sh

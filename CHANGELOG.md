@@ -6,18 +6,23 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 - Introduced `src/tezemoji` package with layered architecture: `config`, `infrastructure`, `modules`, `presentation`, and `runtime`.
+- Added `Makefile` for standardized task automation (install, test, deploy, logs, etc.).
+- Added `locales/` directory with JSON-based internationalization (i18n) support for multiple languages.
 - Added explicit entrypoints: `main_bot.py`, `main_worker.py`, and `main_internal.py`.
 - Added Alembic migration support with initial schema migration and migration scripts.
-- Added operational scripts: `restart.sh`, `scripts/migrate.sh`, `scripts/preflight.sh`, and `scripts/test_migrations.sh`.
+- Added operational scripts in `scripts/` and `deploy/` for better project organization.
 - Added CI workflow for lint, type-check, and test execution.
 - Added readiness endpoint `/ready` and operations documentation.
 - Added test segmentation into `tests/unit`, `tests/integration`, and `tests/e2e`.
 
 ### Changed
+- Migrated dependency management to `pyproject.toml` (PEP 621) as the single source of truth.
+- Migrated configuration management to `pydantic-settings` with a fully documented `.env.example`.
+- Decoupled UI strings from Python code into external locale JSON files with a dynamic loader.
 - Refactored DB access into repository and service layers while preserving backward-compatible wrappers.
-- Moved processing orchestration into an application service layer.
+- Cleaned up project root by moving dev utilities to `scripts/` and adopting dynamic systemd service generation.
 - Standardized deploy and runtime flow to `migrate -> reload -> restart`.
-- Switched startup behavior to Alembic-first schema management; runtime bootstrap schema creation was removed.
+- Switched startup behavior to Alembic-first schema management.
 - Updated Docker healthcheck to use internal readiness endpoint.
 
 ### Fixed
@@ -39,4 +44,3 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 - Production-ready rewrite with Celery, Redis, PostgreSQL, and polling mode.
-

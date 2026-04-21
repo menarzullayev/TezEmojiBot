@@ -214,3 +214,4 @@ async def _async_process_video(chat_id, message_id, raw_path, workspace, lang):
         if os.path.exists(workspace):
             shutil.rmtree(workspace)
         await bot.session.close()
+

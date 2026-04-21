@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 from aiogram import Bot
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
@@ -127,11 +125,16 @@ async def get_history_view(user_id: int, limit: int = 10) -> dict:
 
 
 def language_keyboard() -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(inline_keyboard=[[
-        InlineKeyboardButton(text="O'zbekcha", callback_data="setlang:uz", icon_custom_emoji_id=config.PREMIUM_EMOJIS["UZ"]),
-        InlineKeyboardButton(text="Русский", callback_data="setlang:ru", icon_custom_emoji_id=config.PREMIUM_EMOJIS["RU"]),
-        InlineKeyboardButton(text="English", callback_data="setlang:en", icon_custom_emoji_id=config.PREMIUM_EMOJIS["US"]),
-    ]])
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [
+            InlineKeyboardButton(text="O'zbekcha", callback_data="setlang:uz", icon_custom_emoji_id=config.PREMIUM_EMOJIS["UZ"]),
+            InlineKeyboardButton(text="Русский", callback_data="setlang:ru", icon_custom_emoji_id=config.PREMIUM_EMOJIS["RU"]),
+        ],
+        [
+            InlineKeyboardButton(text="English", callback_data="setlang:en", icon_custom_emoji_id=config.PREMIUM_EMOJIS["US"]),
+            InlineKeyboardButton(text="Türkçe", callback_data="setlang:tr", icon_custom_emoji_id=config.PREMIUM_EMOJIS["TR"]),
+        ],
+    ])
 
 
 async def build_welcome_view(user_id: int, is_new: bool) -> dict:
