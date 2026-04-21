@@ -5,7 +5,8 @@ from tezemoji.config import settings as config
 app = Celery(
     'tez_emoji_bot',
     broker=config.CELERY_BROKER_URL,
-    backend=config.CELERY_RESULT_BACKEND
+    backend=config.CELERY_RESULT_BACKEND,
+    include=['tezemoji.runtime.tasks'],
 )
 
 app.conf.update(
