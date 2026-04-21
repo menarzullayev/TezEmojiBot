@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 from aiogram import Bot
 
 import config
@@ -122,4 +123,127 @@ async def get_history_view(user_id: int, limit: int = 10) -> dict:
     return {
         "lang": lang,
         "text": texts.get_text("history", lang, count=len(history), items="\n".join(items)),
+    }
+
+
+def language_keyboard() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(inline_keyboard=[[
+        InlineKeyboardButton(text="O'zbekcha", callback_data="setlang:uz", icon_custom_emoji_id=config.PREMIUM_EMOJIS["UZ"]),
+        InlineKeyboardButton(text="Русский", callback_data="setlang:ru", icon_custom_emoji_id=config.PREMIUM_EMOJIS["RU"]),
+        InlineKeyboardButton(text="English", callback_data="setlang:en", icon_custom_emoji_id=config.PREMIUM_EMOJIS["US"]),
+    ]])
+
+
+async def build_welcome_view(user_id: int, is_new: bool) -> dict:
+    lang = await db.get_user_lang(user_id)
+    view = {
+        "lang": lang,
+        "text": texts.get_text("welcome", lang, bot_username=config.BOT_USERNAME),
+        "reply_markup": language_keyboard() if is_new else None,
+    }
+    return view
+
+
+async def build_language_selector_view(user_id: int) -> dict:
+    lang = await db.get_user_lang(user_id)
+    return {
+        "lang": lang,
+        "text": texts.get_text("select_lang", lang),
+        "reply_markup": language_keyboard(),
+    }
+
+
+async def build_format_view(user_id: int) -> dict:
+    lang = await db.get_user_lang(user_id)
+    current = await db.get_preferred_format(user_id)
+    prompt = texts.get_text("format_current", lang, fmt=current.upper()) if current else texts.get_text("format_not_set", lang)
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [
+            InlineKeyboardButton(text=f"{'★ ' if current=='zip' else ''}ZIP", callback_data="set_fmt:zip"),
+            InlineKeyboardButton(text=f"{'★ ' if current=='tgs' else ''}TGS", callback_data="set_fmt:tgs"),
+            InlineKeyboardButton(text=f"{'★ ' if current=='gif' else ''}GIF", callback_data="set_fmt:gif"),
+        ],
+        [
+            InlineKeyboardButton(text=f"{'★ ' if current=='webp' else ''}WebP", callback_data="set_fmt:webp"),
+            InlineKeyboardButton(text=f"{'★ ' if current=='png' else ''}PNG", callback_data="set_fmt:png"),
+            InlineKeyboardButton(text=f"{'★ ' if current=='mp4' else ''}MP4", callback_data="set_fmt:mp4"),
+        ],
+        [InlineKeyboardButton(
+            text=texts.get_text("format_none_btn", lang),
+            callback_data="set_fmt:none",
+            icon_custom_emoji_id=config.PREMIUM_EMOJIS["ERROR"],
+        )],
+    ])
+    return {"lang": lang, "text": prompt, "reply_markup": kb}
+
+
+def build_batch_keyboard(batch_uuid: str) -> InlineKeyboardMarkup:
+    icons = {
+        "zip": "5778672437122045013",
+        "gif": "5944777041709633960",
+        "mp4": "5258077307985207053",
+        "webp": "6030466823290360017",
+        "png": "6030466823290360017",
+    }
+    def btn(label: str, fmt: str) -> InlineKeyboardButton:
+        return InlineKeyboardButton(text=label, callback_data=f"bfmt:{fmt}:{batch_uuid}", icon_custom_emoji_id=icons[fmt])
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [btn("ZIP", "zip"), btn("GIF", "gif"), btn("MP4", "mp4")],
+        [btn("WebP", "webp"), btn("PNG", "png")],
+        [InlineKeyboardButton(text="ALL", callback_data=f"bfmt:all:{batch_uuid}", icon_custom_emoji_id="5348095454527635884")],
+    ])
+
+
+def build_format_keyboard(sticker_id: str, lang: str, sticker_type: str, set_name: str | None, preferred_fmt: str | None) -> InlineKeyboardMarkup:
+    icons = {
+        "zip": "5778672437122045013",
+        "tgs": "5944777041709633960",
+        "gif": "5944777041709633960",
+        "webp": "6030466823290360017",
+        "mp4": "5258077307985207053",
+        "png": "6030466823290360017",
+    }
+
+    def btn(text: str, fmt: str) -> InlineKeyboardButton:
+        label = f"★ {text}" if preferred_fmt == fmt else text
+        return InlineKeyboardButton(text=label, callback_data=f"fmt:{fmt}:{sticker_id}", icon_custom_emoji_id=icons.get(fmt, ""))
+
+    all_btn = InlineKeyboardButton(
+        text="★ ALL" if preferred_fmt else "ALL",
+        callback_data=f"fmt:all:{sticker_id}",
+        icon_custom_emoji_id="5348095454527635884",
+    )
+    if sticker_type == "static_webp":
+        rows = [
+            [btn("PNG", "png"), btn("WebP", "webp"), btn("ZIP", "zip")],
+            [all_btn],
+        ]
+    else:
+        row2 = [btn("WebP", "webp"), btn("PNG", "png")]
+        if sticker_type == "tgs":
+            row2.append(btn("TGS", "tgs"))
+        rows = [
+            [btn("ZIP", "zip"), btn("GIF", "gif"), btn("MP4", "mp4")],
+            row2,
+            [all_btn],
+        ]
+    if set_name:
+        rows.append([InlineKeyboardButton(
+            text=texts.get_text("pack_btn", lang),
+            callback_data=f"pack_preview:{set_name}",
+            icon_custom_emoji_id="5778672437122045013",
+        )])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def build_format_selection_view(lang: str, sticker_id: str, sticker_type: str, set_name: str | None, preferred_fmt: str | None) -> dict:
+    if sticker_type == "static_webp":
+        prompt = texts.get_text("select_format_static", lang)
+    elif preferred_fmt:
+        prompt = texts.get_text("select_format_default", lang, fmt=preferred_fmt.upper())
+    else:
+        prompt = texts.get_text("select_format", lang)
+    return {
+        "text": prompt,
+        "reply_markup": build_format_keyboard(sticker_id, lang, sticker_type, set_name, preferred_fmt),
     }

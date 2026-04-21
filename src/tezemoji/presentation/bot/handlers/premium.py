@@ -4,17 +4,12 @@ from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import (
     CallbackQuery,
-    InlineKeyboardButton,
-    InlineKeyboardMarkup,
     LabeledPrice,
 )
 from loguru import logger
 
-import config
-import db.database as db
 from tezemoji.modules.premium.application import premium_service
 import utils.texts as texts
-from utils.limits import MONTHS_MAP, build_premium_keyboard
 
 router = Router()
 
@@ -24,26 +19,12 @@ PLANS: dict[str, dict] = {
     "yearly":   {"stars": 899, "days": 365, "label": "Premium · 1 yil / 1 год / 1 yr"},
 }
 
-_PROMO = config.PREMIUM_EMOJIS.get("GIFT", "")
-_DIAMOND = config.PREMIUM_EMOJIS.get("DIAMOND", "")
-
-
 class PromoStates(StatesGroup):
     waiting_code = State()
 
 
 def _is_command_text(text: str | None) -> bool:
     return bool(text and text.lstrip().startswith("/"))
-
-
-def _premium_keyboard_with_promo(lang: str) -> InlineKeyboardMarkup:
-    kb = build_premium_keyboard(lang)
-    promo_btn = InlineKeyboardButton(
-        text=texts.get_text("promo_btn", lang),
-        callback_data="enter_promo",
-        icon_custom_emoji_id=_PROMO,
-    )
-    return InlineKeyboardMarkup(inline_keyboard=kb.inline_keyboard + [[promo_btn]])
 
 
 # ─── /premium ────────────────────────────────────────────────────────────────
@@ -63,7 +44,7 @@ async def cmd_premium(message: types.Message, state: FSMContext):
     else:
         await message.answer(
             texts.get_text("premium_plans", lang),
-            reply_markup=_premium_keyboard_with_promo(lang),
+            reply_markup=premium_service.promo_keyboard(lang),
             parse_mode="HTML",
         )
 
@@ -75,16 +56,10 @@ async def cmd_promo(message: types.Message, state: FSMContext):
     if not message.from_user:
         return
     await state.set_state(PromoStates.waiting_code)
-    lang = await db.get_user_lang(message.from_user.id)
-    cancel_kb = InlineKeyboardMarkup(inline_keyboard=[[
-        InlineKeyboardButton(
-            text=texts.get_text("promo_cancel_btn", lang),
-            callback_data="cancel_promo",
-        )
-    ]])
+    view = await premium_service.build_promo_entry_view(message.from_user.id)
     await message.answer(
-        texts.get_text("promo_enter_code", lang),
-        reply_markup=cancel_kb,
+        view["text"],
+        reply_markup=view["reply_markup"],
         parse_mode="HTML",
     )
 
@@ -96,20 +71,18 @@ async def handle_buy(callback: CallbackQuery, bot: Bot):
     if not callback.from_user:
         return
     plan_key = callback.data.split(":")[1]  # type: ignore[union-attr]
-    plan = PLANS.get(plan_key)
-    if not plan:
+    invoice_payload = await premium_service.build_invoice_payload(callback.from_user.id, plan_key, PLANS)
+    if not invoice_payload:
         await callback.answer("Unknown plan", show_alert=True)
         return
-
-    lang = await db.get_user_lang(callback.from_user.id)
     await callback.answer()
     await bot.send_invoice(
-        chat_id=callback.from_user.id,
-        title=plan["label"],
-        description=texts.get_text("premium_desc", lang),
-        payload=f"premium:{plan_key}:{callback.from_user.id}",
-        currency="XTR",
-        prices=[LabeledPrice(label=plan["label"], amount=plan["stars"])],
+        chat_id=invoice_payload["chat_id"],
+        title=invoice_payload["title"],
+        description=invoice_payload["description"],
+        payload=invoice_payload["payload"],
+        currency=invoice_payload["currency"],
+        prices=[LabeledPrice(label=invoice_payload["title"], amount=invoice_payload["prices"])],
         provider_token="",
     )
 
@@ -130,28 +103,17 @@ async def successful_payment(message: types.Message):
     payload = message.successful_payment.invoice_payload
     charge_id = message.successful_payment.telegram_payment_charge_id
 
-    try:
-        _, plan_key, _ = payload.split(":", 2)
-        plan = PLANS[plan_key]
-    except (ValueError, KeyError):
+    result = await premium_service.activate_successful_payment(message.from_user.id, payload, charge_id)
+    if not result:
         logger.error("Unknown payment payload: {}", payload)
         return
-
-    await db.activate_premium(
-        message.from_user.id,
-        plan["days"],
-        plan["stars"],
-        charge_id,
-    )
-
-    lang = await db.get_user_lang(message.from_user.id)
     await message.answer(
-        texts.get_text("premium_activated", lang, days=plan["days"]),
+        result["text"],
         parse_mode="HTML",
     )
     logger.info(
         "Premium activated: user_id={}, plan={}, days={}, charge_id={}",
-        message.from_user.id, plan_key, plan["days"], charge_id,
+        message.from_user.id, result["plan_key"], result["days"], charge_id,
     )
 
 
@@ -161,18 +123,12 @@ async def successful_payment(message: types.Message):
 async def handle_enter_promo(callback: CallbackQuery, state: FSMContext):
     if not callback.from_user:
         return
-    lang = await db.get_user_lang(callback.from_user.id)
     await state.set_state(PromoStates.waiting_code)
     await callback.answer()
-    cancel_kb = InlineKeyboardMarkup(inline_keyboard=[[
-        InlineKeyboardButton(
-            text=texts.get_text("promo_cancel_btn", lang),
-            callback_data="cancel_promo",
-        )
-    ]])
+    view = await premium_service.build_promo_entry_view(callback.from_user.id)
     await callback.message.answer(  # type: ignore[union-attr]
-        texts.get_text("promo_enter_code", lang),
-        reply_markup=cancel_kb,
+        view["text"],
+        reply_markup=view["reply_markup"],
         parse_mode="HTML",
     )
 

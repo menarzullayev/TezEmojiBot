@@ -25,7 +25,6 @@ import utils.texts as texts
 from tezemoji.modules.processing.application.processing_service import resolve_output_formats
 from tezemoji.modules.users.application import user_service
 from utils.limits import (
-    DAILY_FREE_LIMIT,
     build_premium_keyboard,
     check_limit,
     increment_daily_usage,
@@ -38,63 +37,8 @@ from utils.processor import (
 
 router = Router()
 
-# ─── Helpers ────────────────────────────────────────────────────────────────
-
 async def get_lang(user_id):
     return await db.get_user_lang(user_id)
-
-def get_msg_file_id(msg: types.Message) -> str | None:
-    if msg.document:
-        return msg.document.file_id
-    if msg.animation:
-        return msg.animation.file_id
-    if msg.video:
-        return msg.video.file_id
-    return None
-
-def _build_format_keyboard(sticker_id: str, lang: str, sticker_type: str, set_name: str | None, preferred_fmt: str | None) -> InlineKeyboardMarkup:
-    """Build the format selection keyboard."""
-    def btn(text, fmt):
-        _icons = {
-            "zip":  "5778672437122045013",
-            "tgs":  "5944777041709633960",
-            "gif":  "5944777041709633960",
-            "webp": "6030466823290360017",
-            "mp4":  "5258077307985207053",
-            "png":  "6030466823290360017",
-        }
-        label = f"★ {text}" if preferred_fmt == fmt else text
-        return InlineKeyboardButton(text=label, callback_data=f"fmt:{fmt}:{sticker_id}", icon_custom_emoji_id=_icons.get(fmt, ""))
-
-    all_btn = InlineKeyboardButton(
-        text="★ ALL" if preferred_fmt else "ALL",
-        callback_data=f"fmt:all:{sticker_id}",
-        icon_custom_emoji_id="5348095454527635884",
-    )
-
-    if sticker_type == "static_webp":
-        rows = [
-            [btn("PNG", "png"), btn("WebP", "webp"), btn("ZIP", "zip")],
-            [all_btn],
-        ]
-    else:
-        row2 = [btn("WebP", "webp"), btn("PNG", "png")]
-        if sticker_type == "tgs":
-            row2.append(btn("TGS", "tgs"))
-        rows = [
-            [btn("ZIP", "zip"), btn("GIF", "gif"), btn("MP4", "mp4")],
-            row2,
-            [all_btn],
-        ]
-
-    if set_name:
-        rows.append([InlineKeyboardButton(
-            text=texts.get_text("pack_btn", lang),
-            callback_data=f"pack_preview:{set_name}",
-            icon_custom_emoji_id="5778672437122045013",
-        )])
-
-    return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
 # ─── /start Command ─────────────────────────────────────────────────────────
@@ -110,21 +54,14 @@ async def cmd_start(message: types.Message, bot: Bot):
         bot,
     )
 
-    lang = await get_lang(message.from_user.id)
+    view = await user_service.build_welcome_view(message.from_user.id, is_new)
+    lang = view["lang"]
     logger.info("👤 /start: user_id={}, username={}, lang={}, is_new={}",
                 message.from_user.id, message.from_user.username, lang, is_new)
-
-    welcome_text = texts.get_text("welcome", lang, bot_username=config.BOT_USERNAME)
-
-    if is_new:
-        kb = InlineKeyboardMarkup(inline_keyboard=[[
-            InlineKeyboardButton(text="O'zbekcha", callback_data="setlang:uz", icon_custom_emoji_id=config.PREMIUM_EMOJIS["UZ"]),
-            InlineKeyboardButton(text="Русский",   callback_data="setlang:ru", icon_custom_emoji_id=config.PREMIUM_EMOJIS["RU"]),
-            InlineKeyboardButton(text="English",   callback_data="setlang:en", icon_custom_emoji_id=config.PREMIUM_EMOJIS["US"]),
-        ]])
-        await message.answer(welcome_text, reply_markup=kb, parse_mode="HTML")
+    if view["reply_markup"] is not None:
+        await message.answer(view["text"], reply_markup=view["reply_markup"], parse_mode="HTML")
     else:
-        await message.answer(welcome_text, parse_mode="HTML")
+        await message.answer(view["text"], parse_mode="HTML")
 
 
 # ─── /lang Command ──────────────────────────────────────────────────────────
@@ -133,15 +70,8 @@ async def cmd_start(message: types.Message, bot: Bot):
 async def cmd_lang(message: types.Message):
     if not message.from_user:
         return
-    lang = await get_lang(message.from_user.id)
-    await message.answer(
-        texts.get_text("select_lang", lang),
-        reply_markup=InlineKeyboardMarkup(inline_keyboard=[[
-            InlineKeyboardButton(text="O'zbekcha", callback_data="setlang:uz", icon_custom_emoji_id=config.PREMIUM_EMOJIS["UZ"]),
-            InlineKeyboardButton(text="Русский",   callback_data="setlang:ru", icon_custom_emoji_id=config.PREMIUM_EMOJIS["RU"]),
-            InlineKeyboardButton(text="English",   callback_data="setlang:en", icon_custom_emoji_id=config.PREMIUM_EMOJIS["US"]),
-        ]])
-    )
+    view = await user_service.build_language_selector_view(message.from_user.id)
+    await message.answer(view["text"], reply_markup=view["reply_markup"])
 
 @router.callback_query(F.data.startswith("setlang:"))
 async def handle_set_lang(callback: CallbackQuery):
@@ -170,29 +100,8 @@ async def cmd_help(message: types.Message):
 async def cmd_format(message: types.Message):
     if not message.from_user:
         return
-    lang = await get_lang(message.from_user.id)
-    current = await db.get_preferred_format(message.from_user.id)
-
-    if current:
-        prompt = texts.get_text("format_current", lang, fmt=current.upper())
-    else:
-        prompt = texts.get_text("format_not_set", lang)
-
-    kb = InlineKeyboardMarkup(inline_keyboard=[
-        [
-            InlineKeyboardButton(text=f"{'★ ' if current=='zip' else ''}ZIP",  callback_data="set_fmt:zip"),
-            InlineKeyboardButton(text=f"{'★ ' if current=='tgs' else ''}TGS",  callback_data="set_fmt:tgs"),
-            InlineKeyboardButton(text=f"{'★ ' if current=='gif' else ''}GIF",  callback_data="set_fmt:gif"),
-        ],
-        [
-            InlineKeyboardButton(text=f"{'★ ' if current=='webp' else ''}WebP", callback_data="set_fmt:webp"),
-            InlineKeyboardButton(text=f"{'★ ' if current=='png' else ''}PNG",  callback_data="set_fmt:png"),
-            InlineKeyboardButton(text=f"{'★ ' if current=='mp4' else ''}MP4",  callback_data="set_fmt:mp4"),
-        ],
-        [InlineKeyboardButton(text=texts.get_text("format_none_btn", lang), callback_data="set_fmt:none",
-                              icon_custom_emoji_id=config.PREMIUM_EMOJIS["ERROR"])],
-    ])
-    await message.answer(prompt, reply_markup=kb, parse_mode="HTML")
+    view = await user_service.build_format_view(message.from_user.id)
+    await message.answer(view["text"], reply_markup=view["reply_markup"], parse_mode="HTML")
 
 @router.callback_query(F.data.startswith("set_fmt:"))
 async def handle_set_format(callback: CallbackQuery):
@@ -242,21 +151,6 @@ async def cmd_invite(message: types.Message):
 
 
 # ─── Custom Emoji & Sticker Handlers ────────────────────────────────────────
-
-def _build_batch_keyboard(batch_uuid: str) -> InlineKeyboardMarkup:
-    _icons = {
-        "zip": "5778672437122045013", "gif": "5944777041709633960",
-        "mp4": "5258077307985207053", "webp": "6030466823290360017",
-        "png": "6030466823290360017",
-    }
-    def btn(label, fmt):
-        return InlineKeyboardButton(text=label, callback_data=f"bfmt:{fmt}:{batch_uuid}", icon_custom_emoji_id=_icons[fmt])
-    return InlineKeyboardMarkup(inline_keyboard=[
-        [btn("ZIP", "zip"), btn("GIF", "gif"), btn("MP4", "mp4")],
-        [btn("WebP", "webp"), btn("PNG", "png")],
-        [InlineKeyboardButton(text="ALL", callback_data=f"bfmt:all:{batch_uuid}", icon_custom_emoji_id="5348095454527635884")],
-    ])
-
 
 @router.message(F.text & F.text.regexp(r'(?:https?://)?t\.me/(?:addstickers|addemoji)/([a-zA-Z0-9_]+)', flags=re.IGNORECASE))
 async def handle_pack_link_msg(message: types.Message, bot: Bot):
@@ -357,7 +251,7 @@ async def handle_custom_emoji_msg(message: types.Message, bot: Bot):
         json.dumps({"emojis": emojis_data}),
     )
 
-    kb = _build_batch_keyboard(batch_uuid)
+    kb = user_service.build_batch_keyboard(batch_uuid)
     prompt = texts.get_text("batch_select_format", lang, count=len(emojis_data))
     await message.reply(prompt, reply_markup=kb, parse_mode="HTML")
 
@@ -526,14 +420,8 @@ async def show_format_selection(
     preferred_fmt: str | None = None,
 ):
     await db.save_file_id(sticker_id, sticker.file_id, getattr(sticker, "set_name", None))
-    kb = _build_format_keyboard(sticker_id, lang, sticker_type, set_name, preferred_fmt)
-    if sticker_type == "static_webp":
-        prompt = texts.get_text("select_format_static", lang)
-    elif preferred_fmt:
-        prompt = texts.get_text("select_format_default", lang, fmt=preferred_fmt.upper())
-    else:
-        prompt = texts.get_text("select_format", lang)
-    await message.reply(prompt, reply_markup=kb, parse_mode="HTML")
+    view = user_service.build_format_selection_view(lang, sticker_id, sticker_type, set_name, preferred_fmt)
+    await message.reply(view["text"], reply_markup=view["reply_markup"], parse_mode="HTML")
 
 
 # ─── Format Selection Callback ──────────────────────────────────────────────

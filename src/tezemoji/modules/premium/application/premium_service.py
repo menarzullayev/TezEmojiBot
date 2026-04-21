@@ -1,7 +1,11 @@
 from __future__ import annotations
 
+from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
+
+import config
+import db.database as db
 from tezemoji.infrastructure.db.repositories import premium_repository, user_repository
-from tezemoji.modules.premium.application.limits import MONTHS_MAP
+from tezemoji.modules.premium.application.limits import MONTHS_MAP, build_premium_keyboard
 from tezemoji.modules.shared import texts
 
 
@@ -15,6 +19,69 @@ async def get_premium_view(user_id: int) -> dict:
         "lang": lang,
         "active": True,
         "expires": expires.strftime("%d.%m.%Y") if expires else "?",
+    }
+
+
+def promo_keyboard(lang: str) -> InlineKeyboardMarkup:
+    kb = build_premium_keyboard(lang)
+    promo_btn = InlineKeyboardButton(
+        text=texts.get_text("promo_btn", lang),
+        callback_data="enter_promo",
+        icon_custom_emoji_id=config.PREMIUM_EMOJIS.get("GIFT", ""),
+    )
+    return InlineKeyboardMarkup(inline_keyboard=kb.inline_keyboard + [[promo_btn]])
+
+
+async def build_promo_entry_view(user_id: int) -> dict:
+    lang = await db.get_user_lang(user_id)
+    cancel_kb = InlineKeyboardMarkup(inline_keyboard=[[
+        InlineKeyboardButton(
+            text=texts.get_text("promo_cancel_btn", lang),
+            callback_data="cancel_promo",
+        )
+    ]])
+    return {
+        "lang": lang,
+        "text": texts.get_text("promo_enter_code", lang),
+        "reply_markup": cancel_kb,
+    }
+
+
+async def build_invoice_payload(user_id: int, plan_key: str, plans: dict[str, dict]) -> dict | None:
+    plan = plans.get(plan_key)
+    if not plan:
+        return None
+    lang = await db.get_user_lang(user_id)
+    return {
+        "chat_id": user_id,
+        "title": plan["label"],
+        "description": texts.get_text("premium_desc", lang),
+        "payload": f"premium:{plan_key}:{user_id}",
+        "currency": "XTR",
+        "prices": plan["stars"],
+        "plan_key": plan_key,
+    }
+
+
+async def activate_successful_payment(user_id: int, payload: str, charge_id: str) -> dict | None:
+    try:
+        _, plan_key, _ = payload.split(":", 2)
+    except ValueError:
+        return None
+    plans = {
+        "monthly": {"stars": 99, "days": 30},
+        "halfyear": {"stars": 499, "days": 180},
+        "yearly": {"stars": 899, "days": 365},
+    }
+    plan = plans.get(plan_key)
+    if not plan:
+        return None
+    await premium_repository.activate_premium(user_id, plan["days"], plan["stars"], charge_id)
+    lang = await user_repository.get_user_lang(user_id)
+    return {
+        "plan_key": plan_key,
+        "days": plan["days"],
+        "text": texts.get_text("premium_activated", lang, days=plan["days"]),
     }
 
 
@@ -37,4 +104,3 @@ async def redeem_promo(user_id: int, code: str) -> dict:
         "days": days,
         "text": texts.get_text("promo_activated", lang, months=months, days=days),
     }
-
