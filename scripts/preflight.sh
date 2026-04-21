@@ -12,18 +12,15 @@ fi
 
 echo "Running import smoke..."
 PYTHONPATH=src:. "$PYTHON_BIN" - <<'PY'
-import config
-import db.database as db
-import handlers.admin
-import handlers.premium
-import handlers.user
+from tezemoji.config import settings as config
+from tezemoji.infrastructure.db.database import init_db
+from tezemoji.presentation.bot.handlers import admin, premium, user
 import main_bot
 import main_internal
 import main_worker
-import tasks
-print("smoke-ok", bool(config.BOT_USERNAME), hasattr(db, "init_db"), hasattr(tasks, "process_sticker_task"))
+from tezemoji.runtime import tasks
+print("smoke-ok", bool(config.BOT_USERNAME), callable(init_db), hasattr(tasks, "process_sticker_task"), bool(admin.router), bool(premium.router), bool(user.router))
 PY
 
 echo "Checking bot internal API path assumptions..."
 curl -fsS http://127.0.0.1:9091/health >/dev/null || true
-

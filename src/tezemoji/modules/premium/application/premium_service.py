@@ -2,8 +2,7 @@ from __future__ import annotations
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
-import config
-import db.database as db
+from tezemoji.config import settings as config
 from tezemoji.infrastructure.db.repositories import premium_repository, user_repository
 from tezemoji.modules.premium.application.limits import MONTHS_MAP, build_premium_keyboard
 from tezemoji.modules.shared import texts
@@ -33,7 +32,7 @@ def promo_keyboard(lang: str) -> InlineKeyboardMarkup:
 
 
 async def build_promo_entry_view(user_id: int) -> dict:
-    lang = await db.get_user_lang(user_id)
+    lang = await user_repository.get_user_lang(user_id)
     cancel_kb = InlineKeyboardMarkup(inline_keyboard=[[
         InlineKeyboardButton(
             text=texts.get_text("promo_cancel_btn", lang),
@@ -51,7 +50,7 @@ async def build_invoice_payload(user_id: int, plan_key: str, plans: dict[str, di
     plan = plans.get(plan_key)
     if not plan:
         return None
-    lang = await db.get_user_lang(user_id)
+    lang = await user_repository.get_user_lang(user_id)
     return {
         "chat_id": user_id,
         "title": plan["label"],

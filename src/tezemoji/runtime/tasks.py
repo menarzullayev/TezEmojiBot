@@ -1,19 +1,21 @@
 import asyncio
-import gc
 import os
 import shutil
 import time
 
 from aiogram import Bot
-from aiogram.types import FSInputFile, InlineKeyboardButton, InlineKeyboardMarkup
+from aiogram.types import FSInputFile
 from celery.exceptions import SoftTimeLimitExceeded
 from loguru import logger
 
-import config
-from celery_app import app
+from tezemoji.config import settings as config
+from tezemoji.infrastructure.observability.metrics import (
+    task_duration_seconds,
+    tasks_total,
+)
+from tezemoji.infrastructure.queue.celery_app import app
 from tezemoji.modules.processing.application import processing_service
-from utils import processor, texts
-from utils.metrics import task_duration_seconds, tasks_total
+from tezemoji.modules.shared import texts
 
 
 @app.task(bind=True)

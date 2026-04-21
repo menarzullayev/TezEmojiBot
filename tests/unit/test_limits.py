@@ -85,7 +85,7 @@ async def test_increment_redis_failure_returns_zero():
 
 @pytest.mark.asyncio
 async def test_check_limit_free_user_under_limit():
-    with patch("utils.limits.db") as mock_db, \
+    with patch("tezemoji.modules.premium.application.limits.premium_repository") as mock_db, \
          patch("config.redis_client") as mock_redis:
         mock_db.is_premium = AsyncMock(return_value=False)
         mock_redis.get = AsyncMock(return_value="3")
@@ -98,7 +98,7 @@ async def test_check_limit_free_user_under_limit():
 
 @pytest.mark.asyncio
 async def test_check_limit_free_user_at_limit():
-    with patch("utils.limits.db") as mock_db, \
+    with patch("tezemoji.modules.premium.application.limits.premium_repository") as mock_db, \
          patch("config.redis_client") as mock_redis:
         mock_db.is_premium = AsyncMock(return_value=False)
         mock_redis.get = AsyncMock(return_value="10")
@@ -110,7 +110,7 @@ async def test_check_limit_free_user_at_limit():
 
 @pytest.mark.asyncio
 async def test_check_limit_free_user_over_limit():
-    with patch("utils.limits.db") as mock_db, \
+    with patch("tezemoji.modules.premium.application.limits.premium_repository") as mock_db, \
          patch("config.redis_client") as mock_redis:
         mock_db.is_premium = AsyncMock(return_value=False)
         mock_redis.get = AsyncMock(return_value="15")
@@ -121,7 +121,7 @@ async def test_check_limit_free_user_over_limit():
 
 @pytest.mark.asyncio
 async def test_check_limit_premium_user_always_allowed():
-    with patch("utils.limits.db") as mock_db, \
+    with patch("tezemoji.modules.premium.application.limits.premium_repository") as mock_db, \
          patch("config.redis_client") as mock_redis:
         mock_db.is_premium = AsyncMock(return_value=True)
         mock_redis.get = AsyncMock(return_value="99")  # way over free limit
@@ -134,7 +134,7 @@ async def test_check_limit_premium_user_always_allowed():
 
 @pytest.mark.asyncio
 async def test_check_limit_free_user_zero_usage():
-    with patch("utils.limits.db") as mock_db, \
+    with patch("tezemoji.modules.premium.application.limits.premium_repository") as mock_db, \
          patch("config.redis_client") as mock_redis:
         mock_db.is_premium = AsyncMock(return_value=False)
         mock_redis.get = AsyncMock(return_value=None)

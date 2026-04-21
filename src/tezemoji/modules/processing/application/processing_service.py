@@ -9,7 +9,7 @@ from aiogram import Bot
 from aiogram.types import FSInputFile, InlineKeyboardButton, InlineKeyboardMarkup
 from loguru import logger
 
-import config
+from tezemoji.config import settings as config
 from tezemoji.infrastructure.db.repositories import cache_repository
 from tezemoji.modules.processing.infrastructure import processor
 from tezemoji.modules.shared import texts
@@ -171,4 +171,3 @@ async def convert_video_message(raw_path: str, workspace: str) -> tuple[bool, st
     output_path = os.path.join(workspace, "sticker.webm")
     success = await processor.convert_video_to_webm(raw_path, output_path)
     return success, output_path
-

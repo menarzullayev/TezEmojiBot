@@ -8,11 +8,10 @@ import time
 
 import psutil
 
-import config
-import db.database as db
-from tezemoji.infrastructure.db.repositories import analytics_repository
-from utils.limits import MONTHS_MAP, VALID_MONTHS
-from utils.logger import get_recent_errors
+from tezemoji.config import settings as config
+from tezemoji.infrastructure.db.repositories import analytics_repository, premium_repository
+from tezemoji.infrastructure.observability.logger import get_recent_errors
+from tezemoji.modules.premium.application.limits import MONTHS_MAP, VALID_MONTHS
 
 
 def is_admin(user_id: int) -> bool:
@@ -186,7 +185,7 @@ async def grant_premium_from_command(text: str | None) -> dict:
     parsed = parse_give_premium(text)
     if not parsed["ok"]:
         return parsed
-    await db.activate_premium(parsed["user_id"], parsed["days"], stars=0, charge_id="admin_gift")
+    await premium_repository.activate_premium(parsed["user_id"], parsed["days"], stars=0, charge_id="admin_gift")
     return {
         **parsed,
         "text": (
@@ -234,7 +233,7 @@ async def create_promo_from_command(text: str | None, created_by: int) -> dict:
     if not parsed["ok"]:
         return parsed
     code = generate_promo_code()
-    await db.create_promo_code(code, parsed["months"], parsed["max_uses"], parsed["valid_days"], created_by)
+    await premium_repository.create_promo_code(code, parsed["months"], parsed["max_uses"], parsed["valid_days"], created_by)
     expire_info = f"{parsed['valid_days']} kun" if parsed["valid_days"] else "muddatsiz"
     return {
         **parsed,
@@ -250,7 +249,7 @@ async def create_promo_from_command(text: str | None, created_by: int) -> dict:
 
 
 async def list_promos_view() -> str:
-    promos = await db.get_active_promos()
+    promos = await premium_repository.get_active_promos()
     if not promos:
         return "📋 Promo kodlar yo'q."
     lines = ["📋 <b>Promo kodlar:</b>\n"]
@@ -269,7 +268,7 @@ async def deactivate_promo_from_command(text: str | None) -> dict:
     if not args:
         return {"ok": False, "text": "❌ Foydalanish: <code>/delpromo &lt;CODE&gt;</code>"}
     code = args[0].strip().upper()
-    ok = await db.deactivate_promo(code)
+    ok = await premium_repository.deactivate_promo(code)
     return {
         "ok": ok,
         "code": code,
@@ -289,5 +288,5 @@ async def revoke_premium_from_command(text: str | None) -> dict:
         uid = int(args[0])
     except ValueError:
         return {"ok": False, "text": "❌ user_id butun son bo'lishi kerak."}
-    await db.revoke_premium(uid)
+    await premium_repository.revoke_premium(uid)
     return {"ok": True, "user_id": uid, "text": f"✅ User <code>{uid}</code> premiumdan chiqarildi."}

@@ -6,7 +6,7 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 
-import config
+from tezemoji.config import settings as config
 
 config_section = context.config
 sqlalchemy_url = os.getenv("SQLALCHEMY_URL", config.POSTGRES_DSN)

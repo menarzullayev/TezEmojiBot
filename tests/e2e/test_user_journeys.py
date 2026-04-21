@@ -18,7 +18,7 @@ async def test_start_stats_invite_journey():
     message.answer = AsyncMock()
 
     with patch("tezemoji.modules.users.application.user_service.register_user_and_handle_referral", AsyncMock(return_value=True)), \
-         patch("db.database.get_user_lang", AsyncMock(return_value="uz")):
+         patch("tezemoji.modules.users.application.user_service.build_welcome_view", AsyncMock(return_value={"text": "welcome", "lang": "uz", "reply_markup": None})):
         await cmd_start(message, AsyncMock())
 
     assert message.answer.called
@@ -46,9 +46,11 @@ async def test_promo_command_enters_waiting_state():
     message.answer = AsyncMock()
     state = AsyncMock()
 
-    with patch("db.database.get_user_lang", AsyncMock(return_value="uz")):
+    with patch(
+        "tezemoji.modules.premium.application.premium_service.build_promo_entry_view",
+        AsyncMock(return_value={"text": "promo", "lang": "uz", "reply_markup": None}),
+    ):
         await cmd_promo(message, state)
 
     state.set_state.assert_called_once()
     assert message.answer.called
-

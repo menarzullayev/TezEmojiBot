@@ -1,11 +1,6 @@
 from __future__ import annotations
 
-from tezemoji.infrastructure.db.core import (
-    close_db,
-    db_session,
-    get_pool,
-    init_db as _core_init_db,
-)
+from tezemoji.infrastructure.db.core import close_db, db_session, get_pool, init_db as _core_init_db
 from tezemoji.infrastructure.db.repositories import (
     analytics_repository,
     cache_repository,
@@ -13,19 +8,12 @@ from tezemoji.infrastructure.db.repositories import (
     user_repository,
 )
 
-_pool = None
-
-
 async def init_db() -> None:  # type: ignore[no-redef]
-    global _pool
     await _core_init_db()
-    _pool = get_pool()
 
 
 async def close_db_engine() -> None:
-    global _pool
     await close_db()
-    _pool = None
 
 
 async def get_cached_file(emoji_id, format_name):

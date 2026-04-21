@@ -2,8 +2,8 @@ import datetime
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
-import config
-import db.database as db
+from tezemoji.config import settings as config
+from tezemoji.infrastructure.db.repositories import premium_repository
 
 DAILY_FREE_LIMIT = 10
 REFERRAL_MILESTONE = 10  # har 10 ta referal = 1 oylik premium
@@ -35,7 +35,7 @@ async def increment_daily_usage(user_id: int) -> int:
 
 async def check_limit(user_id: int) -> tuple[bool, int, int]:
     """Returns (allowed, used_today, limit). limit=-1 means unlimited (premium)."""
-    if await db.is_premium(user_id):
+    if await premium_repository.is_premium(user_id):
         used = await get_daily_usage(user_id)
         return True, used, -1
     used = await get_daily_usage(user_id)

@@ -3,10 +3,10 @@ import asyncio
 from aiohttp import web
 from loguru import logger
 
-import config
-import db.database as db
+from tezemoji.config import settings as config
+from tezemoji.infrastructure.db.database import init_db
 from tezemoji.infrastructure.db.core import get_pool
-from utils.metrics import get_metrics_response, refresh_user_count
+from tezemoji.infrastructure.observability.metrics import get_metrics_response, refresh_user_count
 
 INTERNAL_HOST = "0.0.0.0"
 INTERNAL_PORT = 9091
@@ -75,7 +75,7 @@ async def run_internal_server() -> web.AppRunner:
 
 
 async def serve_internal_api() -> None:
-    await db.init_db()
+    await init_db()
     runner = await run_internal_server()
     stop_event = asyncio.Event()
     try:

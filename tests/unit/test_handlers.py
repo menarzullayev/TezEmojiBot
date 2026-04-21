@@ -21,9 +21,13 @@ async def test_cmd_start_new_user():
     message.text = "/start"
     message.answer = AsyncMock()
 
-    with patch("db.database.user_exists", AsyncMock(return_value=False)), \
-         patch("db.database.add_user", AsyncMock()), \
-         patch("db.database.get_user_lang", AsyncMock(return_value="uz")):
+    with patch(
+        "tezemoji.modules.users.application.user_service.register_user_and_handle_referral",
+        AsyncMock(return_value=True),
+    ), patch(
+        "tezemoji.modules.users.application.user_service.build_welcome_view",
+        AsyncMock(return_value={"lang": "uz", "text": "welcome", "reply_markup": MagicMock()}),
+    ):
         await cmd_start(message, AsyncMock())
 
     assert message.answer.called
@@ -43,9 +47,13 @@ async def test_cmd_start_existing_user():
     message.text = "/start"
     message.answer = AsyncMock()
 
-    with patch("db.database.user_exists", AsyncMock(return_value=True)), \
-         patch("db.database.add_user", AsyncMock()), \
-         patch("db.database.get_user_lang", AsyncMock(return_value="uz")):
+    with patch(
+        "tezemoji.modules.users.application.user_service.register_user_and_handle_referral",
+        AsyncMock(return_value=False),
+    ), patch(
+        "tezemoji.modules.users.application.user_service.build_welcome_view",
+        AsyncMock(return_value={"lang": "uz", "text": "welcome", "reply_markup": None}),
+    ):
         await cmd_start(message, AsyncMock())
 
     assert message.answer.called
@@ -64,9 +72,13 @@ async def test_start_welcome_text_contains_bot_name():
     message.text = "/start"
     message.answer = AsyncMock()
 
-    with patch("db.database.user_exists", AsyncMock(return_value=True)), \
-         patch("db.database.add_user", AsyncMock()), \
-         patch("db.database.get_user_lang", AsyncMock(return_value="uz")):
+    with patch(
+        "tezemoji.modules.users.application.user_service.register_user_and_handle_referral",
+        AsyncMock(return_value=False),
+    ), patch(
+        "tezemoji.modules.users.application.user_service.build_welcome_view",
+        AsyncMock(return_value={"lang": "uz", "text": f"hello {config.BOT_USERNAME}", "reply_markup": None}),
+    ):
         await cmd_start(message, AsyncMock())
 
     sent_text = message.answer.call_args[0][0]
@@ -89,11 +101,11 @@ async def test_handle_static_sticker_shows_format_keyboard():
     message.sticker.set_name = None
     message.reply = AsyncMock()
 
-    with patch("db.database.add_user", AsyncMock()), \
-         patch("db.database.get_user_lang", AsyncMock(return_value="uz")), \
-         patch("db.database.get_preferred_format", AsyncMock(return_value=None)), \
-         patch("db.database.log_emoji_usage", AsyncMock()), \
-         patch("db.database.save_file_id", AsyncMock()):
+    with patch("tezemoji.infrastructure.db.repositories.user_repository.upsert_user", AsyncMock()), \
+         patch("tezemoji.infrastructure.db.repositories.user_repository.get_user_lang", AsyncMock(return_value="uz")), \
+         patch("tezemoji.infrastructure.db.repositories.user_repository.get_preferred_format", AsyncMock(return_value=None)), \
+         patch("tezemoji.infrastructure.db.repositories.analytics_repository.log_emoji_usage", AsyncMock()), \
+         patch("tezemoji.infrastructure.db.repositories.user_repository.save_file_info", AsyncMock()):
         await handle_sticker_msg(message)
 
     assert message.reply.called
@@ -115,11 +127,11 @@ async def test_handle_animated_sticker_shows_format_keyboard():
     message.sticker.set_name = None
     message.reply = AsyncMock()
 
-    with patch("db.database.add_user", AsyncMock()), \
-         patch("db.database.get_user_lang", AsyncMock(return_value="uz")), \
-         patch("db.database.get_preferred_format", AsyncMock(return_value=None)), \
-         patch("db.database.log_emoji_usage", AsyncMock()), \
-         patch("db.database.save_file_id", AsyncMock()):
+    with patch("tezemoji.infrastructure.db.repositories.user_repository.upsert_user", AsyncMock()), \
+         patch("tezemoji.infrastructure.db.repositories.user_repository.get_user_lang", AsyncMock(return_value="uz")), \
+         patch("tezemoji.infrastructure.db.repositories.user_repository.get_preferred_format", AsyncMock(return_value=None)), \
+         patch("tezemoji.infrastructure.db.repositories.analytics_repository.log_emoji_usage", AsyncMock()), \
+         patch("tezemoji.infrastructure.db.repositories.user_repository.save_file_info", AsyncMock()):
         await handle_sticker_msg(message)
 
     assert message.reply.called

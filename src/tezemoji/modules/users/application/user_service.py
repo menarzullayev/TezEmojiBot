@@ -3,8 +3,8 @@ from __future__ import annotations
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 from aiogram import Bot
 
-import config
-import db.database as db
+from tezemoji.config import settings as config
+from tezemoji.infrastructure.db.repositories import premium_repository, user_repository
 from tezemoji.modules.premium.application.limits import (
     DAILY_FREE_LIMIT,
     MONTHS_MAP,
@@ -15,8 +15,8 @@ from tezemoji.modules.shared import texts
 
 
 async def register_user_and_handle_referral(user, raw_text: str | None, bot: Bot) -> bool:
-    is_new = not await db.user_exists(user.id)
-    await db.add_user(
+    is_new = not await user_repository.user_exists(user.id)
+    await user_repository.upsert_user(
         user.id,
         username=user.username,
         first_name=user.first_name,
@@ -33,17 +33,17 @@ async def register_user_and_handle_referral(user, raw_text: str | None, bot: Bot
     if referrer_id == user.id:
         return is_new
 
-    added = await db.add_referral(referrer_id, user.id)
+    added = await user_repository.add_referral(referrer_id, user.id)
     if not added:
         return is_new
 
-    new_count = await db.get_referral_count(referrer_id)
+    new_count = await user_repository.get_referral_count(referrer_id)
     if new_count % REFERRAL_MILESTONE != 0:
         return is_new
 
     days = MONTHS_MAP[1]
-    await db.activate_premium(referrer_id, days, stars=0, charge_id="referral_milestone")
-    referrer_lang = await db.get_user_lang(referrer_id)
+    await premium_repository.activate_premium(referrer_id, days, stars=0, charge_id="referral_milestone")
+    referrer_lang = await user_repository.get_user_lang(referrer_id)
     try:
         await bot.send_message(
             referrer_id,
@@ -56,10 +56,10 @@ async def register_user_and_handle_referral(user, raw_text: str | None, bot: Bot
 
 
 async def get_stats_view(user_id: int) -> dict:
-    lang = await db.get_user_lang(user_id)
-    stats = await db.get_user_stats(user_id)
+    lang = await user_repository.get_user_lang(user_id)
+    stats = await user_repository.get_user_stats(user_id)
     used = await get_daily_usage(user_id)
-    premium_info = await db.get_premium_info(user_id)
+    premium_info = await premium_repository.get_premium_info(user_id)
 
     joined = stats["joined_at"].strftime("%d.%m.%Y") if stats["joined_at"] else "?"
     fav_fmt = stats["formats"][0][0].upper() if stats["formats"] else "—"
@@ -93,16 +93,16 @@ async def get_stats_view(user_id: int) -> dict:
 
 
 async def get_invite_view(user_id: int) -> dict:
-    lang = await db.get_user_lang(user_id)
+    lang = await user_repository.get_user_lang(user_id)
     bot_username = config.BOT_USERNAME.lstrip("@")
     link = f"https://t.me/{bot_username}?start=ref_{user_id}"
-    count = await db.get_referral_count(user_id)
+    count = await user_repository.get_referral_count(user_id)
     return {"lang": lang, "text": texts.get_text("invite_text", lang, link=link, count=count)}
 
 
 async def get_history_view(user_id: int, limit: int = 10) -> dict:
-    lang = await db.get_user_lang(user_id)
-    history = await db.get_user_history(user_id, limit=limit)
+    lang = await user_repository.get_user_lang(user_id)
+    history = await user_repository.get_user_history(user_id, limit=limit)
     if not history:
         return {"lang": lang, "text": texts.get_text("history_empty", lang)}
     items = []
@@ -135,7 +135,7 @@ def language_keyboard() -> InlineKeyboardMarkup:
 
 
 async def build_welcome_view(user_id: int, is_new: bool) -> dict:
-    lang = await db.get_user_lang(user_id)
+    lang = await user_repository.get_user_lang(user_id)
     view = {
         "lang": lang,
         "text": texts.get_text("welcome", lang, bot_username=config.BOT_USERNAME),
@@ -145,7 +145,7 @@ async def build_welcome_view(user_id: int, is_new: bool) -> dict:
 
 
 async def build_language_selector_view(user_id: int) -> dict:
-    lang = await db.get_user_lang(user_id)
+    lang = await user_repository.get_user_lang(user_id)
     return {
         "lang": lang,
         "text": texts.get_text("select_lang", lang),
@@ -154,8 +154,8 @@ async def build_language_selector_view(user_id: int) -> dict:
 
 
 async def build_format_view(user_id: int) -> dict:
-    lang = await db.get_user_lang(user_id)
-    current = await db.get_preferred_format(user_id)
+    lang = await user_repository.get_user_lang(user_id)
+    current = await user_repository.get_preferred_format(user_id)
     prompt = texts.get_text("format_current", lang, fmt=current.upper()) if current else texts.get_text("format_not_set", lang)
     kb = InlineKeyboardMarkup(inline_keyboard=[
         [

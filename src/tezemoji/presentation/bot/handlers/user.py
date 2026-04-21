@@ -18,27 +18,31 @@ from aiogram.types import (
 )
 from loguru import logger
 
-import config
-import db.database as db
-import utils.manager as manager
-import utils.texts as texts
-from tezemoji.modules.processing.application.processing_service import resolve_output_formats
-from tezemoji.modules.users.application import user_service
-from utils.limits import (
-    build_premium_keyboard,
-    check_limit,
-    increment_daily_usage,
+from tezemoji.config import settings as config
+from tezemoji.infrastructure.db.repositories import (
+    analytics_repository,
+    cache_repository,
+    user_repository,
 )
-from utils.processor import (
+from tezemoji.modules.processing.application.processing_service import resolve_output_formats
+from tezemoji.modules.processing.infrastructure.processor import (
     clean_up_folder,
     create_workspace,
     detect_sticker_type,
 )
+from tezemoji.modules.premium.application.limits import (
+    build_premium_keyboard,
+    check_limit,
+    increment_daily_usage,
+)
+from tezemoji.modules.shared import manager, texts
+from tezemoji.modules.users.application import user_service
+from tezemoji.runtime.tasks import process_sticker_task, process_video_to_webm_task
 
 router = Router()
 
 async def get_lang(user_id):
-    return await db.get_user_lang(user_id)
+    return await user_repository.get_user_lang(user_id)
 
 
 # ─── /start Command ─────────────────────────────────────────────────────────
@@ -78,7 +82,7 @@ async def handle_set_lang(callback: CallbackQuery):
     if not callback.data or not isinstance(callback.message, types.Message):
         return
     new_lang = callback.data.split(":")[1]
-    await db.set_user_lang(callback.from_user.id, new_lang)
+    await user_repository.set_user_lang(callback.from_user.id, new_lang)
     await callback.answer(texts.strip_html(texts.get_text("lang_updated", new_lang)))
     await callback.message.edit_text(texts.get_text("help", new_lang), parse_mode="HTML")
     logger.info("🌐 Til o'zgartirildi: user_id={}, lang={}", callback.from_user.id, new_lang)
@@ -110,11 +114,11 @@ async def handle_set_format(callback: CallbackQuery):
     lang = await get_lang(callback.from_user.id)
     fmt = callback.data.split(":")[1]
     if fmt == "none":
-        await db.set_preferred_format(callback.from_user.id, None)
+        await user_repository.set_preferred_format(callback.from_user.id, None)
         await callback.answer(texts.strip_html(texts.get_text("format_cleared", lang)))
         await callback.message.edit_text(texts.get_text("format_cleared", lang), parse_mode="HTML")
     else:
-        await db.set_preferred_format(callback.from_user.id, fmt)
+        await user_repository.set_preferred_format(callback.from_user.id, fmt)
         await callback.answer(texts.strip_html(texts.get_text("format_set", lang, fmt=fmt.upper())))
         await callback.message.edit_text(texts.get_text("format_set", lang, fmt=fmt.upper()), parse_mode="HTML")
     logger.info("🎯 Default format: user_id={}, fmt={}", callback.from_user.id, fmt)
@@ -198,12 +202,12 @@ async def handle_custom_emoji_msg(message: types.Message, bot: Bot):
         return
 
     lang = await get_lang(message.from_user.id)
-    await db.add_user(
+    await user_repository.upsert_user(
         message.from_user.id,
         username=message.from_user.username,
         first_name=message.from_user.first_name,
     )
-    preferred_fmt = await db.get_preferred_format(message.from_user.id)
+    preferred_fmt = await user_repository.get_preferred_format(message.from_user.id)
 
     # Deduplicate emoji IDs (bir xabarda 🌐🌐 → faqat bitta)
     seen: set[str] = set()
@@ -225,7 +229,7 @@ async def handle_custom_emoji_msg(message: types.Message, bot: Bot):
     if len(sticker_list) == 1:
         sticker = sticker_list[0]
         emoji_id = unique[0]
-        await db.log_emoji_usage(emoji_id)
+        await analytics_repository.log_emoji_usage(emoji_id)
         set_name = getattr(sticker, "set_name", None)
         stype = "tgs" if sticker.is_animated else ("webm" if sticker.is_video else "static_webp")
         await show_format_selection(message, sticker, emoji_id, lang,
@@ -235,8 +239,8 @@ async def handle_custom_emoji_msg(message: types.Message, bot: Bot):
     # ── Bir nechta emoji → batch mode ───────────────────────────────────────
     emojis_data = []
     for emoji_id, sticker in zip(unique, sticker_list):
-        await db.log_emoji_usage(emoji_id)
-        await db.save_file_id(emoji_id, sticker.file_id, getattr(sticker, "set_name", None))
+        await analytics_repository.log_emoji_usage(emoji_id)
+        await user_repository.save_file_info(emoji_id, sticker.file_id, getattr(sticker, "set_name", None))
         stype = "tgs" if sticker.is_animated else ("webm" if sticker.is_video else "static_webp")
         emojis_data.append({
             "id": emoji_id,
@@ -313,7 +317,6 @@ async def handle_batch_format(callback: CallbackQuery, bot: Bot):
 
             formats_to_do = resolve_output_formats(actual_type, fmt)
 
-            from tasks import process_sticker_task
             process_sticker_task.delay(
                 callback.message.chat.id,
                 status_msg.message_id,
@@ -340,15 +343,15 @@ async def handle_sticker_msg(message: types.Message):
     sticker = message.sticker
     logger.info("🎨 Sticker: user_id={}, id={}", message.from_user.id, sticker.file_unique_id)
 
-    await db.add_user(
+    await user_repository.upsert_user(
         message.from_user.id,
         username=message.from_user.username,
         first_name=message.from_user.first_name
     )
 
     lang = await get_lang(message.from_user.id)
-    preferred_fmt = await db.get_preferred_format(message.from_user.id)
-    await db.log_emoji_usage(sticker.file_unique_id)
+    preferred_fmt = await user_repository.get_preferred_format(message.from_user.id)
+    await analytics_repository.log_emoji_usage(sticker.file_unique_id)
 
     if sticker.is_animated:
         stype = "tgs"
@@ -390,7 +393,6 @@ async def handle_video_msg(message: types.Message, bot: Bot):
         file_path = file_info.file_path or ""
         await bot.download_file(file_path, raw_path)
 
-        from tasks import process_video_to_webm_task
         process_video_to_webm_task.delay(
             message.chat.id, status_msg.message_id, raw_path, workspace, lang
         )
@@ -419,7 +421,7 @@ async def show_format_selection(
     set_name: str | None = None,
     preferred_fmt: str | None = None,
 ):
-    await db.save_file_id(sticker_id, sticker.file_id, getattr(sticker, "set_name", None))
+    await user_repository.save_file_info(sticker_id, sticker.file_id, getattr(sticker, "set_name", None))
     view = user_service.build_format_selection_view(lang, sticker_id, sticker_type, set_name, preferred_fmt)
     await message.reply(view["text"], reply_markup=view["reply_markup"], parse_mode="HTML")
 
@@ -447,7 +449,7 @@ async def handle_format_selection(callback: CallbackQuery, bot: Bot):
         return
     await increment_daily_usage(callback.from_user.id)
 
-    file_id, set_name = await db.get_file_info(sticker_id)
+    file_id, set_name = await user_repository.get_file_info(sticker_id)
 
     if not file_id:
         logger.warning("Missing file_id for {}. Recovering...", sticker_id)
@@ -455,13 +457,13 @@ async def handle_format_selection(callback: CallbackQuery, bot: Bot):
             stickers = await bot.get_custom_emoji_stickers(custom_emoji_ids=[sticker_id])
             if stickers:
                 file_id = stickers[0].file_id
-                await db.save_file_id(sticker_id, file_id)
+                await user_repository.save_file_info(sticker_id, file_id)
             elif set_name:
                 sticker_set = await bot.get_sticker_set(name=set_name)
                 for s in sticker_set.stickers:
                     if s.file_unique_id == sticker_id:
                         file_id = s.file_id
-                        await db.save_file_id(sticker_id, file_id, set_name)
+                        await user_repository.save_file_info(sticker_id, file_id, set_name)
                         break
             if not file_id:
                 await callback.answer(texts.get_text("error_file_lost", lang), show_alert=True)
@@ -473,7 +475,7 @@ async def handle_format_selection(callback: CallbackQuery, bot: Bot):
 
     # Cache check (single format)
     if fmt != "all":
-        cached_id = await db.get_cached_file(sticker_id, fmt)
+        cached_id = await cache_repository.get_cached_file(sticker_id, fmt)
         if cached_id:
             logger.info("🚀 Cache Hit: {} for {}", fmt, sticker_id)
             try:
@@ -482,11 +484,11 @@ async def handle_format_selection(callback: CallbackQuery, bot: Bot):
                 else:
                     await callback.message.reply_document(cached_id, caption=f".{fmt.upper()}")
                 await callback.answer(texts.get_text("done", lang))
-                await db.log_download(callback.from_user.id, sticker_id, fmt, 0)
+                await user_repository.log_download(callback.from_user.id, sticker_id, fmt, 0)
                 return
             except Exception as e:
                 logger.warning("Invalid cache {}:{}. Error: {}. Clearing...", sticker_id, fmt, e)
-                await db.delete_from_cache(sticker_id, fmt)
+                await cache_repository.delete_cached_file(sticker_id, fmt)
 
     if config.render_semaphore.locked():
         await callback.answer(texts.get_text("queue", lang), show_alert=False)
@@ -541,7 +543,6 @@ async def process_selected_format(callback, bot, fmt, file_id, sticker_id, lang,
 
             formats_to_do = resolve_output_formats(sticker_type, fmt)
 
-            from tasks import process_sticker_task
             process_sticker_task.delay(
                 callback.message.chat.id,
                 status_msg.message_id,
@@ -648,7 +649,7 @@ async def handle_pack_download(callback: CallbackQuery, bot: Bot):
             FSInputFile(zip_path),
             caption=f"📦 {sticker_set.title}{size_str}",
         )
-        await db.log_download(callback.from_user.id, set_name, "zip", 0)
+        await user_repository.log_download(callback.from_user.id, set_name, "zip", 0)
     except Exception as e:
         await callback.message.answer(
             texts.get_text("error", lang, error=str(e)), parse_mode="HTML"

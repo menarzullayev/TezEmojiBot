@@ -4,7 +4,7 @@ from aiogram import Bot, Router, types
 from aiogram.filters import Command
 from loguru import logger
 
-import db.database as db
+from tezemoji.infrastructure.db.repositories import cache_repository, user_repository
 from tezemoji.modules.admin.application import admin_service
 
 router = Router()
@@ -37,7 +37,7 @@ async def cmd_broadcast(message: types.Message, bot: Bot):
         )
         return
 
-    user_ids = await db.get_all_user_ids()
+    user_ids = await user_repository.get_all_user_ids()
     count = 0
     failed = 0
 
@@ -89,7 +89,7 @@ async def cmd_clear_cache(message: types.Message):
     if not message.from_user or not admin_service.is_admin(message.from_user.id):
         return
 
-    await db.clear_cache()
+    await cache_repository.clear_cache()
     await message.answer("🧹 Barcha kesh (Redis + SQLite) muvaffaqiyatli tozalandi!", parse_mode="HTML")
 
 

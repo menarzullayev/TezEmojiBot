@@ -1,6 +1,6 @@
 from celery import Celery
 
-import config
+from tezemoji.config import settings as config
 
 app = Celery(
     'tez_emoji_bot',

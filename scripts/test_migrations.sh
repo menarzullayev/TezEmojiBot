@@ -16,7 +16,7 @@ if [[ ! -x "$PYTHON_BIN" ]]; then
 fi
 
 BASE_DSN="${POSTGRES_DSN:-$("$PYTHON_BIN" - <<'PY'
-import config
+from tezemoji.config import settings as config
 print(config.POSTGRES_DSN)
 PY
 )}"
@@ -25,7 +25,7 @@ TEST_DB_NAME="tezemojibot_migration_test"
 TEST_DSN="${BASE_DSN%/*}/${TEST_DB_NAME}"
 ADMIN_DSN="${BASE_DSN%/*}/postgres"
 DB_PASSWORD="$("$PYTHON_BIN" - <<'PY'
-import config
+from tezemoji.config import settings as config
 from urllib.parse import urlparse
 print(urlparse(config.POSTGRES_DSN).password or "")
 PY

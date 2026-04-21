@@ -1,22 +1,16 @@
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
-import sys
 
 import asyncpg
 
-import config
+from tezemoji.config import settings as config
 
 _pool: asyncpg.Pool | None = None
 
 
 def get_pool() -> asyncpg.Pool | None:
-    if _pool is not None:
-        return _pool
-    facade = sys.modules.get("db.database")
-    if facade is not None:
-        return getattr(facade, "_pool", None)
-    return None
+    return _pool
 
 
 @asynccontextmanager

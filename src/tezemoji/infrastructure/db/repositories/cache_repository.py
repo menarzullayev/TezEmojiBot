@@ -4,7 +4,7 @@ from datetime import datetime
 
 from loguru import logger
 
-import config
+from tezemoji.config import settings as config
 
 from ..core import db_session
 
@@ -91,4 +91,3 @@ async def log_cache_stat(stat_type: str) -> None:
             """,
             f"cache_{stat_type}",
         )
-

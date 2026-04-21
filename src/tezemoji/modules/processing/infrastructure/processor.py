@@ -11,7 +11,7 @@ from loguru import logger
 from PIL import Image
 from rlottie_python import LottieAnimation
 
-import config
+from tezemoji.config import settings as config
 
 
 def detect_sticker_type(file_path: str) -> str:

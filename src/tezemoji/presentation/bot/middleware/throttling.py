@@ -4,7 +4,7 @@ from typing import Any, ClassVar
 from aiogram import BaseMiddleware
 from aiogram.types import Message, TelegramObject
 
-import config
+from tezemoji.config import settings as config
 
 
 class ThrottlingMiddleware(BaseMiddleware):

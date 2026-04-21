@@ -8,13 +8,13 @@ from aiogram.types import (
 )
 from loguru import logger
 
-import config
-from db.database import init_db
-from handlers import admin, premium, user
-from middleware import ThrottlingMiddleware
-from utils.logger import setup_logger
-from utils.metrics import bot_updates_total
-from utils.processor import clean_temp_on_startup
+from tezemoji.config import settings as config
+from tezemoji.infrastructure.db.database import init_db
+from tezemoji.infrastructure.observability.logger import setup_logger
+from tezemoji.infrastructure.observability.metrics import bot_updates_total
+from tezemoji.modules.processing.infrastructure.processor import clean_temp_on_startup
+from tezemoji.presentation.bot.handlers import admin, premium, user
+from tezemoji.presentation.bot.middleware import ThrottlingMiddleware
 
 from .internal_api import run_internal_server
 
@@ -159,4 +159,3 @@ def run() -> None:
         asyncio.run(main())
     except KeyboardInterrupt:
         logger.info("Bot qo'lda to'xtatildi (Ctrl+C)")
-

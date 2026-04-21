@@ -9,7 +9,7 @@ from prometheus_client import (
     generate_latest,
 )
 
-import config
+from tezemoji.config import settings as config
 from tezemoji.infrastructure.db.core import get_pool
 
 # Alohida registry — Celery worker'lari bilan to'qnashmaslik uchun

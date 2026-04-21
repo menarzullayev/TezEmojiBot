@@ -9,7 +9,7 @@ from aiogram.types import (
 from loguru import logger
 
 from tezemoji.modules.premium.application import premium_service
-import utils.texts as texts
+from tezemoji.modules.shared import texts
 
 router = Router()
 

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-import config
+from tezemoji.config import settings as config
 
 from ..core import db_session
 
@@ -182,4 +182,3 @@ async def get_all_user_ids() -> list[int]:
     async with db_session() as conn:
         rows = await conn.fetch("SELECT user_id FROM users")
         return [row["user_id"] for row in rows]
-
