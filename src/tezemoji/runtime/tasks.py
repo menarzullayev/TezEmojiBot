@@ -46,6 +46,8 @@ async def _redis_cache(emoji_id: str, fmt: str, file_id: str) -> None:
 
 
 async def _async_process_sticker(chat_id, message_id, sticker_type, raw_path, formats_to_do, sticker_id, workspace, lang, set_name=None, show_reselect=True):
+    from tezemoji.infrastructure.db.core import close_db, init_db
+    await init_db()
     bot = Bot(token=config.BOT_TOKEN)
 
     async def update_progress(percent, current_format=None):
@@ -110,15 +112,14 @@ async def _async_process_sticker(chat_id, message_id, sticker_type, raw_path, fo
     finally:
         if os.path.exists(workspace):
             shutil.rmtree(workspace)
-        # Release locks
         try:
             for f in formats_to_do:
                 await config.redis_client.delete(f"proc_lock:{sticker_id}:{f}")
             await config.redis_client.delete(f"proc_lock:{sticker_id}:all")
         except Exception as e:
             logger.warning("Failed to release locks: {}", e)
-
         await bot.session.close()
+        await close_db()
 
 
 @app.task(bind=True)
