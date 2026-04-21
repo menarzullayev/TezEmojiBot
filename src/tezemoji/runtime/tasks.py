@@ -148,9 +148,11 @@ def dispatch_scheduled_broadcasts_task():
 
 
 async def _async_dispatch_broadcasts() -> None:
+    from tezemoji.infrastructure.db.core import close_db, init_db
     from tezemoji.infrastructure.db.repositories import broadcast_repository, user_repository
     from tezemoji.modules.admin.application.admin_service import execute_broadcast
 
+    await init_db()
     bot = Bot(token=config.BOT_TOKEN)
     try:
         now = datetime.now(timezone.utc).replace(tzinfo=None)  # DB stores naive UTC
@@ -167,6 +169,7 @@ async def _async_dispatch_broadcasts() -> None:
                 await broadcast_repository.mark_broadcast_failed(bc["id"])
     finally:
         await bot.session.close()
+        await close_db()
 
 
 async def _async_process_video(chat_id, message_id, raw_path, workspace, lang):
