@@ -20,4 +20,10 @@ app.conf.update(
     worker_prefetch_multiplier=1,  # each worker picks up 1 task at a time
     task_acks_late=True,           # ack after completion, re-queue on crash
     task_reject_on_worker_lost=True,
+    beat_schedule={
+        "dispatch-scheduled-broadcasts": {
+            "task": "tezemoji.runtime.tasks.dispatch_scheduled_broadcasts_task",
+            "schedule": 60.0,  # every 60 seconds
+        },
+    },
 )

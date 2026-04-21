@@ -1,99 +1,284 @@
+import re
 import time
 
 from aiogram import Bot, Router, types
 from aiogram.filters import Command
+from aiogram.fsm.context import FSMContext
+from aiogram.fsm.state import State, StatesGroup
 from loguru import logger
 
-from tezemoji.infrastructure.db.repositories import cache_repository, user_repository
+from tezemoji.infrastructure.db.repositories import broadcast_repository, cache_repository, user_repository
 from tezemoji.modules.admin.application import admin_service
 
 router = Router()
 
 
-# ─── /admin — Statistika ────────────────────────────────────────────────────
+class BroadcastStates(StatesGroup):
+    waiting_content = State()
+    waiting_sched_content = State()
+
+
+# ─── helpers ─────────────────────────────────────────────────────────────────
+
+_BUTTON_RE = re.compile(r'\[([^\]|]+)\|([^\]]+)\]')
+
+
+def _parse_button_lines(text: str) -> tuple[str, list[dict]]:
+    buttons = [{"text": m.group(1).strip(), "url": m.group(2).strip()} for m in _BUTTON_RE.finditer(text)]
+    clean = _BUTTON_RE.sub("", text).strip()
+    return clean, buttons
+
+
+def _serialize_entities(entities) -> list[dict]:
+    return [e.model_dump() for e in entities] if entities else []
+
+
+def _parse_message_as_payload(message: types.Message) -> dict | None:
+    if message.text:
+        clean, buttons = _parse_button_lines(message.text)
+        return {
+            "type": "text",
+            "text": clean,
+            "file_id": None,
+            "entities": _serialize_entities(message.entities),
+            "buttons": buttons,
+        }
+    if message.photo:
+        caption = message.caption or ""
+        clean, buttons = _parse_button_lines(caption)
+        return {
+            "type": "photo",
+            "text": clean,
+            "file_id": message.photo[-1].file_id,
+            "entities": _serialize_entities(message.caption_entities),
+            "buttons": buttons,
+        }
+    if message.video:
+        caption = message.caption or ""
+        clean, buttons = _parse_button_lines(caption)
+        return {
+            "type": "video",
+            "text": clean,
+            "file_id": message.video.file_id,
+            "entities": _serialize_entities(message.caption_entities),
+            "buttons": buttons,
+        }
+    return None
+
+
+# ─── /admin — Statistika ─────────────────────────────────────────────────────
+
 @router.message(Command("admin"))
 async def cmd_admin(message: types.Message):
     if not message.from_user or not admin_service.is_admin(message.from_user.id):
         return
-
     stats = await admin_service.get_admin_dashboard()
-    response = admin_service.build_admin_dashboard_text(stats)
-
-    logger.info("Admin panel: user_id={}", message.from_user.id)  # from_user checked above
-    await message.answer(response, parse_mode="HTML")
+    await message.answer(admin_service.build_admin_dashboard_text(stats), parse_mode="HTML")
+    logger.info("Admin panel: user_id={}", message.from_user.id)
 
 
-# ─── /broadcast — Hammaga xabar ─────────────────────────────────────────────
+# ─── /ban — Foydalanuvchini bloklash ─────────────────────────────────────────
+
+@router.message(Command("ban"))
+async def cmd_ban(message: types.Message):
+    if not message.from_user or not admin_service.is_admin(message.from_user.id):
+        return
+    result = await admin_service.ban_user_from_command(message.text, message.from_user.id)
+    await message.answer(result["text"], parse_mode="HTML")
+    if result["ok"]:
+        logger.info("Admin ban: admin={}, user={}", message.from_user.id, result["user_id"])
+
+
+# ─── /unban — Blokdan chiqarish ──────────────────────────────────────────────
+
+@router.message(Command("unban"))
+async def cmd_unban(message: types.Message):
+    if not message.from_user or not admin_service.is_admin(message.from_user.id):
+        return
+    result = await admin_service.unban_user_from_command(message.text)
+    await message.answer(result["text"], parse_mode="HTML")
+    if result["ok"]:
+        logger.info("Admin unban: admin={}, user={}", message.from_user.id, result["user_id"])
+
+
+# ─── /user — Foydalanuvchi profili ───────────────────────────────────────────
+
+@router.message(Command("user"))
+async def cmd_user_profile(message: types.Message):
+    if not message.from_user or not admin_service.is_admin(message.from_user.id):
+        return
+    result = await admin_service.get_user_profile_view(message.text)
+    await message.answer(result["text"], parse_mode="HTML")
+
+
+# ─── /server — Kengaytirilgan server holati ──────────────────────────────────
+
+@router.message(Command("server"))
+async def cmd_server(message: types.Message):
+    if not message.from_user or not admin_service.is_admin(message.from_user.id):
+        return
+    snapshot = await admin_service.get_enhanced_health_snapshot()
+    await message.answer(admin_service.build_server_health_text(snapshot), parse_mode="HTML")
+    logger.info("/server: admin={}", message.from_user.id)
+
+
+# ─── /broadcast — Broadcast Pro (FSM) ────────────────────────────────────────
+
 @router.message(Command("broadcast"))
-async def cmd_broadcast(message: types.Message, bot: Bot):
+async def cmd_broadcast(message: types.Message, state: FSMContext, bot: Bot):
     if not message.from_user or not admin_service.is_admin(message.from_user.id):
         return
 
-    broadcast_msg = admin_service.parse_broadcast_text(message.text)
-    if not broadcast_msg:
-        await message.answer(
-            admin_service.build_admin_error("Xabar matnini kiriting: <code>/broadcast Salom!</code>"),
+    # Backward compat: /broadcast text → send immediately
+    inline_text = admin_service.parse_broadcast_text(message.text)
+    if inline_text:
+        user_ids = await user_repository.get_all_active_user_ids()
+        status_msg = await message.answer(admin_service.build_broadcast_prompt(len(user_ids)), parse_mode="HTML")
+        payload = {"type": "text", "text": inline_text, "file_id": None, "entities": [], "buttons": []}
+        result = await admin_service.execute_broadcast(bot, payload, user_ids)
+        await status_msg.edit_text(
+            admin_service.build_broadcast_result(result["success"], result["failed"], result["total"]),
             parse_mode="HTML",
         )
+        logger.info("Broadcast: admin={}, sent={}, failed={}", message.from_user.id, result["success"], result["failed"])
         return
 
-    user_ids = await user_repository.get_all_user_ids()
-    count = 0
-    failed = 0
-
-    status_msg = await message.answer(admin_service.build_broadcast_prompt(len(user_ids)), parse_mode="HTML")
-
-    for uid in user_ids:
-        try:
-            await bot.send_message(uid, broadcast_msg)
-            count += 1
-        except Exception:
-            failed += 1
-
-    await status_msg.edit_text(
-        admin_service.build_broadcast_result(count, failed, len(user_ids)),
+    # FSM mode: prompt for rich content
+    await state.set_state(BroadcastStates.waiting_content)
+    await message.answer(
+        "📢 <b>Broadcast Pro</b>\n\n"
+        "Matn, rasm yoki video yuboring.\n"
+        "Inline tugmalar: <code>[Matn|https://url.com]</code>\n\n"
+        "Bekor qilish: <code>/cancel</code>",
         parse_mode="HTML",
     )
-    logger.info("Broadcast: admin={}, muvaffaqiyatli={}, xatolik={}", message.from_user.id, count, failed)  # from_user checked above
 
 
-# ─── /errors — Oxirgi xatolar ───────────────────────────────────────────────
+@router.message(Command("cancel"), BroadcastStates.waiting_content)
+async def cancel_broadcast(message: types.Message, state: FSMContext):
+    await state.clear()
+    await message.answer("❌ Broadcast bekor qilindi.")
+
+
+@router.message(BroadcastStates.waiting_content)
+async def handle_broadcast_content(message: types.Message, state: FSMContext, bot: Bot):
+    if not message.from_user or not admin_service.is_admin(message.from_user.id):
+        await state.clear()
+        return
+
+    payload = _parse_message_as_payload(message)
+    if not payload:
+        await message.answer("⚠️ Faqat matn, rasm yoki video yuboring.")
+        return
+
+    await state.clear()
+    user_ids = await user_repository.get_all_active_user_ids()
+    status_msg = await message.answer(admin_service.build_broadcast_prompt(len(user_ids)), parse_mode="HTML")
+    result = await admin_service.execute_broadcast(bot, payload, user_ids)
+    await status_msg.edit_text(
+        admin_service.build_broadcast_result(result["success"], result["failed"], result["total"]),
+        parse_mode="HTML",
+    )
+    logger.info("Broadcast Pro: admin={}, type={}, sent={}, failed={}",
+                message.from_user.id, payload["type"], result["success"], result["failed"])
+
+
+# ─── /schedbroadcast — Rejalashtirilgan broadcast ────────────────────────────
+
+@router.message(Command("schedbroadcast"))
+async def cmd_sched_broadcast(message: types.Message, state: FSMContext):
+    if not message.from_user or not admin_service.is_admin(message.from_user.id):
+        return
+
+    parsed = admin_service.parse_schedbroadcast_args(message.text)
+    if not parsed["ok"]:
+        await message.answer(parsed["text"], parse_mode="HTML")
+        return
+
+    await state.set_state(BroadcastStates.waiting_sched_content)
+    await state.update_data(scheduled_at=parsed["scheduled_at"].isoformat())
+    scheduled_str = parsed["scheduled_at"].strftime("%d.%m.%Y %H:%M")
+    await message.answer(
+        f"📅 Vaqt belgilandi: <b>{scheduled_str}</b>\n\n"
+        "Broadcast uchun matn, rasm yoki video yuboring.\n"
+        "Bekor qilish: <code>/cancel</code>",
+        parse_mode="HTML",
+    )
+
+
+@router.message(Command("cancel"), BroadcastStates.waiting_sched_content)
+async def cancel_sched_broadcast(message: types.Message, state: FSMContext):
+    await state.clear()
+    await message.answer("❌ Rejalashtirilgan broadcast bekor qilindi.")
+
+
+@router.message(BroadcastStates.waiting_sched_content)
+async def handle_sched_broadcast_content(message: types.Message, state: FSMContext):
+    if not message.from_user or not admin_service.is_admin(message.from_user.id):
+        await state.clear()
+        return
+
+    payload = _parse_message_as_payload(message)
+    if not payload:
+        await message.answer("⚠️ Faqat matn, rasm yoki video yuboring.")
+        return
+
+    data = await state.get_data()
+    await state.clear()
+
+    from datetime import datetime
+    scheduled_at = datetime.fromisoformat(data["scheduled_at"])
+    bc_id = await broadcast_repository.create_scheduled_broadcast(
+        created_by=message.from_user.id,
+        scheduled_at=scheduled_at,
+        payload=payload,
+    )
+    scheduled_str = scheduled_at.strftime("%d.%m.%Y %H:%M")
+    await message.answer(
+        f"✅ Broadcast #{bc_id} rejalashtirildi: <b>{scheduled_str}</b>\n"
+        f"📝 Tur: <b>{payload['type']}</b>",
+        parse_mode="HTML",
+    )
+    logger.info("ScheduledBroadcast #{} created by admin={} at {}", bc_id, message.from_user.id, scheduled_at)
+
+
+# ─── /errors — Oxirgi xatolar ────────────────────────────────────────────────
+
 @router.message(Command("errors"))
 async def cmd_errors(message: types.Message):
     if not message.from_user or not admin_service.is_admin(message.from_user.id):
         return
-
     errors = admin_service.get_recent_error_payload(10)
     await message.answer(admin_service.build_errors_text(errors), parse_mode="HTML")
-    logger.info("/errors: admin={}, xatolar_soni={}", message.from_user.id, len(errors))  # from_user checked above
+    logger.info("/errors: admin={}, xatolar_soni={}", message.from_user.id, len(errors))
 
 
-# ─── /ping — Health check ───────────────────────────────────────────────────
+# ─── /ping — Health check ─────────────────────────────────────────────────────
+
 @router.message(Command("ping"))
 async def cmd_ping(message: types.Message):
     if not message.from_user or not admin_service.is_admin(message.from_user.id):
         return
-
-    # Javob vaqtini hisoblash
     start = time.time()
     msg = await message.answer("🏓 Pong!")
     latency = round((time.time() - start) * 1000)
-
     snapshot = await admin_service.get_runtime_health_snapshot()
     await msg.edit_text(admin_service.build_ping_text(snapshot, latency), parse_mode="HTML")
     logger.info("/ping: latency={}ms, mem={}MB, uptime={}", latency, snapshot["memory_mb"], snapshot["uptime"])
 
+
 # ─── /clearcache — Keshni tozalash ───────────────────────────────────────────
+
 @router.message(Command("clearcache"))
 async def cmd_clear_cache(message: types.Message):
     if not message.from_user or not admin_service.is_admin(message.from_user.id):
         return
-
     await cache_repository.clear_cache()
     await message.answer("🧹 Barcha kesh (Redis + SQLite) muvaffaqiyatli tozalandi!", parse_mode="HTML")
 
 
 # ─── /givepremium — Premium berish ───────────────────────────────────────────
+
 @router.message(Command("givepremium"))
 async def cmd_give_premium(message: types.Message):
     if not message.from_user or not admin_service.is_admin(message.from_user.id):
@@ -101,16 +286,12 @@ async def cmd_give_premium(message: types.Message):
     result = await admin_service.grant_premium_from_command(message.text)
     await message.answer(result["text"], parse_mode="HTML")
     if result["ok"]:
-        logger.info(
-            "Admin givepremium: admin={}, user={}, months={}, days={}",
-            message.from_user.id,
-            result["user_id"],
-            result["months"],
-            result["days"],
-        )
+        logger.info("Admin givepremium: admin={}, user={}, months={}, days={}",
+                    message.from_user.id, result["user_id"], result["months"], result["days"])
 
 
 # ─── /genpromo — Promo kod yaratish ──────────────────────────────────────────
+
 @router.message(Command("genpromo"))
 async def cmd_gen_promo(message: types.Message):
     if not message.from_user or not admin_service.is_admin(message.from_user.id):
@@ -118,16 +299,12 @@ async def cmd_gen_promo(message: types.Message):
     result = await admin_service.create_promo_from_command(message.text, message.from_user.id)
     await message.answer(result["text"], parse_mode="HTML")
     if result["ok"]:
-        logger.info(
-            "Admin genpromo: admin={}, code={}, months={}, max_uses={}",
-            message.from_user.id,
-            result["code"],
-            result["months"],
-            result["max_uses"],
-        )
+        logger.info("Admin genpromo: admin={}, code={}, months={}, max_uses={}",
+                    message.from_user.id, result["code"], result["months"], result["max_uses"])
 
 
 # ─── /listpromos — Promo kodlar ro'yxati ─────────────────────────────────────
+
 @router.message(Command("listpromos"))
 async def cmd_list_promos(message: types.Message):
     if not message.from_user or not admin_service.is_admin(message.from_user.id):
@@ -136,6 +313,7 @@ async def cmd_list_promos(message: types.Message):
 
 
 # ─── /delpromo — Promo kodni o'chirish ───────────────────────────────────────
+
 @router.message(Command("delpromo"))
 async def cmd_del_promo(message: types.Message):
     if not message.from_user or not admin_service.is_admin(message.from_user.id):
@@ -147,6 +325,7 @@ async def cmd_del_promo(message: types.Message):
 
 
 # ─── /revokepremium — Premiumni bekor qilish ─────────────────────────────────
+
 @router.message(Command("revokepremium"))
 async def cmd_revoke_premium(message: types.Message):
     if not message.from_user or not admin_service.is_admin(message.from_user.id):

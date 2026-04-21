@@ -1,15 +1,16 @@
-from __future__ import annotations
-
 import os
 import platform
 import random
 import string
 import time
+from datetime import datetime
 
 import psutil
+from aiogram import Bot
+from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, MessageEntity
 
 from tezemoji.config import settings as config
-from tezemoji.infrastructure.db.repositories import analytics_repository, premium_repository
+from tezemoji.infrastructure.db.repositories import analytics_repository, premium_repository, user_repository
 from tezemoji.infrastructure.observability.logger import get_recent_errors
 from tezemoji.modules.premium.application.limits import MONTHS_MAP, VALID_MONTHS
 
@@ -290,3 +291,185 @@ async def revoke_premium_from_command(text: str | None) -> dict:
         return {"ok": False, "text": "❌ user_id butun son bo'lishi kerak."}
     await premium_repository.revoke_premium(uid)
     return {"ok": True, "user_id": uid, "text": f"✅ User <code>{uid}</code> premiumdan chiqarildi."}
+
+
+# ─── Ban / Unban ─────────────────────────────────────────────────────────────
+
+async def ban_user_from_command(text: str | None, admin_id: int) -> dict:
+    parts = (text or "").split(None, 2)
+    if len(parts) < 2:
+        return {"ok": False, "text": "❌ Foydalanish: <code>/ban &lt;user_id&gt; [sabab]</code>"}
+    try:
+        uid = int(parts[1])
+    except ValueError:
+        return {"ok": False, "text": "❌ user_id butun son bo'lishi kerak."}
+    if is_admin(uid):
+        return {"ok": False, "text": "❌ Admin foydalanuvchini bloklash mumkin emas."}
+    reason = parts[2].strip() if len(parts) > 2 else "Admin tomonidan bloklandi"
+    ok = await user_repository.ban_user(uid, reason, admin_id)
+    if not ok:
+        return {"ok": False, "user_id": uid, "text": f"❌ User <code>{uid}</code> topilmadi yoki allaqachon bloklangan."}
+    return {"ok": True, "user_id": uid, "text": f"🚫 User <code>{uid}</code> bloklandi.\n📝 Sabab: {reason}"}
+
+
+async def unban_user_from_command(text: str | None) -> dict:
+    args = (text or "").split()[1:]
+    if not args:
+        return {"ok": False, "text": "❌ Foydalanish: <code>/unban &lt;user_id&gt;</code>"}
+    try:
+        uid = int(args[0])
+    except ValueError:
+        return {"ok": False, "text": "❌ user_id butun son bo'lishi kerak."}
+    ok = await user_repository.unban_user(uid)
+    if not ok:
+        return {"ok": False, "user_id": uid, "text": f"❌ User <code>{uid}</code> topilmadi yoki bloklangan emas."}
+    return {"ok": True, "user_id": uid, "text": f"✅ User <code>{uid}</code> blokdan chiqarildi."}
+
+
+async def get_user_profile_view(text: str | None) -> dict:
+    args = (text or "").split()[1:]
+    if not args:
+        return {"ok": False, "text": "❌ Foydalanish: <code>/user &lt;user_id&gt;</code>"}
+    try:
+        uid = int(args[0])
+    except ValueError:
+        return {"ok": False, "text": "❌ user_id butun son bo'lishi kerak."}
+    profile = await user_repository.get_full_user_profile(uid)
+    if not profile:
+        return {"ok": False, "user_id": uid, "text": f"❌ User <code>{uid}</code> topilmadi."}
+    return {"ok": True, "user_id": uid, "text": build_user_profile_text(profile)}
+
+
+def build_user_profile_text(profile: dict) -> str:
+    ban_status = "🚫 Bloklangan" if profile.get("is_banned") else "✅ Faol"
+    premium_status = "💎 Premium" if profile.get("is_premium") else "🆓 Bepul"
+    joined = profile.get("joined_at")
+    joined_str = joined.strftime("%d.%m.%Y") if joined else "?"
+    ban_line = ""
+    if profile.get("is_banned") and profile.get("ban_reason"):
+        ban_line = f"\n📝 Sabab: {profile['ban_reason']}"
+    return (
+        f"👤 <b>User profili:</b>\n\n"
+        f"🆔 ID: <code>{profile['user_id']}</code>\n"
+        f"👤 Ism: {profile.get('first_name') or '?'}\n"
+        f"🔖 Username: @{profile.get('username') or '?'}\n"
+        f"📅 Qo'shilgan: {joined_str}\n"
+        f"📥 Jami yuklamalar: <code>{profile.get('total_downloads', 0)}</code>\n"
+        f"👥 Referallar: <code>{profile.get('referral_count', 0)}</code>\n"
+        f"💎 Obuna: {premium_status}\n"
+        f"🚦 Holat: {ban_status}{ban_line}"
+    )
+
+
+# ─── Enhanced Server Health ───────────────────────────────────────────────────
+
+async def get_enhanced_health_snapshot() -> dict:
+    base = await get_runtime_health_snapshot()
+
+    try:
+        disk = psutil.disk_usage("/")
+        disk_used_gb = round(disk.used / 1024**3, 1)
+        disk_total_gb = round(disk.total / 1024**3, 1)
+        disk_pct = disk.percent
+    except Exception:
+        disk_used_gb = disk_total_gb = disk_pct = "?"
+
+    try:
+        _t0 = time.monotonic()
+        await config.redis_client.ping()
+        redis_ms: int | str = round((time.monotonic() - _t0) * 1000)
+        redis_ok = True
+    except Exception:
+        redis_ms = "?"
+        redis_ok = False
+
+    return {
+        **base,
+        "disk_used_gb": disk_used_gb,
+        "disk_total_gb": disk_total_gb,
+        "disk_pct": disk_pct,
+        "redis_ok": redis_ok,
+        "redis_ms": redis_ms,
+    }
+
+
+def build_server_health_text(snapshot: dict) -> str:
+    check = config.get_emoji("CHECK", "✅")
+    cross = config.get_emoji("ERROR", "❌")
+    redis_icon = check if snapshot.get("redis_ok") else cross
+    stats = snapshot.get("stats", {})
+    return (
+        f"🖥 <b>Server Health</b>\n\n"
+        f"⏱ Uptime: <b>{snapshot['uptime']}</b>\n"
+        f"🐍 Python: <b>{snapshot['python_version']}</b>\n"
+        f"💾 RAM: <b>{snapshot['memory_mb']} MB</b>\n"
+        f"⚡ CPU: <b>{snapshot['cpu_percent']}%</b>\n"
+        f"💿 Disk: <b>{snapshot['disk_used_gb']} / {snapshot['disk_total_gb']} GB ({snapshot['disk_pct']}%)</b>\n"
+        f"{redis_icon} Redis: <b>{snapshot['redis_ms']}ms</b>\n"
+        f"📂 Temp fayllar: <b>{snapshot['temp_count']}</b>\n"
+        f"👥 Foydalanuvchilar: <b>{stats.get('user_count', '?')}</b>"
+    )
+
+
+# ─── Broadcast Pro ────────────────────────────────────────────────────────────
+
+async def execute_broadcast(bot: Bot, payload: dict, user_ids: list[int]) -> dict:
+    success = 0
+    failed = 0
+    btype = payload.get("type", "text")
+    text = payload.get("text", "")
+    file_id = payload.get("file_id")
+    raw_entities = payload.get("entities", [])
+    buttons = payload.get("buttons", [])
+
+    kb = build_broadcast_keyboard(buttons)
+    entities = [MessageEntity(**e) for e in raw_entities] if raw_entities else None
+
+    for uid in user_ids:
+        try:
+            if btype == "text":
+                await bot.send_message(uid, text, entities=entities, reply_markup=kb)
+            elif btype == "photo":
+                await bot.send_photo(
+                    uid, file_id, caption=text or None,
+                    caption_entities=entities or None, reply_markup=kb,
+                )
+            elif btype == "video":
+                await bot.send_video(
+                    uid, file_id, caption=text or None,
+                    caption_entities=entities or None, reply_markup=kb,
+                )
+            success += 1
+        except Exception:
+            failed += 1
+
+    return {"success": success, "failed": failed, "total": len(user_ids)}
+
+
+def build_broadcast_keyboard(buttons: list[dict]) -> InlineKeyboardMarkup | None:
+    if not buttons:
+        return None
+    rows = [[InlineKeyboardButton(text=b["text"], url=b["url"])] for b in buttons]
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+# ─── Scheduled Broadcast ─────────────────────────────────────────────────────
+
+def parse_schedbroadcast_args(text: str | None) -> dict:
+    args = (text or "").split()
+    if len(args) < 3:
+        return {
+            "ok": False,
+            "text": (
+                "❌ Foydalanish: <code>/schedbroadcast &lt;YYYY-MM-DD&gt; &lt;HH:MM&gt;</code>\n"
+                "Misol: <code>/schedbroadcast 2026-04-21 18:00</code>"
+            ),
+        }
+    try:
+        scheduled_at = datetime.strptime(f"{args[1]} {args[2]}", "%Y-%m-%d %H:%M")
+    except ValueError:
+        return {
+            "ok": False,
+            "text": "❌ Noto'g'ri sana/vaqt formati. Misol: <code>/schedbroadcast 2026-04-21 18:00</code>",
+        }
+    return {"ok": True, "scheduled_at": scheduled_at}

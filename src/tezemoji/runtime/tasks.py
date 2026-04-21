@@ -2,6 +2,7 @@ import asyncio
 import os
 import shutil
 import time
+from datetime import datetime, timezone
 
 from aiogram import Bot
 from aiogram.types import FSInputFile
@@ -109,6 +110,14 @@ async def _async_process_sticker(chat_id, message_id, sticker_type, raw_path, fo
     finally:
         if os.path.exists(workspace):
             shutil.rmtree(workspace)
+        # Release locks
+        try:
+            for f in formats_to_do:
+                await config.redis_client.delete(f"proc_lock:{sticker_id}:{f}")
+            await config.redis_client.delete(f"proc_lock:{sticker_id}:all")
+        except Exception as e:
+            logger.warning("Failed to release locks: {}", e)
+
         await bot.session.close()
 
 
@@ -129,6 +138,35 @@ def process_video_to_webm_task(self, chat_id, message_id, raw_path, workspace, l
     except Exception:
         tasks_total.labels(task_type="video", status="error").inc()
         raise
+
+
+# ─── Scheduled Broadcast Dispatcher ─────────────────────────────────────────
+
+@app.task
+def dispatch_scheduled_broadcasts_task():
+    asyncio.run(_async_dispatch_broadcasts())
+
+
+async def _async_dispatch_broadcasts() -> None:
+    from tezemoji.infrastructure.db.repositories import broadcast_repository, user_repository
+    from tezemoji.modules.admin.application.admin_service import execute_broadcast
+
+    bot = Bot(token=config.BOT_TOKEN)
+    try:
+        now = datetime.now(timezone.utc).replace(tzinfo=None)  # DB stores naive UTC
+        pending = await broadcast_repository.get_pending_broadcasts(now)
+        for bc in pending:
+            await broadcast_repository.mark_broadcast_running(bc["id"])
+            try:
+                user_ids = await user_repository.get_all_active_user_ids()
+                result = await execute_broadcast(bot, bc["payload"], user_ids)
+                await broadcast_repository.mark_broadcast_done(bc["id"], result["success"], result["failed"])
+                logger.info("Dispatch broadcast #{}: sent={}, failed={}", bc["id"], result["success"], result["failed"])
+            except Exception as e:
+                logger.error("Dispatch broadcast #{} failed: {}", bc["id"], e)
+                await broadcast_repository.mark_broadcast_failed(bc["id"])
+    finally:
+        await bot.session.close()
 
 
 async def _async_process_video(chat_id, message_id, raw_path, workspace, lang):

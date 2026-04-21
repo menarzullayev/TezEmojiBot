@@ -74,11 +74,14 @@ async def test_admin_broadcast_journey_reports_results():
     bot = AsyncMock()
     bot.send_message = AsyncMock(side_effect=[None, Exception("blocked"), None])
 
+    state = AsyncMock()
+    state.set_state = AsyncMock()
+
     with patch("tezemoji.modules.admin.application.admin_service.is_admin", return_value=True), patch(
-        "tezemoji.infrastructure.db.repositories.user_repository.get_all_user_ids",
+        "tezemoji.presentation.bot.handlers.admin.user_repository.get_all_active_user_ids",
         AsyncMock(return_value=[1, 2, 3]),
     ):
-        await cmd_broadcast(message, bot)
+        await cmd_broadcast(message, state, bot)
 
     status_message.edit_text.assert_called_once()
     assert bot.send_message.await_count == 3

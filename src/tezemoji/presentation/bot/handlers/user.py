@@ -2,11 +2,12 @@ import asyncio
 import json
 import os
 import re
+import shutil
 import uuid
 import zipfile
 
 from aiogram import Bot, F, Router, types
-from aiogram.filters import Command
+from aiogram.filters import Command, or_f
 from aiogram.types import (
     CallbackQuery,
     FSInputFile,
@@ -134,9 +135,9 @@ async def cmd_history(message: types.Message):
     await message.answer(view["text"], parse_mode="HTML")
 
 
-# ─── /stats Command ──────────────────────────────────────────────────────────
+# ─── /stats and /mystats Commands ────────────────────────────────────────────
 
-@router.message(Command("stats"))
+@router.message(or_f(Command("stats"), Command("mystats")))
 async def cmd_stats(message: types.Message):
     if not message.from_user:
         return
@@ -537,6 +538,20 @@ async def process_selected_format(callback, bot, fmt, file_id, sticker_id, lang,
                 reply_markup=cancel_kb, parse_mode="HTML",
             )
             raw_path = os.path.join(workspace, "raw_input.tgs")
+            
+            # ─── Concurrency Lock (Deduplication) ───────────────────────────
+            # Atomar ravishda lock'ni tekshirish va o'rnatish (Race condition'ni oldini oladi)
+            lock_key = f"proc_lock:{sticker_id}:{fmt}"
+            is_locked = await config.redis_client.set(lock_key, "locked", ex=120, nx=True)
+            
+            if not is_locked:
+                logger.info("⏳ Processing already in progress for {}:{}", sticker_id, fmt)
+                await status_msg.edit_text(texts.get_text("processing_shared", lang), parse_mode="HTML")
+                if os.path.exists(workspace):
+                    shutil.rmtree(workspace)
+                return
+            # ───────────────────────────────────────────────────────────────
+
             file = await bot.get_file(file_id)
             await bot.download_file(file.file_path or "", raw_path)
 

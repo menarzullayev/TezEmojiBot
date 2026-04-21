@@ -14,7 +14,7 @@ from tezemoji.infrastructure.observability.logger import setup_logger
 from tezemoji.infrastructure.observability.metrics import bot_updates_total
 from tezemoji.modules.processing.infrastructure.processor import clean_temp_on_startup
 from tezemoji.presentation.bot.handlers import admin, premium, user
-from tezemoji.presentation.bot.middleware import ThrottlingMiddleware
+from tezemoji.presentation.bot.middleware import BanCheckMiddleware, ThrottlingMiddleware
 
 from .internal_api import run_internal_server
 
@@ -39,6 +39,8 @@ class UpdateLoggingMiddleware(BaseMiddleware):
 def create_dispatcher() -> Dispatcher:
     dp = Dispatcher()
     dp.update.outer_middleware(UpdateLoggingMiddleware())
+    dp.message.middleware(BanCheckMiddleware())
+    dp.callback_query.middleware(BanCheckMiddleware())
     dp.message.middleware(ThrottlingMiddleware(rate_limit=1.0))
     dp.include_router(admin.router)
     dp.include_router(premium.router)
@@ -60,6 +62,7 @@ async def register_bot_commands(bot: Bot) -> None:
             BotCommand(command="premium", description="Premium subscription"),
             BotCommand(command="promo", description="Activate promo code"),
             BotCommand(command="stats", description="My statistics"),
+            BotCommand(command="mystats", description="My statistics"),
             BotCommand(command="invite", description="Invite friends"),
             BotCommand(command="history", description="Recent downloads"),
             BotCommand(command="format", description="Set default format"),
@@ -71,6 +74,7 @@ async def register_bot_commands(bot: Bot) -> None:
             BotCommand(command="premium", description="Premium obuna"),
             BotCommand(command="promo", description="Promo kodni faollashtirish"),
             BotCommand(command="stats", description="Statistikam"),
+            BotCommand(command="mystats", description="Statistikam"),
             BotCommand(command="invite", description="Do'stlarni taklif qilish"),
             BotCommand(command="history", description="Oxirgi yuklashlar"),
             BotCommand(command="format", description="Default formatni o'rnatish"),
@@ -82,6 +86,7 @@ async def register_bot_commands(bot: Bot) -> None:
             BotCommand(command="premium", description="Подписка Premium"),
             BotCommand(command="promo", description="Активировать промо код"),
             BotCommand(command="stats", description="Моя статистика"),
+            BotCommand(command="mystats", description="Моя статистика"),
             BotCommand(command="invite", description="Пригласить друзей"),
             BotCommand(command="history", description="Последние загрузки"),
             BotCommand(command="format", description="Формат по умолчанию"),
@@ -93,6 +98,7 @@ async def register_bot_commands(bot: Bot) -> None:
             BotCommand(command="premium", description="Premium subscription"),
             BotCommand(command="promo", description="Activate promo code"),
             BotCommand(command="stats", description="My statistics"),
+            BotCommand(command="mystats", description="My statistics"),
             BotCommand(command="invite", description="Invite friends"),
             BotCommand(command="history", description="Recent downloads"),
             BotCommand(command="format", description="Set default format"),
@@ -109,7 +115,12 @@ async def register_bot_commands(bot: Bot) -> None:
 
     admin_commands = [
         BotCommand(command="admin", description="Admin panel"),
-        BotCommand(command="broadcast", description="Hammaga xabar"),
+        BotCommand(command="broadcast", description="Hammaga xabar (Pro)"),
+        BotCommand(command="schedbroadcast", description="Rejalashtirilgan broadcast"),
+        BotCommand(command="ban", description="Foydalanuvchini bloklash"),
+        BotCommand(command="unban", description="Blokdan chiqarish"),
+        BotCommand(command="user", description="Foydalanuvchi profili"),
+        BotCommand(command="server", description="Server holati"),
         BotCommand(command="givepremium", description="Premium berish"),
         BotCommand(command="revokepremium", description="Premiumni olish"),
         BotCommand(command="genpromo", description="Promo kod yaratish"),

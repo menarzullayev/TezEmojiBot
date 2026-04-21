@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 from datetime import datetime
 
 from tezemoji.config import settings as config
@@ -181,4 +179,64 @@ async def get_referral_count(user_id: int) -> int:
 async def get_all_user_ids() -> list[int]:
     async with db_session() as conn:
         rows = await conn.fetch("SELECT user_id FROM users")
+        return [row["user_id"] for row in rows]
+
+
+async def ban_user(user_id: int, reason: str, banned_by: int) -> bool:
+    async with db_session() as conn:
+        result = await conn.execute(
+            """
+            UPDATE users SET
+                is_banned = TRUE,
+                ban_reason = $2,
+                banned_at = NOW(),
+                banned_by = $3
+            WHERE user_id = $1 AND is_banned = FALSE
+            """,
+            user_id,
+            reason,
+            banned_by,
+        )
+        return result == "UPDATE 1"
+
+
+async def unban_user(user_id: int) -> bool:
+    async with db_session() as conn:
+        result = await conn.execute(
+            """
+            UPDATE users SET
+                is_banned = FALSE,
+                ban_reason = NULL,
+                banned_at = NULL,
+                banned_by = NULL
+            WHERE user_id = $1 AND is_banned = TRUE
+            """,
+            user_id,
+        )
+        return result == "UPDATE 1"
+
+
+async def is_banned(user_id: int) -> bool:
+    async with db_session() as conn:
+        row = await conn.fetchrow("SELECT is_banned FROM users WHERE user_id = $1", user_id)
+        return bool(row["is_banned"]) if row else False
+
+
+async def get_full_user_profile(user_id: int) -> dict | None:
+    async with db_session() as conn:
+        row = await conn.fetchrow(
+            """
+            SELECT user_id, first_name, username, joined_at, total_downloads,
+                   referral_count, is_premium, premium_until,
+                   is_banned, ban_reason, banned_at, banned_by
+            FROM users WHERE user_id = $1
+            """,
+            user_id,
+        )
+        return dict(row) if row else None
+
+
+async def get_all_active_user_ids() -> list[int]:
+    async with db_session() as conn:
+        rows = await conn.fetch("SELECT user_id FROM users WHERE is_banned = FALSE")
         return [row["user_id"] for row in rows]
