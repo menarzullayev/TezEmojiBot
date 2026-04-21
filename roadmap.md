@@ -100,7 +100,7 @@
 - [x] **Freemium model:**
   - Bepul: kuniga 10 ta emoji, faqat GIF/WebP
   - Premium: cheksiz, barcha formatlar, pack yuklash, reklama yo'q
-- [ ] **Telegram Stars orqali to'lov** — Telegram ichidagi to'lov tizimi
+- [x] **Telegram Stars orqali to'lov** — Telegram ichidagi to'lov tizimi ✅
 - [x] **Obuna rejalar:**
   - 🥉 Starter: 50 ⭐/oy — kuniga 50 ta, barcha formatlar
   - 🥇 Pro: 100 ⭐/oy — cheksiz, pack, prioritet navbat
