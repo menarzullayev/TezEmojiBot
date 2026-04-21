@@ -1,3 +1,15 @@
+[build-system]
+requires = ["setuptools>=42"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tezemoji"
+version = "2.0.0"
+requires-python = ">=3.12"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
 [tool.ruff]
 target-version = "py312"
 line-length = 100
@@ -56,3 +68,35 @@ ignore_missing_imports = true
 testpaths = ["tests"]
 asyncio_mode = "auto"
 pythonpath = [".", "src"]
+filterwarnings = [
+    "ignore::RuntimeWarning:unittest.mock",
+]
+
+[tool.coverage.run]
+source = ["src/tezemoji"]
+omit = [
+    # Runtime bootstrap — only runs inside a live bot process
+    "*/runtime/bot_app.py",
+    # Native-lib image processing — requires rlottie, ffmpeg, imageio at runtime
+    "*/processing/infrastructure/processor.py",
+    # Alembic migrations
+    "*/alembic/*",
+    "*/migrations/*",
+    "venv/*",
+    "scratch/*",
+]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false
+fail_under = 60
+exclude_lines = [
+    "pragma: no cover",
+    "if TYPE_CHECKING:",
+    "raise NotImplementedError",
+    "\\.\\.\\.",
+]
+
+[tool.coverage.html]
+directory = "htmlcov"
