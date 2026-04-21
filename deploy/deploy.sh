@@ -31,8 +31,7 @@ fi
 echo -e "${CYAN}>>> 4. Kutubxonalar o'rnatilmoqda...${NC}"
 source venv/bin/activate
 pip install --upgrade pip
-pip install -r requirements.txt
-pip install -e .
+pip install -e ".[dev]"
 
 echo -e "${CYAN}>>> 5. Ishchi papkalar yaratilmoqda...${NC}"
 mkdir -p downloads temp db logs
