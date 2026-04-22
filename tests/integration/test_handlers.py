@@ -96,6 +96,18 @@ async def test_start_referral_activates_milestone_premium():
     bot = AsyncMock()
     bot.send_message = AsyncMock()
 
+    from tezemoji.infrastructure.events.bus import EventBus, reset_event_bus
+    from tezemoji.domain.events import ReferralMilestoneReached
+
+    reset_event_bus()
+    published: list = []
+
+    async def capture_handler(event):
+        published.append(event)
+
+    bus = EventBus()
+    bus.subscribe(ReferralMilestoneReached, capture_handler)
+
     with patch("tezemoji.modules.users.application.user_service.user_repository.user_exists",
                AsyncMock(return_value=False)), \
          patch("tezemoji.modules.users.application.user_service.user_repository.upsert_user",
@@ -106,15 +118,16 @@ async def test_start_referral_activates_milestone_premium():
                AsyncMock(return_value=True)), \
          patch("tezemoji.modules.users.application.user_service.user_repository.get_referral_count",
                AsyncMock(return_value=10)), \
-         patch("tezemoji.modules.users.application.user_service.premium_repository.activate_premium",
-               AsyncMock()) as mock_activate:
+         patch("tezemoji.modules.users.application.user_service.get_event_bus", return_value=bus):
         await cmd_start(msg, bot)
 
-    mock_activate.assert_called_once()
-    call_kwargs = mock_activate.call_args[1] if mock_activate.call_args[1] else {}
-    call_args = mock_activate.call_args[0]
-    assert call_args[0] == 10   # referrer_id
-    assert call_args[1] == 30   # days (1 month)
+    reset_event_bus()
+
+    assert len(published) == 1
+    event = published[0]
+    assert isinstance(event, ReferralMilestoneReached)
+    assert event.referrer_id == 10
+    assert event.reward_days == 30
 
 
 # ─── handle_sticker_msg integration ─────────────────────────────────────────
