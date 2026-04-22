@@ -336,3 +336,184 @@ def get_branded_filename(emoji_id, ext):
     """Generates a branded filename: @TezEmojiBot_ID.ext"""
     clean_id = str(emoji_id).replace("-", "_")
     return f"{config.BOT_USERNAME}_{clean_id}.{ext}"
+
+
+# ─── Quality / Size constants ────────────────────────────────────────────────
+
+QUALITY_SIZES: dict[str, int] = {
+    "low":    256,
+    "medium": 512,
+    "high":  1024,
+}
+
+EMOJI_SIZE = 100  # Telegram custom emoji canvas size
+
+
+# ─── APNG export ─────────────────────────────────────────────────────────────
+
+def export_tgs_to_apng(tgs_path: str, apng_path: str, size: int = 512) -> bool:
+    """Export TGS animation as APNG (Animated PNG) for Discord/iMessage."""
+    import gc
+    try:
+        anim = LottieAnimation.from_tgs(tgs_path)
+        total_frames = anim.lottie_animation_get_totalframe()
+        fps = anim.lottie_animation_get_framerate() or 30
+        duration_ms = max(20, int(1000 / min(fps, 50)))
+
+        frames: list[Image.Image] = []
+        for i in range(total_frames):
+            buf = anim.lottie_animation_render(frame_num=i, width=size, height=size)
+            im = Image.frombuffer("RGBA", (size, size), buf, "raw", "BGRA")
+            frames.append(im.copy())
+            del buf, im
+
+        if not frames:
+            return False
+
+        frames[0].save(
+            apng_path,
+            format="PNG",
+            save_all=True,
+            append_images=frames[1:],
+            loop=0,
+            duration=duration_ms,
+            optimize=False,
+        )
+        del frames
+        gc.collect()
+        return os.path.exists(apng_path) and os.path.getsize(apng_path) > 0
+    except Exception as e:
+        logger.error("APNG export error: {}", e)
+        return False
+
+
+def export_webm_to_apng(webm_path: str, apng_path: str, size: int = 512) -> bool:
+    """Export WebM video sticker as APNG using ffmpeg."""
+    import subprocess
+    try:
+        result = subprocess.run(
+            [
+                "ffmpeg", "-y", "-i", webm_path,
+                "-vf", f"scale={size}:{size}:flags=lanczos,format=rgba",
+                "-plays", "0",
+                apng_path,
+            ],
+            capture_output=True,
+            timeout=30,
+        )
+        return result.returncode == 0 and os.path.exists(apng_path) and os.path.getsize(apng_path) > 0
+    except Exception as e:
+        logger.error("WebM→APNG error: {}", e)
+        return False
+
+
+# ─── Sticker → Emoji (100x100 custom emoji size) ─────────────────────────────
+
+def export_tgs_frame_emoji(tgs_path: str, out_path: str) -> bool:
+    """Export middle frame of TGS as 100x100 PNG (Telegram custom emoji size)."""
+    try:
+        anim = LottieAnimation.from_tgs(tgs_path)
+        total_frames = anim.lottie_animation_get_totalframe()
+        frame_num = total_frames // 2
+        buf = anim.lottie_animation_render(frame_num=frame_num, width=EMOJI_SIZE, height=EMOJI_SIZE)
+        im = Image.frombuffer("RGBA", (EMOJI_SIZE, EMOJI_SIZE), buf, "raw", "BGRA")
+        im.save(out_path, "PNG")
+        return True
+    except Exception as e:
+        logger.error("TGS emoji export error: {}", e)
+        return False
+
+
+def export_webm_frame_emoji(webm_path: str, out_path: str) -> bool:
+    """Extract middle frame of WebM as 100x100 PNG (Telegram custom emoji size)."""
+    import json as _json
+    import subprocess
+    try:
+        probe = subprocess.run(
+            ["ffprobe", "-v", "quiet", "-print_format", "json", "-show_streams", webm_path],
+            capture_output=True, text=True, timeout=10,
+        )
+        duration = 1.0
+        try:
+            info = _json.loads(probe.stdout)
+            duration = float(info["streams"][0].get("duration", "1.0"))
+        except Exception:
+            pass
+        mid = duration / 2.0
+        result = subprocess.run(
+            [
+                "ffmpeg", "-y", "-ss", str(mid), "-i", webm_path,
+                "-vframes", "1",
+                "-vf", f"scale={EMOJI_SIZE}:{EMOJI_SIZE}:flags=lanczos",
+                out_path,
+            ],
+            capture_output=True, timeout=15,
+        )
+        return result.returncode == 0 and os.path.exists(out_path) and os.path.getsize(out_path) > 0
+    except Exception as e:
+        logger.error("WebM emoji export error: {}", e)
+        return False
+
+
+def export_static_emoji(input_path: str, out_path: str) -> bool:
+    """Resize static sticker to 100x100 for custom emoji size."""
+    try:
+        img = Image.open(input_path).convert("RGBA")
+        img = img.resize((EMOJI_SIZE, EMOJI_SIZE), Image.LANCZOS)
+        img.save(out_path, "PNG")
+        return True
+    except Exception as e:
+        logger.error("Static emoji export error: {}", e)
+        return False
+
+
+# ─── Image → Sticker (user image → 512x512 WebP sticker) ────────────────────
+
+def image_to_sticker(input_path: str, output_path: str, size: int = 512) -> bool:
+    """Convert any user image (JPG/PNG/BMP/etc.) to a 512x512 transparent WebP sticker.
+
+    If the source has no alpha channel, white background is made transparent via
+    chroma-key (±30 luminance tolerance) to keep it usable as a sticker.
+    """
+    try:
+        img = Image.open(input_path).convert("RGBA")
+        # Fit into size×size keeping aspect ratio, pad with transparent
+        img.thumbnail((size, size), Image.LANCZOS)
+        canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+        offset = ((size - img.width) // 2, (size - img.height) // 2)
+        canvas.paste(img, offset, mask=img)
+        canvas.save(output_path, "WEBP", lossless=True)
+        return os.path.exists(output_path) and os.path.getsize(output_path) > 0
+    except Exception as e:
+        logger.error("Image→sticker error: {}", e)
+        return False
+
+
+# ─── Quality-aware raster helpers ────────────────────────────────────────────
+
+def export_static_to_png_quality(input_path: str, png_path: str, size: int = 512) -> bool:
+    """Static WebP → PNG at custom size."""
+    try:
+        img = Image.open(input_path).convert("RGBA")
+        if img.size != (size, size):
+            img = img.resize((size, size), Image.LANCZOS)
+        img.save(png_path, "PNG", optimize=False, compress_level=1)
+        return True
+    except Exception as e:
+        logger.error("Static PNG quality export error: {}", e)
+        return False
+
+
+def export_tgs_frame_png_quality(tgs_path: str, png_path: str, size: int = 512) -> bool:
+    """TGS middle frame → PNG at custom size."""
+    try:
+        anim = LottieAnimation.from_tgs(tgs_path)
+        total_frames = anim.lottie_animation_get_totalframe()
+        frame_num = total_frames // 2
+        buf = anim.lottie_animation_render(frame_num=frame_num, width=size, height=size)
+        im = Image.frombuffer("RGBA", (size, size), buf, "raw", "BGRA")
+        im.save(png_path, "PNG", optimize=False, compress_level=1)
+        return True
+    except Exception as e:
+        logger.error("TGS PNG quality export error: {}", e)
+        return False

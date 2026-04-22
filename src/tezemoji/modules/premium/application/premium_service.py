@@ -1,6 +1,8 @@
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from tezemoji.config import settings as config
+from tezemoji.domain.exceptions import InvalidPromoCodeError, InvalidSubscriptionPlanError
+from tezemoji.domain.value_objects import PromoCode, SubscriptionPlan
 from tezemoji.infrastructure.db.repositories import premium_repository, user_repository
 from tezemoji.modules.premium.application.limits import MONTHS_MAP, build_premium_keyboard
 from tezemoji.modules.shared import texts
@@ -44,56 +46,61 @@ async def build_promo_entry_view(user_id: int) -> dict:
     }
 
 
-async def build_invoice_payload(user_id: int, plan_key: str, plans: dict[str, dict]) -> dict | None:
-    plan = plans.get(plan_key)
-    if not plan:
+async def build_invoice_payload(user_id: int, plan_key: str) -> dict | None:
+    """Build Telegram invoice params using SubscriptionPlan domain VO."""
+    try:
+        plan = SubscriptionPlan.from_key(plan_key)
+    except InvalidSubscriptionPlanError:
         return None
     lang = await user_repository.get_user_lang(user_id)
     return {
         "chat_id": user_id,
-        "title": plan["label"],
+        "title": plan.label,
         "description": texts.get_text("premium_desc", lang),
-        "payload": f"premium:{plan_key}:{user_id}",
+        "payload": plan.invoice_payload(user_id),
         "currency": "XTR",
-        "prices": plan["stars"],
+        "prices": plan.stars,
         "plan_key": plan_key,
     }
 
 
 async def activate_successful_payment(user_id: int, payload: str, charge_id: str) -> dict | None:
+    """Parse payload via domain VO, activate premium, emit no side effects."""
     try:
-        _, plan_key, _ = payload.split(":", 2)
-    except ValueError:
+        plan, _ = SubscriptionPlan.parse_payload(payload)
+    except InvalidSubscriptionPlanError:
         return None
-    plans = {
-        "monthly": {"stars": 99, "days": 30},
-        "halfyear": {"stars": 499, "days": 180},
-        "yearly": {"stars": 899, "days": 365},
-    }
-    plan = plans.get(plan_key)
-    if not plan:
-        return None
-    await premium_repository.activate_premium(user_id, plan["days"], plan["stars"], charge_id)
+
+    await premium_repository.activate_premium(user_id, plan.days, plan.stars, charge_id)
     lang = await user_repository.get_user_lang(user_id)
     return {
-        "plan_key": plan_key,
-        "days": plan["days"],
-        "text": texts.get_text("premium_activated", lang, days=plan["days"]),
+        "plan_key": plan.key,
+        "days": plan.days,
+        "text": texts.get_text("premium_activated", lang, days=plan.days),
     }
 
 
 async def redeem_promo(user_id: int, code: str) -> dict:
+    """Validate promo code via domain VO before hitting DB."""
     lang = await user_repository.get_user_lang(user_id)
-    result = await premium_repository.use_promo_code(user_id, code)
+
+    try:
+        promo = PromoCode.from_input(code)
+    except InvalidPromoCodeError:
+        return {"ok": False, "lang": lang, "text": texts.get_text("promo_not_found", lang)}
+
+    result = await premium_repository.use_promo_code(user_id, str(promo))
     if not result["ok"]:
         return {
             "ok": False,
             "lang": lang,
             "text": texts.get_text(f"promo_{result['reason']}", lang),
         }
+
     months = result["months"]
     days = MONTHS_MAP.get(months, months * 30)
-    await premium_repository.activate_premium(user_id, days, stars=0, charge_id=f"promo:{code.strip().upper()}")
+    source = f"promo:{promo}"
+    await premium_repository.activate_premium(user_id, days, stars=0, charge_id=source)
     return {
         "ok": True,
         "lang": lang,

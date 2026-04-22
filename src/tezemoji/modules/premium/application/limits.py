@@ -3,10 +3,12 @@ import datetime
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from tezemoji.config import settings as config
+from tezemoji.domain.entities.user import DAILY_FREE_LIMIT, REFERRAL_MILESTONE
 from tezemoji.infrastructure.db.repositories import premium_repository
 
-DAILY_FREE_LIMIT = 10
-REFERRAL_MILESTONE = 10  # har 10 ta referal = 1 oylik premium
+# Re-export domain constants so existing imports keep working
+__all__ = ["DAILY_FREE_LIMIT", "REFERRAL_MILESTONE", "MONTHS_MAP", "VALID_MONTHS"]
+
 MONTHS_MAP = {1: 30, 2: 60, 3: 90, 4: 120, 6: 180, 12: 365, 24: 730}
 VALID_MONTHS = [1, 2, 3, 4, 6, 12, 24]
 

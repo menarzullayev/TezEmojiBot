@@ -1,0 +1,18 @@
+version: '3.8'
+
+services:
+  jaeger:
+    image: jaegertracing/all-in-one:latest
+    container_name: tezemojibot-jaeger
+    ports:
+      - "6831:6831/udp"  # Jaeger agent (thrift)
+      - "16686:16686"    # UI
+      - "14268:14268"    # collector HTTP
+    environment:
+      COLLECTOR_ZIPKIN_HOST_PORT: ":9411"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:16686/api/services"]
+      interval: 10s
+      timeout: 5s
+      retries: 3

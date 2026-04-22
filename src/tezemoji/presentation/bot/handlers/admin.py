@@ -18,6 +18,10 @@ class BroadcastStates(StatesGroup):
     waiting_sched_content = State()
 
 
+class SetAdStates(StatesGroup):
+    waiting_content = State()
+
+
 # ─── helpers ─────────────────────────────────────────────────────────────────
 
 _BUTTON_RE = re.compile(r'\[([^\]|]+)\|([^\]]+)\]')
@@ -346,3 +350,72 @@ async def cmd_revoke_premium(message: types.Message):
     await message.answer(result["text"], parse_mode="HTML")
     if result["ok"]:
         logger.info("Admin revokepremium: admin={}, user={}", message.from_user.id, result["user_id"])
+
+
+# ─── /setad — Reklama o'rnatish ──────────────────────────────────────────────
+
+@router.message(Command("setad"))
+async def cmd_setad(message: types.Message, state: FSMContext):
+    if not message.from_user or not admin_service.is_admin(message.from_user.id):
+        return
+    args = (message.text or "").strip().split(maxsplit=1)
+    if len(args) > 1 and args[1].lower() == "off":
+        await admin_service.remove_ad()
+        await message.answer("✅ Reklama o'chirildi.", parse_mode="HTML")
+        logger.info("Admin setad off: admin={}", message.from_user.id)
+        return
+    from tezemoji.infrastructure.db.repositories import ad_repository
+    payload = await ad_repository.get_ad_payload()
+    interval = await ad_repository.get_ad_interval()
+    if payload:
+        status = f"♻️ Joriy reklama faol (har {interval} ta yuklashda).\n\nYangi reklama xabarini yuboring yoki bekor qilish uchun /cancel:"
+    else:
+        status = "📢 Reklama xabarini yuboring (matn, rasm, video yoki GIF).\n\nBekor qilish: /cancel"
+    await message.answer(status, parse_mode="HTML")
+    await state.set_state(SetAdStates.waiting_content)
+
+
+@router.message(SetAdStates.waiting_content, Command("cancel"))
+async def cmd_setad_cancel(message: types.Message, state: FSMContext):
+    await state.clear()
+    await message.answer("❌ Bekor qilindi.")
+
+
+@router.message(SetAdStates.waiting_content)
+async def cmd_setad_receive(message: types.Message, state: FSMContext):
+    if not message.from_user or not admin_service.is_admin(message.from_user.id):
+        await state.clear()
+        return
+    result = await admin_service.set_ad_from_message(message)
+    await state.clear()
+    if result["ok"]:
+        await message.answer(
+            f"✅ Reklama o'rnatildi! Har <b>{result['interval']} ta</b> yuklashdan keyin yuboriladi.",
+            parse_mode="HTML",
+        )
+        logger.info("Admin setad: admin={}", message.from_user.id)
+    else:
+        await message.answer(result["text"], parse_mode="HTML")
+
+
+# ─── /setadinterval — Reklama oralig'ini o'zgartirish ───────────────────────
+
+@router.message(Command("setadinterval"))
+async def cmd_setad_interval(message: types.Message):
+    if not message.from_user or not admin_service.is_admin(message.from_user.id):
+        return
+    parts = (message.text or "").strip().split()
+    if len(parts) < 2 or not parts[1].isdigit():
+        await message.answer(
+            "❌ Foydalanish: <code>/setadinterval 5</code>\nMisol: har 5 ta yuklashdan keyin.",
+            parse_mode="HTML",
+        )
+        return
+    result = await admin_service.set_ad_interval(int(parts[1]))
+    if result["ok"]:
+        await message.answer(
+            f"✅ Reklama oralig'i <b>{result['interval']}</b> ta yuklashga o'zgartirildi.",
+            parse_mode="HTML",
+        )
+    else:
+        await message.answer(result["text"], parse_mode="HTML")

@@ -1,0 +1,76 @@
+"""Application DI Container.
+
+Manages lifecycle of shared resources (DB pool, Redis) and provides
+repository/service instances. Swap providers in tests via container.override().
+
+Usage in tests:
+    from unittest.mock import AsyncMock
+    from tezemoji.infrastructure.container import container
+
+    with container.user_repo.override(AsyncMock(spec=IUserRepository)):
+        ...  # handler uses mock
+"""
+
+import asyncpg
+from dependency_injector import containers, providers
+from redis.asyncio import Redis
+
+from tezemoji.config import settings as config
+from tezemoji.infrastructure.db.repositories.adapters import (
+    AdRepositoryAdapter,
+    AnalyticsRepositoryAdapter,
+    CacheRepositoryAdapter,
+    PremiumRepositoryAdapter,
+    UserRepositoryAdapter,
+)
+
+
+async def _init_pool() -> asyncpg.Pool:
+    pool = await asyncpg.create_pool(
+        dsn=config.POSTGRES_DSN,
+        min_size=2,
+        max_size=15,
+        command_timeout=10,
+    )
+    yield pool
+    await pool.close()
+
+
+async def _init_redis() -> Redis:
+    client = Redis(
+        host=config.REDIS_HOST,
+        port=config.REDIS_PORT,
+        db=config.REDIS_DB,
+        password=config.REDIS_PASSWORD,
+        decode_responses=True,
+        socket_timeout=1.0,
+        socket_connect_timeout=1.0,
+    )
+    yield client
+    await client.aclose()
+
+
+class Container(containers.DeclarativeContainer):
+    """Top-level application container."""
+
+    wiring_config = containers.WiringConfiguration(
+        packages=[
+            "tezemoji.presentation.bot.handlers",
+            "tezemoji.presentation.bot.middleware",
+        ]
+    )
+
+    # ── Infrastructure resources ────────────────────────────────────────────
+    db_pool: providers.Resource[asyncpg.Pool] = providers.Resource(_init_pool)
+    redis: providers.Resource[Redis] = providers.Resource(_init_redis)
+
+    # ── Repository singletons ───────────────────────────────────────────────
+    user_repo: providers.Singleton[UserRepositoryAdapter] = providers.Singleton(UserRepositoryAdapter)
+    premium_repo: providers.Singleton[PremiumRepositoryAdapter] = providers.Singleton(PremiumRepositoryAdapter)
+    cache_repo: providers.Singleton[CacheRepositoryAdapter] = providers.Singleton(CacheRepositoryAdapter)
+    analytics_repo: providers.Singleton[AnalyticsRepositoryAdapter] = providers.Singleton(AnalyticsRepositoryAdapter)
+    ad_repo: providers.Singleton[AdRepositoryAdapter] = providers.Singleton(AdRepositoryAdapter)
+
+
+# Module-level singleton — import and use everywhere
+container = Container()

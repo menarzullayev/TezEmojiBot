@@ -1,0 +1,45 @@
+"""Distributed tracing middleware — span per message/callback."""
+
+from collections.abc import Awaitable, Callable
+from typing import Any
+import time
+
+from aiogram import BaseMiddleware
+from aiogram.types import TelegramObject, User
+from opentelemetry import trace
+
+from tezemoji.infrastructure.observability.metrics import (
+    handler_duration_seconds,
+    handler_errors_total,
+)
+
+
+class TracingMiddleware(BaseMiddleware):
+    """Wrap each handler in span. Capture user_id, handler name, latency."""
+
+    async def __call__(
+        self,
+        handler: Callable[[TelegramObject, dict[str, Any]], Awaitable[Any]],
+        event: TelegramObject,
+        data: dict[str, Any],
+    ) -> Any:
+        tracer = trace.get_tracer(__name__)
+        user: User | None = getattr(event, "from_user", None)
+        user_id = user.id if user else None
+
+        # Span name — handler or event type
+        span_name = handler.__name__ if hasattr(handler, "__name__") else "handler"
+        attrs = {"user_id": str(user_id), "event_type": event.__class__.__name__}
+
+        start = time.perf_counter()
+        try:
+            with tracer.start_as_current_span(span_name, attributes=attrs) as span:
+                result = await handler(event, data)
+                span.set_attribute("status", "ok")
+                return result
+        except Exception as exc:
+            handler_errors_total.labels(handler=span_name, error_type=type(exc).__name__).inc()
+            raise
+        finally:
+            elapsed = time.perf_counter() - start
+            handler_duration_seconds.labels(handler=span_name, status="ok").observe(elapsed)

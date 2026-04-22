@@ -34,6 +34,17 @@ dependencies = [
     "psutil==7.2.2",
     # Python 3.8 backport (eval_type_backport) — kept for compat
     "eval_type_backport",
+    # Dependency injection
+    "dependency-injector==4.45.0",
+    # Observability — distributed tracing + metrics
+    "opentelemetry-api==1.21.0",
+    "opentelemetry-sdk==1.21.0",
+    "opentelemetry-exporter-jaeger==1.21.0",
+    "opentelemetry-exporter-prometheus==0.42b0",
+    "opentelemetry-instrumentation==0.42b0",
+    "opentelemetry-instrumentation-requests==0.42b0",
+    "opentelemetry-instrumentation-sqlalchemy==0.42b0",
+    "opentelemetry-instrumentation-celery==0.42b0",
 ]
 
 [project.optional-dependencies]

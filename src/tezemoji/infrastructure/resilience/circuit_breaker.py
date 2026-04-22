@@ -1,0 +1,171 @@
+"""Circuit breaker + exponential backoff retry pattern."""
+
+import asyncio
+import time
+from collections import defaultdict
+from dataclasses import dataclass
+from enum import Enum
+from functools import wraps
+from typing import Any, Callable
+
+from loguru import logger
+
+from .exceptions import CircuitBreakerOpen, RetryExhausted, TransientError
+
+
+class BreakerState(Enum):
+    CLOSED = "closed"  # Normal — accept calls
+    OPEN = "open"      # Failing — reject calls
+    HALF_OPEN = "half_open"  # Testing — allow 1 call
+
+
+@dataclass
+class BreakerConfig:
+    failure_threshold: int = 5  # Failures before open
+    recovery_timeout: float = 60.0  # Seconds before half-open
+    success_threshold: int = 2  # Successes in half-open before closed
+    expected_exception: type = Exception
+
+
+class CircuitBreaker:
+    """Simple stateful circuit breaker."""
+
+    def __init__(self, name: str, config: BreakerConfig):
+        self.name = name
+        self.config = config
+        self.state = BreakerState.CLOSED
+        self.failure_count = 0
+        self.success_count = 0
+        self.last_failure_time = 0.0
+
+    def can_execute(self) -> bool:
+        """Check if call allowed. Transition state if needed."""
+        if self.state == BreakerState.CLOSED:
+            return True
+
+        if self.state == BreakerState.OPEN:
+            elapsed = time.time() - self.last_failure_time
+            if elapsed >= self.config.recovery_timeout:
+                self.state = BreakerState.HALF_OPEN
+                self.success_count = 0
+                logger.info(f"Circuit breaker {self.name}: CLOSED → HALF_OPEN")
+                return True
+            else:
+                return False
+
+        if self.state == BreakerState.HALF_OPEN:
+            return True
+
+        return False
+
+    def record_success(self):
+        """Success — move toward closed."""
+        self.failure_count = 0
+        if self.state == BreakerState.HALF_OPEN:
+            self.success_count += 1
+            if self.success_count >= self.config.success_threshold:
+                self.state = BreakerState.CLOSED
+                logger.info(f"Circuit breaker {self.name}: HALF_OPEN → CLOSED")
+        elif self.state == BreakerState.CLOSED:
+            self.success_count = 0
+
+    def record_failure(self):
+        """Failure — move toward open."""
+        self.last_failure_time = time.time()
+        self.failure_count += 1
+        self.success_count = 0
+
+        if self.state == BreakerState.HALF_OPEN:
+            self.state = BreakerState.OPEN
+            logger.warning(f"Circuit breaker {self.name}: HALF_OPEN → OPEN (failure during test)")
+        elif self.state == BreakerState.CLOSED and self.failure_count >= self.config.failure_threshold:
+            self.state = BreakerState.OPEN
+            logger.warning(f"Circuit breaker {self.name}: CLOSED → OPEN ({self.failure_count} failures)")
+
+    def retry_after(self) -> float | None:
+        if self.state == BreakerState.OPEN:
+            elapsed = time.time() - self.last_failure_time
+            remaining = self.config.recovery_timeout - elapsed
+            return max(0, remaining)
+        return None
+
+
+# Global breakers registry
+_breakers: dict[str, CircuitBreaker] = {}
+
+
+def get_breaker(name: str, config: BreakerConfig | None = None) -> CircuitBreaker:
+    if name not in _breakers:
+        _breakers[name] = CircuitBreaker(name, config or BreakerConfig())
+    return _breakers[name]
+
+
+def with_circuit_breaker(
+    name: str,
+    failure_threshold: int = 5,
+    recovery_timeout: float = 60.0,
+    retries: int = 3,
+    backoff_factor: float = 2.0,
+):
+    """Decorator: circuit breaker + exponential backoff retries."""
+
+    def decorator(func: Callable) -> Callable:
+        config = BreakerConfig(
+            failure_threshold=failure_threshold,
+            recovery_timeout=recovery_timeout,
+        )
+        breaker = get_breaker(name, config)
+
+        @wraps(func)
+        async def async_wrapper(*args, **kwargs):
+            if not breaker.can_execute():
+                raise CircuitBreakerOpen(name, breaker.retry_after())
+
+            last_error = None
+            for attempt in range(1, retries + 1):
+                try:
+                    result = await func(*args, **kwargs)
+                    breaker.record_success()
+                    return result
+                except TransientError as e:
+                    last_error = e
+                    if attempt < retries:
+                        wait = backoff_factor ** (attempt - 1)
+                        logger.debug(f"{name} attempt {attempt}/{retries} failed. Retry in {wait}s")
+                        await asyncio.sleep(wait)
+                    continue
+                except Exception as e:
+                    breaker.record_failure()
+                    raise
+
+            breaker.record_failure()
+            raise RetryExhausted(name, retries, last_error)
+
+        @wraps(func)
+        def sync_wrapper(*args, **kwargs):
+            if not breaker.can_execute():
+                raise CircuitBreakerOpen(name, breaker.retry_after())
+
+            last_error = None
+            for attempt in range(1, retries + 1):
+                try:
+                    result = func(*args, **kwargs)
+                    breaker.record_success()
+                    return result
+                except TransientError as e:
+                    last_error = e
+                    if attempt < retries:
+                        wait = backoff_factor ** (attempt - 1)
+                        logger.debug(f"{name} attempt {attempt}/{retries} failed. Retry in {wait}s")
+                        time.sleep(wait)
+                    continue
+                except Exception as e:
+                    breaker.record_failure()
+                    raise
+
+            breaker.record_failure()
+            raise RetryExhausted(name, retries, last_error)
+
+        return async_wrapper if asyncio.iscoroutinefunction(func) else sync_wrapper
+
+    return decorator

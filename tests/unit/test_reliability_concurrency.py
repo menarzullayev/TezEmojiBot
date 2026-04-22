@@ -24,9 +24,22 @@ async def test_duplicate_processing_concurrency(mock_bot, mock_db_conn, mock_red
     mock_bot.get_file.return_value = AsyncMock(file_path="path/to/file")
     mock_bot.download_file = AsyncMock()
 
-    # Mock Redis set to simulate atomic lock
-    # First call returns True (lock acquired), second returns False (already locked)
-    mock_redis.set = AsyncMock(side_effect=[True, False])
+    # proc_lock: first call succeeds, subsequent fail (already locked)
+    # idem key: always succeeds (new request window)
+    _proc_lock_acquired = False
+
+    async def smart_redis_set(key, value, **kwargs):
+        nonlocal _proc_lock_acquired
+        if "proc_lock" in key:
+            if not _proc_lock_acquired:
+                _proc_lock_acquired = True
+                return True
+            return None  # NX fail — already locked
+        # idem: or any other key — always succeed
+        return True
+
+    mock_redis.set = smart_redis_set
+    mock_redis.get = AsyncMock(return_value="processing")
 
     with patch("tezemoji.presentation.bot.handlers.user.detect_sticker_type", return_value="tgs"), \
          patch("tezemoji.presentation.bot.handlers.user.resolve_output_formats", return_value=["png"]), \

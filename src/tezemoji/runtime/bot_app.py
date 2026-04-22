@@ -9,12 +9,26 @@ from aiogram.types import (
 from loguru import logger
 
 from tezemoji.config import settings as config
+from tezemoji.infrastructure.container import container
 from tezemoji.infrastructure.db.database import init_db
+from tezemoji.infrastructure.events import get_event_bus
+from tezemoji.infrastructure.events import handlers as event_handlers
+from tezemoji.infrastructure.secrets import start_secret_refresh
+from tezemoji.infrastructure.api import run_gateway
 from tezemoji.infrastructure.observability.logger import setup_logger
 from tezemoji.infrastructure.observability.metrics import bot_updates_total
+from tezemoji.infrastructure.observability.tracing import init_tracing
 from tezemoji.modules.processing.infrastructure.processor import clean_temp_on_startup
 from tezemoji.presentation.bot.handlers import admin, premium, user
-from tezemoji.presentation.bot.middleware import BanCheckMiddleware, ThrottlingMiddleware
+from tezemoji.presentation.bot.middleware import BanCheckMiddleware, ContainerMiddleware, ThrottlingMiddleware, TracingMiddleware
+from tezemoji.domain.events import (
+    PremiumActivated,
+    ReferralMilestoneReached,
+    StickerConverted,
+    UserBanned,
+    UserRegistered,
+    UserUnbanned,
+)
 
 from .internal_api import run_internal_server
 
@@ -36,9 +50,13 @@ class UpdateLoggingMiddleware(BaseMiddleware):
         return await handler(event, data)
 
 
-def create_dispatcher() -> Dispatcher:
+def create_dispatcher(app_container) -> Dispatcher:
     dp = Dispatcher()
     dp.update.outer_middleware(UpdateLoggingMiddleware())
+    dp.message.outer_middleware(ContainerMiddleware(app_container))
+    dp.callback_query.outer_middleware(ContainerMiddleware(app_container))
+    dp.message.outer_middleware(TracingMiddleware())
+    dp.callback_query.outer_middleware(TracingMiddleware())
     dp.message.middleware(BanCheckMiddleware())
     dp.callback_query.middleware(BanCheckMiddleware())
     dp.message.middleware(ThrottlingMiddleware(rate_limit=1.0))
@@ -57,52 +75,69 @@ def create_dispatcher() -> Dispatcher:
 async def register_bot_commands(bot: Bot) -> None:
     user_commands = {
         None: [
-            BotCommand(command="start", description="Start the bot"),
-            BotCommand(command="help", description="Guide"),
-            BotCommand(command="premium", description="Premium subscription"),
-            BotCommand(command="promo", description="Activate promo code"),
-            BotCommand(command="stats", description="My statistics"),
-            BotCommand(command="mystats", description="My statistics"),
-            BotCommand(command="invite", description="Invite friends"),
-            BotCommand(command="history", description="Recent downloads"),
-            BotCommand(command="format", description="Set default format"),
-            BotCommand(command="lang", description="Change language"),
+            BotCommand(command="start",      description="Start the bot"),
+            BotCommand(command="help",       description="Guide"),
+            BotCommand(command="tosticker",  description="Image → Sticker (WebP)"),
+            BotCommand(command="quality",    description="Output quality (Low/Medium/High)"),
+            BotCommand(command="format",     description="Set default format"),
+            BotCommand(command="lang",       description="Change language"),
+            BotCommand(command="stats",      description="My statistics"),
+            BotCommand(command="history",    description="Recent downloads"),
+            BotCommand(command="invite",     description="Invite friends"),
+            BotCommand(command="premium",    description="Premium subscription"),
+            BotCommand(command="promo",      description="Activate promo code"),
         ],
         "uz": [
-            BotCommand(command="start", description="Botni boshlash"),
-            BotCommand(command="help", description="Yo'riqnoma"),
-            BotCommand(command="premium", description="Premium obuna"),
-            BotCommand(command="promo", description="Promo kodni faollashtirish"),
-            BotCommand(command="stats", description="Statistikam"),
-            BotCommand(command="mystats", description="Statistikam"),
-            BotCommand(command="invite", description="Do'stlarni taklif qilish"),
-            BotCommand(command="history", description="Oxirgi yuklashlar"),
-            BotCommand(command="format", description="Default formatni o'rnatish"),
-            BotCommand(command="lang", description="Tilni o'zgartirish"),
+            BotCommand(command="start",      description="Botni boshlash"),
+            BotCommand(command="help",       description="Yo'riqnoma"),
+            BotCommand(command="tosticker",  description="Rasm → Stiker (WebP)"),
+            BotCommand(command="quality",    description="Chiqish sifati (Low/Medium/High)"),
+            BotCommand(command="format",     description="Default formatni o'rnatish"),
+            BotCommand(command="lang",       description="Tilni o'zgartirish"),
+            BotCommand(command="stats",      description="Statistikam"),
+            BotCommand(command="history",    description="Oxirgi yuklashlar"),
+            BotCommand(command="invite",     description="Do'stlarni taklif qilish"),
+            BotCommand(command="premium",    description="Premium obuna"),
+            BotCommand(command="promo",      description="Promo kodni faollashtirish"),
         ],
         "ru": [
-            BotCommand(command="start", description="Запустить бота"),
-            BotCommand(command="help", description="Инструкция"),
-            BotCommand(command="premium", description="Подписка Premium"),
-            BotCommand(command="promo", description="Активировать промо код"),
-            BotCommand(command="stats", description="Моя статистика"),
-            BotCommand(command="mystats", description="Моя статистика"),
-            BotCommand(command="invite", description="Пригласить друзей"),
-            BotCommand(command="history", description="Последние загрузки"),
-            BotCommand(command="format", description="Формат по умолчанию"),
-            BotCommand(command="lang", description="Изменить язык"),
+            BotCommand(command="start",      description="Запустить бота"),
+            BotCommand(command="help",       description="Инструкция"),
+            BotCommand(command="tosticker",  description="Изображение → Стикер (WebP)"),
+            BotCommand(command="quality",    description="Качество вывода (Low/Medium/High)"),
+            BotCommand(command="format",     description="Формат по умолчанию"),
+            BotCommand(command="lang",       description="Изменить язык"),
+            BotCommand(command="stats",      description="Моя статистика"),
+            BotCommand(command="history",    description="Последние загрузки"),
+            BotCommand(command="invite",     description="Пригласить друзей"),
+            BotCommand(command="premium",    description="Подписка Premium"),
+            BotCommand(command="promo",      description="Активировать промо код"),
         ],
         "en": [
-            BotCommand(command="start", description="Start the bot"),
-            BotCommand(command="help", description="Guide"),
-            BotCommand(command="premium", description="Premium subscription"),
-            BotCommand(command="promo", description="Activate promo code"),
-            BotCommand(command="stats", description="My statistics"),
-            BotCommand(command="mystats", description="My statistics"),
-            BotCommand(command="invite", description="Invite friends"),
-            BotCommand(command="history", description="Recent downloads"),
-            BotCommand(command="format", description="Set default format"),
-            BotCommand(command="lang", description="Change language"),
+            BotCommand(command="start",      description="Start the bot"),
+            BotCommand(command="help",       description="Guide"),
+            BotCommand(command="tosticker",  description="Image → Sticker (WebP)"),
+            BotCommand(command="quality",    description="Output quality (Low/Medium/High)"),
+            BotCommand(command="format",     description="Set default format"),
+            BotCommand(command="lang",       description="Change language"),
+            BotCommand(command="stats",      description="My statistics"),
+            BotCommand(command="history",    description="Recent downloads"),
+            BotCommand(command="invite",     description="Invite friends"),
+            BotCommand(command="premium",    description="Premium subscription"),
+            BotCommand(command="promo",      description="Activate promo code"),
+        ],
+        "tr": [
+            BotCommand(command="start",      description="Botu başlat"),
+            BotCommand(command="help",       description="Kılavuz"),
+            BotCommand(command="tosticker",  description="Resim → Sticker (WebP)"),
+            BotCommand(command="quality",    description="Çıkış kalitesi (Low/Medium/High)"),
+            BotCommand(command="format",     description="Varsayılan format"),
+            BotCommand(command="lang",       description="Dil değiştir"),
+            BotCommand(command="stats",      description="İstatistiklerim"),
+            BotCommand(command="history",    description="Son indirmeler"),
+            BotCommand(command="invite",     description="Arkadaş davet et"),
+            BotCommand(command="premium",    description="Premium abonelik"),
+            BotCommand(command="promo",      description="Promo kodu aktifleştir"),
         ],
     }
 
@@ -143,25 +178,61 @@ async def register_bot_commands(bot: Bot) -> None:
 async def main() -> None:
     setup_logger()
 
+    # Secret management — Vault (if configured) or .env fallback
+    secret_loader = None
+    if config.VAULT_URL and config.VAULT_TOKEN:
+        secret_loader = start_secret_refresh(config.VAULT_URL, config.VAULT_TOKEN)
+        logger.info("Vault secret management active ({})", config.VAULT_URL)
+    else:
+        logger.info("Vault not configured — using .env secrets")
+
+    # Init distributed tracing (Jaeger)
+    init_tracing(service_name="tezemojibot")
+    logger.info("OpenTelemetry tracing initialized")
+
     cleaned = clean_temp_on_startup()
     if cleaned:
         logger.info("Startup cleanup removed {} stale temp entries", cleaned)
 
     await init_db()
 
+    # Init DI container resources (pool + redis managed by container)
+    await container.init_resources()
+    logger.info("DI container resources initialized")
+
+    # Start Vault background refresh now that the event loop is running
+    if secret_loader is not None:
+        secret_loader.start_background_refresh()
+
+    # Register event handlers (EDA wiring)
+    bus = get_event_bus()
+    bus.subscribe(StickerConverted,         event_handlers.on_sticker_converted_ad)
+    bus.subscribe(StickerConverted,         event_handlers.on_sticker_converted_metrics)
+    bus.subscribe(UserRegistered,           event_handlers.on_user_registered)
+    bus.subscribe(ReferralMilestoneReached, event_handlers.on_referral_milestone)
+    bus.subscribe(PremiumActivated,         event_handlers.on_premium_activated)
+    bus.subscribe(UserBanned,               event_handlers.on_user_banned)
+    bus.subscribe(UserUnbanned,             event_handlers.on_user_unbanned)
+    logger.info("Event bus handlers registered")
+
     bot = Bot(token=config.BOT_TOKEN)
-    dp = create_dispatcher()
+    dp = create_dispatcher(container)
     await register_bot_commands(bot)
     await bot.delete_webhook(drop_pending_updates=True)
 
     runner = await run_internal_server()
+    gateway_runner = await run_gateway()
     logger.info("Bot {} polling rejimida ishga tushdi", config.BOT_USERNAME)
 
     try:
         await dp.start_polling(bot, allowed_updates=dp.resolve_used_update_types())
     finally:
         logger.info("Bot to'xtatilmoqda")
+        if secret_loader is not None:
+            secret_loader.stop()
+        await container.shutdown_resources()
         await runner.cleanup()
+        await gateway_runner.cleanup()
         await bot.session.close()
 
 

@@ -1,6 +1,6 @@
 {
   "welcome": "<tg-emoji emoji-id='6008263495932448198'>👋</tg-emoji> Salom! Men {bot_username} man.\n\nMenga premium emoji yoki stiker yuboring, men sizga barcha formatlarda taqdim etaman:\n<tg-emoji emoji-id='5348095454527635884'>✅</tg-emoji> <tg-emoji emoji-id='5778672437122045013'>📦</tg-emoji> .zip (Arxiv)\n<tg-emoji emoji-id='5348095454527635884'>✅</tg-emoji> <tg-emoji emoji-id='5944777041709633960'>🎞</tg-emoji> .tgs (Lottie)\n<tg-emoji emoji-id='5348095454527635884'>✅</tg-emoji> <tg-emoji emoji-id='6030466823290360017'>🖼</tg-emoji> .webp (Rasm)\n<tg-emoji emoji-id='5348095454527635884'>✅</tg-emoji> <tg-emoji emoji-id='5944777041709633960'>🎞</tg-emoji> .gif (Animatsiya)\n<tg-emoji emoji-id='5348095454527635884'>✅</tg-emoji> <tg-emoji emoji-id='5258077307985207053'>📹</tg-emoji> .mp4 (Video)\n\nShuningdek, butun packni yuklab olishim ham mumkin!",
-  "help": "<tg-emoji emoji-id='5226512880362332956'>📖</tg-emoji> <b>Yo'riqnoma:</b>\n\n1. Botga istalgan animatsiyali emoji yoki stiker yuboring.\n2. Kerakli formatni tanlang yoki 'Hammasi' tugmasini bosing.\n3. Bot faylni tayyorlab sizga yuboradi.\n\n<b>Formatlar haqida:</b>\n• <b>TGS</b>: Telegram original Lottie animatsiya fayli.\n• <b>ZIP</b>: TGS va JSON fayllari arxivi.\n• <b>WebP</b>: Telegram uchun animatsiyali stiker formati.\n• <b>GIF</b>: Har qanday messenjerda ishlaydigan animatsiya.\n• <b>MP4</b>: Video formatida (shaffof bo'lmagan fonda).\n\nBuyruqlar:\n/lang — Tilni o'zgartirish\n/format — Default formatni o'rnatish\n/history — Oxirgi yuklashlar\n/stats — Statistikangiz\n/invite — Do'stlarni taklif qiling\n/help — Ushbu yo'riqnoma",
+  "help": "<tg-emoji emoji-id='5226512880362332956'>📖</tg-emoji> <b>Yo'riqnoma:</b>\n\n1. Botga istalgan animatsiyali emoji yoki stiker yuboring.\n2. Kerakli formatni tanlang yoki 'Hammasi' tugmasini bosing.\n3. Bot faylni tayyorlab sizga yuboradi.\n\n<b>Formatlar haqida:</b>\n• <b>TGS</b>: Telegram original Lottie animatsiya fayli.\n• <b>ZIP</b>: TGS va JSON fayllari arxivi.\n• <b>WebP</b>: Telegram uchun animatsiyali stiker formati.\n• <b>GIF</b>: Har qanday messenjerda ishlaydigan animatsiya.\n• <b>MP4</b>: Video formatida (shaffof bo'lmagan fonda).\n\nBuyruqlar:\n/lang — Tilni o'zgartirish\n/format — Default formatni o'rnatish\n/quality — Sifat tanlash (Low/Medium/High)\n/tosticker — Rasm → Stikerlash\n/history — Oxirgi yuklashlar\n/stats — Statistikangiz\n/invite — Do'stlarni taklif qiling\n/help — Ushbu yo'riqnoma",
   "select_lang": "Iltimos, tilni tanlang:",
   "lang_updated": "Til muvaffaqiyatli o'zgartirildi: <tg-emoji emoji-id='5449829434334912605'>🇺🇿</tg-emoji> O'zbekcha",
   "select_format": "Formatni tanlang:",
@@ -64,5 +64,22 @@
   "promo_already_used": "<tg-emoji emoji-id='5377620300965888937'>⚠️</tg-emoji> Siz bu promo kodni allaqachon ishlatgansiz.",
   "promo_activated": "<tg-emoji emoji-id='5219811335516208868'>🎉</tg-emoji> Promo kod muvaffaqiyatli faollashtirildi!\n\n<tg-emoji emoji-id='5343636681473935403'>💎</tg-emoji> Premium <b>{months} oy</b> ({days} kun) berildi.",
   "referral_milestone": "<tg-emoji emoji-id='5219811335516208868'>🎉</tg-emoji> <b>Tabriklaymiz!</b>\n\nSiz <b>{count} ta</b> do'stingizni taklif qildingiz!\n<tg-emoji emoji-id='5343636681473935403'>💎</tg-emoji> Sovg'a sifatida sizga <b>1 oylik Premium</b> berildi!",
-  "invite_milestone_hint": "<tg-emoji emoji-id='5343636681473935403'>💎</tg-emoji> Har <b>10 ta</b> taklif = <b>1 oylik Premium</b> sovg'a!"
+  "invite_milestone_hint": "<tg-emoji emoji-id='5343636681473935403'>💎</tg-emoji> Har <b>10 ta</b> taklif = <b>1 oylik Premium</b> sovg'a!",
+  "ad_set": "<tg-emoji emoji-id=\"5348095454527635884\">✅</tg-emoji> Reklama o'rnatildi. Har <b>{interval} ta</b> yuklashdan keyin yuboriladi.",
+  "ad_removed": "<tg-emoji emoji-id=\"5348095454527635884\">✅</tg-emoji> Reklama o'chirildi.",
+  "ad_interval_set": "<tg-emoji emoji-id=\"5348095454527635884\">✅</tg-emoji> Reklama oralig'i <b>{interval} ta</b> yuklashga o'zgartirildi.",
+  "setad_prompt": "Reklama sifatida yuboriladigan xabarni yuboring (matn, rasm, video yoki GIF).\n\nBekor qilish: /cancel",
+  "setad_current": "Joriy reklama faol. Yangi reklama o'rnatish uchun xabar yuboring, o'chirish uchun <b>/setad off</b>.",
+  "setad_none": "Hozirda faol reklama yo'q.",
+  "select_quality": "Sifat darajasini tanlang:",
+  "quality_low": "🏷 Low (256×256, kichik fayl)",
+  "quality_medium": "🏷 Medium (512×512, standart)",
+  "quality_high": "🏷 High (1024×1024, katta)",
+  "quality_set": "✅ Sifat: <b>{quality}</b>",
+  "img_to_sticker_prompt": "🖼 Rasm yuboring — men uni stiker formatiga o'tkazaman (512×512 WebP).\n\nBekor qilish: /cancel",
+  "img_to_sticker_done": "✅ Stiker tayyor! @Stickers boti orqali paketingizga qo'shing.",
+  "img_to_sticker_error": "❌ Rasmni stikerlashtirishda xatolik. Boshqa rasm yuborib ko'ring.",
+  "cmd_tosticker": "Rasmni stikerlash",
+  "format_apng": "APNG — Discord/iMessage uchun animatsiyali PNG",
+  "format_emoji": "Emoji — 100×100 custom emoji o'lcham"
 }

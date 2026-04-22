@@ -37,6 +37,43 @@ task_duration_seconds = Histogram(
     registry=registry,
 )
 
+handler_duration_seconds = Histogram(
+    "tezemojibot_handler_duration_seconds",
+    "Handler bajarilish vaqti (sekund)",
+    ["handler", "status"],
+    buckets=[0.1, 0.5, 1, 2, 5, 10],
+    registry=registry,
+)
+
+db_query_duration_seconds = Histogram(
+    "tezemojibot_db_query_duration_seconds",
+    "DB so'rovi vaqti (sekund)",
+    ["operation"],
+    buckets=[0.01, 0.05, 0.1, 0.5, 1, 5],
+    registry=registry,
+)
+
+handler_errors_total = Counter(
+    "tezemojibot_handler_errors_total",
+    "Handler xatolar soni",
+    ["handler", "error_type"],
+    registry=registry,
+)
+
+circuit_breaker_state = Gauge(
+    "tezemojibot_circuit_breaker_state",
+    "Circuit breaker holati (0=closed, 1=half_open, 2=open)",
+    ["service"],
+    registry=registry,
+)
+
+retries_total = Counter(
+    "tezemojibot_retries_total",
+    "Retry qo'ng'iroqlari soni",
+    ["operation", "status"],
+    registry=registry,
+)
+
 cache_ops_total = Counter(
     "tezemojibot_cache_ops_total",
     "Kesh operatsiyalari soni",

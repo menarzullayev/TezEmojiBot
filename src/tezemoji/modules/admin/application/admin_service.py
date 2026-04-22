@@ -455,6 +455,117 @@ def build_broadcast_keyboard(buttons: list[dict]) -> InlineKeyboardMarkup | None
 
 # ─── Scheduled Broadcast ─────────────────────────────────────────────────────
 
+# ─── Ad System ───────────────────────────────────────────────────────────────
+
+async def set_ad_from_message(message) -> dict:
+    """Store a Telegram message as the ad payload. Returns status dict."""
+    from tezemoji.infrastructure.db.repositories import ad_repository
+
+    payload = _message_to_ad_payload(message)
+    if payload is None:
+        return {"ok": False, "text": "❌ Qo'llab-quvvatlanmaydigan xabar turi. Matn, rasm, video yoki GIF yuboring."}
+
+    await ad_repository.set_ad_payload(payload)
+    interval = await ad_repository.get_ad_interval()
+    return {"ok": True, "interval": interval}
+
+
+async def remove_ad() -> None:
+    from tezemoji.infrastructure.db.repositories import ad_repository
+    await ad_repository.set_ad_payload(None)
+
+
+async def set_ad_interval(interval: int) -> dict:
+    from tezemoji.infrastructure.db.repositories import ad_repository
+    if interval < 1:
+        return {"ok": False, "text": "❌ Oraliq kamida 1 bo'lishi kerak."}
+    await ad_repository.set_ad_interval(interval)
+    return {"ok": True, "interval": interval}
+
+
+def _message_to_ad_payload(message) -> dict | None:
+    """Convert an aiogram Message to a storable ad payload dict."""
+    import json as _json
+
+    def _ents(ents) -> list[dict]:
+        if not ents:
+            return []
+        result = []
+        for e in ents:
+            d = e.model_dump(exclude_none=True)
+            result.append(d)
+        return result
+
+    if message.text:
+        return {
+            "type": "text",
+            "text": message.text,
+            "file_id": None,
+            "entities": _ents(message.entities),
+            "buttons": [],
+        }
+    if message.photo:
+        return {
+            "type": "photo",
+            "text": message.caption or "",
+            "file_id": message.photo[-1].file_id,
+            "entities": _ents(message.caption_entities),
+            "buttons": [],
+        }
+    if message.video:
+        return {
+            "type": "video",
+            "text": message.caption or "",
+            "file_id": message.video.file_id,
+            "entities": _ents(message.caption_entities),
+            "buttons": [],
+        }
+    if message.animation:
+        return {
+            "type": "animation",
+            "text": message.caption or "",
+            "file_id": message.animation.file_id,
+            "entities": _ents(message.caption_entities),
+            "buttons": [],
+        }
+    return None
+
+
+async def send_ad_to_user(bot, user_id: int) -> bool:
+    """Send the current ad to a single user. Returns True on success."""
+    from tezemoji.infrastructure.db.repositories import ad_repository
+
+    payload = await ad_repository.get_ad_payload()
+    if not payload:
+        return False
+    try:
+        await _deliver_ad(bot, user_id, payload)
+        return True
+    except Exception as exc:
+        logger.warning("Ad send failed for {}: {}", user_id, exc)
+        return False
+
+
+async def _deliver_ad(bot, chat_id: int, payload: dict) -> None:
+    from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton, MessageEntity
+
+    kbd = build_broadcast_keyboard(payload.get("buttons", []))
+    entities = [MessageEntity(**e) for e in payload.get("entities", [])] or None
+
+    msg_type = payload.get("type", "text")
+    caption = payload.get("text") or ""
+    file_id = payload.get("file_id")
+
+    if msg_type == "text":
+        await bot.send_message(chat_id, payload["text"], entities=entities, reply_markup=kbd)
+    elif msg_type == "photo":
+        await bot.send_photo(chat_id, file_id, caption=caption, caption_entities=entities, reply_markup=kbd)
+    elif msg_type == "video":
+        await bot.send_video(chat_id, file_id, caption=caption, caption_entities=entities, reply_markup=kbd)
+    elif msg_type == "animation":
+        await bot.send_animation(chat_id, file_id, caption=caption, caption_entities=entities, reply_markup=kbd)
+
+
 def parse_schedbroadcast_args(text: str | None) -> dict:
     args = (text or "").split()
     if len(args) < 3:

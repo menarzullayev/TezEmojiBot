@@ -213,7 +213,7 @@ async def test_redeem_promo_6_months_uses_correct_days():
          patch("tezemoji.modules.premium.application.premium_service.user_repository.get_user_lang",
                AsyncMock(return_value="uz")):
         from tezemoji.modules.premium.application.premium_service import redeem_promo
-        result = await redeem_promo(user_id=9, code="TEZ-HALF6")
+        result = await redeem_promo(user_id=9, code="TEZ-HALF60")
 
     assert result["days"] == 180
     call_args = mock_activate.call_args[0]

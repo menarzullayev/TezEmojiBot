@@ -2,7 +2,9 @@ from aiogram import Bot
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from tezemoji.config import settings as config
+from tezemoji.domain.events import ReferralMilestoneReached, UserRegistered
 from tezemoji.infrastructure.db.repositories import premium_repository, user_repository
+from tezemoji.infrastructure.events import get_event_bus
 from tezemoji.modules.premium.application.limits import (
     DAILY_FREE_LIMIT,
     MONTHS_MAP,
@@ -19,6 +21,12 @@ async def register_user_and_handle_referral(user, raw_text: str | None, bot: Bot
         username=user.username,
         first_name=user.first_name,
     )
+
+    bus = get_event_bus()
+
+    if is_new:
+        # Publish UserRegistered event — handlers log it
+        await bus.publish(UserRegistered(user_id=user.id))
 
     text_parts = (raw_text or "").split(maxsplit=1)
     if not is_new or len(text_parts) != 2 or not text_parts[1].startswith("ref_"):
@@ -39,17 +47,13 @@ async def register_user_and_handle_referral(user, raw_text: str | None, bot: Bot
     if new_count % REFERRAL_MILESTONE != 0:
         return is_new
 
+    # Publish milestone event — handler activates premium + notifies referrer
     days = MONTHS_MAP[1]
-    await premium_repository.activate_premium(referrer_id, days, stars=0, charge_id="referral_milestone")
-    referrer_lang = await user_repository.get_user_lang(referrer_id)
-    try:
-        await bot.send_message(
-            referrer_id,
-            texts.get_text("referral_milestone", referrer_lang, count=new_count),
-            parse_mode="HTML",
-        )
-    except Exception:
-        pass
+    await bus.publish(ReferralMilestoneReached(
+        referrer_id=referrer_id,
+        referral_count=new_count,
+        reward_days=days,
+    ))
     return is_new
 
 
@@ -182,29 +186,34 @@ async def build_format_view(user_id: int) -> dict:
 
 def build_batch_keyboard(batch_uuid: str) -> InlineKeyboardMarkup:
     icons = {
-        "zip": "5778672437122045013",
-        "gif": "5944777041709633960",
-        "mp4": "5258077307985207053",
-        "webp": "6030466823290360017",
-        "png": "6030466823290360017",
+        "zip":   "5778672437122045013",
+        "gif":   "5944777041709633960",
+        "mp4":   "5258077307985207053",
+        "webp":  "6030466823290360017",
+        "png":   "6030466823290360017",
+        "apng":  "6030466823290360017",
+        "emoji": "5368324170671202286",
     }
     def btn(label: str, fmt: str) -> InlineKeyboardButton:
         return InlineKeyboardButton(text=label, callback_data=f"bfmt:{fmt}:{batch_uuid}", icon_custom_emoji_id=icons[fmt])
     return InlineKeyboardMarkup(inline_keyboard=[
         [btn("ZIP", "zip"), btn("GIF", "gif"), btn("MP4", "mp4")],
-        [btn("WebP", "webp"), btn("PNG", "png")],
+        [btn("WebP", "webp"), btn("PNG", "png"), btn("APNG", "apng")],
+        [btn("Emoji", "emoji")],
         [InlineKeyboardButton(text="ALL", callback_data=f"bfmt:all:{batch_uuid}", icon_custom_emoji_id="5348095454527635884")],
     ])
 
 
 def build_format_keyboard(sticker_id: str, lang: str, sticker_type: str, set_name: str | None, preferred_fmt: str | None) -> InlineKeyboardMarkup:
     icons = {
-        "zip": "5778672437122045013",
-        "tgs": "5944777041709633960",
-        "gif": "5944777041709633960",
-        "webp": "6030466823290360017",
-        "mp4": "5258077307985207053",
-        "png": "6030466823290360017",
+        "zip":   "5778672437122045013",
+        "tgs":   "5944777041709633960",
+        "gif":   "5944777041709633960",
+        "webp":  "6030466823290360017",
+        "mp4":   "5258077307985207053",
+        "png":   "6030466823290360017",
+        "apng":  "6030466823290360017",
+        "emoji": "5368324170671202286",
     }
 
     def btn(text: str, fmt: str) -> InlineKeyboardButton:
@@ -219,15 +228,17 @@ def build_format_keyboard(sticker_id: str, lang: str, sticker_type: str, set_nam
     if sticker_type == "static_webp":
         rows = [
             [btn("PNG", "png"), btn("WebP", "webp"), btn("ZIP", "zip")],
+            [btn("Emoji", "emoji")],
             [all_btn],
         ]
     else:
-        row2 = [btn("WebP", "webp"), btn("PNG", "png")]
+        row2 = [btn("WebP", "webp"), btn("PNG", "png"), btn("APNG", "apng")]
         if sticker_type == "tgs":
             row2.append(btn("TGS", "tgs"))
         rows = [
             [btn("ZIP", "zip"), btn("GIF", "gif"), btn("MP4", "mp4")],
             row2,
+            [btn("Emoji", "emoji")],
             [all_btn],
         ]
     if set_name:

@@ -1,6 +1,6 @@
 {
   "welcome": "<tg-emoji emoji-id='6008263495932448198'>👋</tg-emoji> Hello! I am {bot_username}.\n\nSend me a premium emoji or sticker, and I will provide it in all formats:\n<tg-emoji emoji-id='5348095454527635884'>✅</tg-emoji> <tg-emoji emoji-id='5778672437122045013'>📦</tg-emoji> .zip (Archive)\n<tg-emoji emoji-id='5348095454527635884'>✅</tg-emoji> <tg-emoji emoji-id='5944777041709633960'>🎞</tg-emoji> .tgs (Lottie)\n<tg-emoji emoji-id='5348095454527635884'>✅</tg-emoji> <tg-emoji emoji-id='6030466823290360017'>🖼</tg-emoji> .webp (Image)\n<tg-emoji emoji-id='5348095454527635884'>✅</tg-emoji> <tg-emoji emoji-id='5944777041709633960'>🎞</tg-emoji> .gif (Animation)\n<tg-emoji emoji-id='5348095454527635884'>✅</tg-emoji> <tg-emoji emoji-id='5258077307985207053'>📹</tg-emoji> .mp4 (Video)\n\nI can also download the entire pack!",
-  "help": "<tg-emoji emoji-id='5226512880362332956'>📖</tg-emoji> <b>Guide:</b>\n\n1. Send any animated emoji or sticker to the bot.\n2. Choose the desired format or click 'All'.\n3. The bot will prepare the file and send it to you.\n\n<b>About Formats:</b>\n• <b>TGS</b>: Original Telegram Lottie animation file.\n• <b>ZIP</b>: Archive of TGS and JSON files.\n• <b>WebP</b>: Animated sticker format for Telegram.\n• <b>GIF</b>: Animation that works in any messenger.\n• <b>MP4</b>: In video format (on a non-transparent background).\n\nCommands:\n/lang — Change language\n/format — Set default format\n/history — Recent downloads\n/stats — Your statistics\n/invite — Invite friends\n/help — This guide",
+  "help": "<tg-emoji emoji-id='5226512880362332956'>📖</tg-emoji> <b>Guide:</b>\n\n1. Send any animated emoji or sticker to the bot.\n2. Choose the desired format or click 'All'.\n3. The bot will prepare the file and send it to you.\n\n<b>About Formats:</b>\n• <b>TGS</b>: Original Telegram Lottie animation file.\n• <b>ZIP</b>: Archive of TGS and JSON files.\n• <b>WebP</b>: Animated sticker format for Telegram.\n• <b>GIF</b>: Animation that works in any messenger.\n• <b>MP4</b>: In video format (on a non-transparent background).\n\nCommands:\n/lang — Change language\n/format — Set default format\n/quality — Output quality (Low/Medium/High)\n/tosticker — Image → Sticker\n/history — Recent downloads\n/stats — Your statistics\n/invite — Invite friends\n/help — This guide",
   "select_lang": "Please select a language:",
   "lang_updated": "Language successfully changed: <tg-emoji emoji-id='5202021044105257611'>🇺🇸</tg-emoji> English",
   "select_format": "Select format:",
@@ -64,5 +64,22 @@
   "promo_already_used": "<tg-emoji emoji-id='5377620300965888937'>⚠️</tg-emoji> You have already used this promo code.",
   "promo_activated": "<tg-emoji emoji-id='5219811335516208868'>🎉</tg-emoji> Promo code successfully activated!\n\n<tg-emoji emoji-id='5343636681473935403'>💎</tg-emoji> Premium for <b>{months} month(s)</b> ({days} days) granted.",
   "referral_milestone": "<tg-emoji emoji-id='5219811335516208868'>🎉</tg-emoji> <b>Congratulations!</b>\n\nYou've invited <b>{count}</b> friends!\n<tg-emoji emoji-id='5343636681473935403'>💎</tg-emoji> As a reward, you've received <b>1 month of Premium</b>!",
-  "invite_milestone_hint": "<tg-emoji emoji-id='5343636681473935403'>💎</tg-emoji> Every <b>10 referrals</b> = <b>1 month Premium</b> as a gift!"
+  "invite_milestone_hint": "<tg-emoji emoji-id='5343636681473935403'>💎</tg-emoji> Every <b>10 referrals</b> = <b>1 month Premium</b> as a gift!",
+  "ad_set": "<tg-emoji emoji-id=\"5348095454527635884\">✅</tg-emoji> Ad set. Will be sent every <b>{interval}</b> downloads.",
+  "ad_removed": "<tg-emoji emoji-id=\"5348095454527635884\">✅</tg-emoji> Ad disabled.",
+  "ad_interval_set": "<tg-emoji emoji-id=\"5348095454527635884\">✅</tg-emoji> Ad interval changed to <b>{interval}</b> downloads.",
+  "setad_prompt": "Send the message to use as an ad (text, photo, video or GIF).\n\nCancel: /cancel",
+  "setad_current": "Ad is active. Send a new message to replace it or <b>/setad off</b> to disable.",
+  "setad_none": "No active ad is set.",
+  "select_quality": "Select quality:",
+  "quality_low": "🏷 Low (256×256, small file)",
+  "quality_medium": "🏷 Medium (512×512, standard)",
+  "quality_high": "🏷 High (1024×1024, large)",
+  "quality_set": "✅ Quality: <b>{quality}</b>",
+  "img_to_sticker_prompt": "🖼 Send an image — I will convert it to a sticker (512×512 WebP).\n\nCancel: /cancel",
+  "img_to_sticker_done": "✅ Sticker is ready! Add it to your pack via @Stickers.",
+  "img_to_sticker_error": "❌ Conversion failed. Try a different image.",
+  "cmd_tosticker": "Image to sticker",
+  "format_apng": "APNG — animated PNG for Discord/iMessage",
+  "format_emoji": "Emoji — 100×100 custom emoji size"
 }

@@ -8,8 +8,12 @@ from aiogram import Bot
 from aiogram.types import FSInputFile
 from celery.exceptions import SoftTimeLimitExceeded
 from loguru import logger
+from opentelemetry import trace
 
 from tezemoji.config import settings as config
+from tezemoji.domain.events import StickerConverted
+from tezemoji.infrastructure.events import get_event_bus
+from tezemoji.infrastructure.idempotency import mark_done
 from tezemoji.infrastructure.observability.metrics import (
     task_duration_seconds,
     tasks_total,
@@ -20,14 +24,22 @@ from tezemoji.modules.shared import texts
 
 
 @app.task(bind=True)
-def process_sticker_task(self, chat_id, message_id, sticker_type, raw_path, formats_to_do, sticker_id, workspace, lang, set_name=None, show_reselect=True):
+def process_sticker_task(self, chat_id, message_id, sticker_type, raw_path, formats_to_do, sticker_id, workspace, lang, set_name=None, show_reselect=True, quality="medium", idem_key: str | None = None):
+    tracer = trace.get_tracer(__name__)
     t0 = time.monotonic()
     try:
-        asyncio.run(
-            _async_process_sticker(chat_id, message_id, sticker_type, raw_path, formats_to_do, sticker_id, workspace, lang, set_name, show_reselect)
-        )
-        tasks_total.labels(task_type="sticker", status="success").inc()
-        task_duration_seconds.labels(task_type="sticker").observe(time.monotonic() - t0)
+        with tracer.start_as_current_span("process_sticker", attributes={
+            "chat_id": str(chat_id),
+            "sticker_id": str(sticker_id),
+            "sticker_type": sticker_type,
+            "formats_count": len(formats_to_do) if formats_to_do else 0,
+            "quality": quality,
+        }):
+            asyncio.run(
+                _async_process_sticker(chat_id, message_id, sticker_type, raw_path, formats_to_do, sticker_id, workspace, lang, set_name, show_reselect, quality, idem_key)
+            )
+            tasks_total.labels(task_type="sticker", status="success").inc()
+            task_duration_seconds.labels(task_type="sticker").observe(time.monotonic() - t0)
     except SoftTimeLimitExceeded:
         tasks_total.labels(task_type="sticker", status="timeout").inc()
         if os.path.exists(workspace):
@@ -38,6 +50,20 @@ def process_sticker_task(self, chat_id, message_id, sticker_type, raw_path, form
         raise
 
 
+async def _publish_sticker_converted(user_id: int, sticker_id: str, fmt: str, quality: str) -> None:
+    """Publish StickerConverted domain event — EDA entry point."""
+    try:
+        event = StickerConverted(
+            user_id=user_id,
+            emoji_id=sticker_id,
+            format=fmt,
+            quality=quality,
+        )
+        await get_event_bus().publish(event)
+    except Exception as exc:
+        logger.warning("StickerConverted event publish failed: {}", exc)
+
+
 async def _redis_cache(emoji_id: str, fmt: str, file_id: str) -> None:
     try:
         await config.redis_client.setex(f"cache:{emoji_id}:{fmt}", config.CACHE_TTL, file_id)
@@ -45,7 +71,7 @@ async def _redis_cache(emoji_id: str, fmt: str, file_id: str) -> None:
         logger.warning("Redis cache write failed: {}", e)
 
 
-async def _async_process_sticker(chat_id, message_id, sticker_type, raw_path, formats_to_do, sticker_id, workspace, lang, set_name=None, show_reselect=True):
+async def _async_process_sticker(chat_id, message_id, sticker_type, raw_path, formats_to_do, sticker_id, workspace, lang, set_name=None, show_reselect=True, quality="medium", idem_key: str | None = None):
     from tezemoji.infrastructure.db.core import close_db, init_db
     await init_db()
     bot = Bot(token=config.BOT_TOKEN)
@@ -68,6 +94,7 @@ async def _async_process_sticker(chat_id, message_id, sticker_type, raw_path, fo
             sticker_id,
             formats_to_do,
             update_progress,
+            quality=quality,
         )
 
         await update_progress(90)
@@ -86,6 +113,12 @@ async def _async_process_sticker(chat_id, message_id, sticker_type, raw_path, fo
             message_id=message_id,
             parse_mode="HTML",
         )
+
+        fmt_label = formats_to_do[0] if len(formats_to_do) == 1 else "multi"
+        await _publish_sticker_converted(chat_id, sticker_id, fmt_label, quality)
+
+        if idem_key:
+            await mark_done(config.redis_client, idem_key)
 
         if show_reselect:
             kb = processing_service.build_reselect_keyboard(sticker_id, lang, sticker_type, set_name)

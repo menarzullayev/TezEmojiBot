@@ -19,12 +19,14 @@ def build_reselect_keyboard(
     set_name: str | None,
 ) -> InlineKeyboardMarkup:
     emoji_map = {
-        "zip": "5778672437122045013",
-        "tgs": "5944777041709633960",
-        "gif": "5944777041709633960",
-        "webp": "6030466823290360017",
-        "mp4": "5258077307985207053",
-        "png": "6030466823290360017",
+        "zip":   "5778672437122045013",
+        "tgs":   "5944777041709633960",
+        "gif":   "5944777041709633960",
+        "webp":  "6030466823290360017",
+        "mp4":   "5258077307985207053",
+        "png":   "6030466823290360017",
+        "apng":  "6030466823290360017",
+        "emoji": "5368324170671202286",
     }
 
     def btn(label: str, fmt: str) -> InlineKeyboardButton:
@@ -37,15 +39,17 @@ def build_reselect_keyboard(
     if sticker_type == "static_webp":
         rows = [
             [btn("PNG", "png"), btn("WebP", "webp"), btn("ZIP", "zip")],
+            [btn("Emoji", "emoji")],
             [InlineKeyboardButton(text="ALL", callback_data=f"fmt:all:{sticker_id}", icon_custom_emoji_id="5348095454527635884")],
         ]
     else:
-        row2 = [btn("WebP", "webp"), btn("PNG", "png")]
+        row2 = [btn("WebP", "webp"), btn("PNG", "png"), btn("APNG", "apng")]
         if sticker_type == "tgs":
             row2.append(btn("TGS", "tgs"))
         rows = [
             [btn("ZIP", "zip"), btn("GIF", "gif"), btn("MP4", "mp4")],
             row2,
+            [btn("Emoji", "emoji")],
             [InlineKeyboardButton(text="ALL", callback_data=f"fmt:all:{sticker_id}", icon_custom_emoji_id="5348095454527635884")],
         ]
 
@@ -75,10 +79,10 @@ def resolve_output_formats(sticker_type: str, fmt: str) -> list[str]:
     if fmt != "all":
         return [fmt]
     if sticker_type == "tgs":
-        return ["zip", "tgs", "gif", "mp4", "webp", "png"]
+        return ["zip", "tgs", "gif", "mp4", "webp", "png", "apng", "emoji"]
     if sticker_type == "webm":
-        return ["zip", "gif", "mp4", "webp", "png"]
-    return ["png", "webp", "zip"]
+        return ["zip", "gif", "mp4", "webp", "png", "apng", "emoji"]
+    return ["png", "webp", "zip", "emoji"]
 
 
 async def convert_sticker_formats(
@@ -88,9 +92,12 @@ async def convert_sticker_formats(
     sticker_id: str,
     formats_to_do: list[str],
     progress_cb,
+    quality: str = "medium",
 ) -> None:
+    loop = asyncio.get_running_loop()
     step_size = 70 / len(formats_to_do)
     current_progress = 20.0
+    size = processor.QUALITY_SIZES.get(quality, 512)
 
     for fmt in formats_to_do:
         current_progress += step_size
@@ -102,18 +109,22 @@ async def convert_sticker_formats(
                 shutil.copy(raw_path, result_path)
             elif fmt == "zip":
                 json_path = os.path.join(workspace, processor.get_branded_filename(sticker_id, "json"))
-                await asyncio.get_running_loop().run_in_executor(None, processor.process_tgs, raw_path, json_path, result_path)
+                await loop.run_in_executor(None, processor.process_tgs, raw_path, json_path, result_path)
             elif fmt in ("gif", "webp"):
                 gif_path = os.path.join(workspace, processor.get_branded_filename(sticker_id, "gif"))
                 webp_path = os.path.join(workspace, processor.get_branded_filename(sticker_id, "webp"))
-                await asyncio.get_running_loop().run_in_executor(None, processor.export_to_raster, raw_path, gif_path, webp_path)
+                await loop.run_in_executor(None, processor.export_to_raster, raw_path, gif_path, webp_path)
             elif fmt == "mp4":
-                await asyncio.get_running_loop().run_in_executor(None, processor.render_to_video, raw_path, result_path)
+                await loop.run_in_executor(None, processor.render_to_video, raw_path, result_path)
             elif fmt == "png":
-                await asyncio.get_running_loop().run_in_executor(None, processor.export_tgs_frame_png, raw_path, result_path)
+                await loop.run_in_executor(None, processor.export_tgs_frame_png_quality, raw_path, result_path, size)
+            elif fmt == "apng":
+                await loop.run_in_executor(None, processor.export_tgs_to_apng, raw_path, result_path, size)
+            elif fmt == "emoji":
+                await loop.run_in_executor(None, processor.export_tgs_frame_emoji, raw_path, result_path)
         elif sticker_type == "webm":
             if fmt == "zip":
-                await asyncio.get_running_loop().run_in_executor(None, processor.process_webm_to_zip, raw_path, result_path)
+                await loop.run_in_executor(None, processor.process_webm_to_zip, raw_path, result_path)
             elif fmt in ("gif", "webp"):
                 gif_path = os.path.join(workspace, processor.get_branded_filename(sticker_id, "gif"))
                 webp_path = os.path.join(workspace, processor.get_branded_filename(sticker_id, "webp"))
@@ -121,14 +132,20 @@ async def convert_sticker_formats(
             elif fmt == "mp4":
                 await processor.process_webm_to_video(raw_path, result_path)
             elif fmt == "png":
-                await asyncio.get_running_loop().run_in_executor(None, processor.export_webm_frame_png, raw_path, result_path)
-        else:
+                await loop.run_in_executor(None, processor.export_webm_frame_png, raw_path, result_path)
+            elif fmt == "apng":
+                await loop.run_in_executor(None, processor.export_webm_to_apng, raw_path, result_path, size)
+            elif fmt == "emoji":
+                await loop.run_in_executor(None, processor.export_webm_frame_emoji, raw_path, result_path)
+        else:  # static_webp
             if fmt == "png":
-                await asyncio.get_running_loop().run_in_executor(None, processor.export_static_to_png, raw_path, result_path)
+                await loop.run_in_executor(None, processor.export_static_to_png_quality, raw_path, result_path, size)
             elif fmt == "webp":
                 shutil.copy(raw_path, result_path)
             elif fmt == "zip":
-                await asyncio.get_running_loop().run_in_executor(None, processor.process_webm_to_zip, raw_path, result_path)
+                await loop.run_in_executor(None, processor.process_webm_to_zip, raw_path, result_path)
+            elif fmt == "emoji":
+                await loop.run_in_executor(None, processor.export_static_emoji, raw_path, result_path)
         gc.collect()
 
 

@@ -18,6 +18,14 @@ class _Settings(BaseSettings):
     POSTGRES_DSN: str = "postgresql://postgres:***REMOVED***@localhost:5433/tezemojibot"
     SERVICE_VERSION: str = "2.0.0"
 
+    # Vault (optional — if absent, secrets load from .env only)
+    VAULT_URL: str = ""
+    VAULT_TOKEN: str = ""
+
+    # API Gateway
+    API_KEY: str = ""            # X-API-Key required on protected endpoints
+    API_GATEWAY_PORT: int = 8080
+
 
 _s = _Settings()  # type: ignore[call-arg]
 
@@ -35,6 +43,12 @@ CACHE_TTL: int = 60 * 60 * 24 * 7
 
 POSTGRES_DSN: str = _s.POSTGRES_DSN
 SERVICE_VERSION: str = _s.SERVICE_VERSION
+
+VAULT_URL: str = _s.VAULT_URL
+VAULT_TOKEN: str = _s.VAULT_TOKEN
+
+API_KEY: str = _s.API_KEY
+API_GATEWAY_PORT: int = _s.API_GATEWAY_PORT
 
 _redis_url = (
     f"redis://:{REDIS_PASSWORD}@{REDIS_HOST}:{REDIS_PORT}/{REDIS_DB}"

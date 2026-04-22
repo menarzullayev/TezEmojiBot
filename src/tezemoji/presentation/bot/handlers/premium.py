@@ -13,11 +13,7 @@ from tezemoji.modules.shared import texts
 
 router = Router()
 
-PLANS: dict[str, dict] = {
-    "monthly":  {"stars": 99,  "days": 30,  "label": "Premium · 1 oy / 1 мес / 1 mo"},
-    "halfyear": {"stars": 499, "days": 180, "label": "Premium · 6 oy / 6 мес / 6 mo"},
-    "yearly":   {"stars": 899, "days": 365, "label": "Premium · 1 yil / 1 год / 1 yr"},
-}
+# Plans now live in domain SubscriptionPlan.all_plans() — no local dict needed.
 
 class PromoStates(StatesGroup):
     waiting_code = State()
@@ -71,7 +67,7 @@ async def handle_buy(callback: CallbackQuery, bot: Bot):
     if not callback.from_user:
         return
     plan_key = callback.data.split(":")[1]  # type: ignore[union-attr]
-    invoice_payload = await premium_service.build_invoice_payload(callback.from_user.id, plan_key, PLANS)
+    invoice_payload = await premium_service.build_invoice_payload(callback.from_user.id, plan_key)
     if not invoice_payload:
         await callback.answer("Unknown plan", show_alert=True)
         return

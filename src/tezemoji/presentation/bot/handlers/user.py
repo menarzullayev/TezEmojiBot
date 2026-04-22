@@ -8,6 +8,8 @@ import zipfile
 
 from aiogram import Bot, F, Router, types
 from aiogram.filters import Command, or_f
+from aiogram.fsm.context import FSMContext
+from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import (
     CallbackQuery,
     FSInputFile,
@@ -39,6 +41,7 @@ from tezemoji.modules.processing.infrastructure.processor import (
 from tezemoji.modules.shared import manager, texts
 from tezemoji.modules.users.application import user_service
 from tezemoji.runtime.tasks import process_sticker_task, process_video_to_webm_task
+from tezemoji.infrastructure.idempotency import check_and_reserve, make_key, mark_done
 
 router = Router()
 
@@ -315,8 +318,15 @@ async def handle_batch_format(callback: CallbackQuery, bot: Bot):
             file = await bot.get_file(file_id)
             await bot.download_file(file.file_path or "", raw_path)
             actual_type = detect_sticker_type(raw_path)
-
             formats_to_do = resolve_output_formats(actual_type, fmt)
+            quality = await _get_quality(callback.from_user.id)
+
+            idem_key = make_key(callback.from_user.id, sticker_id, fmt)
+            if not await check_and_reserve(config.redis_client, idem_key):
+                await status_msg.edit_text(texts.get_text("processing_shared", lang), parse_mode="HTML")
+                if os.path.exists(workspace):
+                    shutil.rmtree(workspace)
+                continue
 
             process_sticker_task.delay(
                 callback.message.chat.id,
@@ -329,6 +339,8 @@ async def handle_batch_format(callback: CallbackQuery, bot: Bot):
                 lang,
                 set_name,
                 False,  # show_reselect=False — batch uchun takroriy keyboard yo'q
+                quality,
+                idem_key,
             )
         except Exception as e:
             logger.error("Batch emoji {} error: {}", sticker_id, e)
@@ -403,6 +415,130 @@ async def handle_video_msg(message: types.Message, bot: Bot):
         if os.path.exists(workspace):
             import shutil
             shutil.rmtree(workspace)
+
+
+# ─── /quality — Sifat tanlash ────────────────────────────────────────────────
+
+@router.message(Command("quality"))
+async def cmd_quality(message: types.Message):
+    if not message.from_user:
+        return
+    lang = await get_lang(message.from_user.id)
+    current = await _get_quality(message.from_user.id)
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [
+            InlineKeyboardButton(text=texts.get_text("quality_low", lang),    callback_data="quality:low"),
+            InlineKeyboardButton(text=texts.get_text("quality_medium", lang), callback_data="quality:medium"),
+        ],
+        [
+            InlineKeyboardButton(text=texts.get_text("quality_high", lang), callback_data="quality:high"),
+        ],
+    ])
+    await message.answer(
+        texts.get_text("select_quality", lang) + f"\n\n<b>Joriy:</b> {current}",
+        reply_markup=kb,
+        parse_mode="HTML",
+    )
+
+
+@router.callback_query(F.data.startswith("quality:"))
+async def handle_set_quality(callback: CallbackQuery):
+    if not callback.data or not callback.from_user:
+        return
+    quality = callback.data.split(":", 1)[1]
+    if quality not in ("low", "medium", "high"):
+        await callback.answer()
+        return
+    lang = await get_lang(callback.from_user.id)
+    await config.redis_client.set(f"quality:{callback.from_user.id}", quality, ex=86400 * 365)
+    await callback.answer(texts.strip_html(texts.get_text("quality_set", lang, quality=quality.upper())))
+    if isinstance(callback.message, types.Message):
+        await callback.message.edit_text(
+            texts.get_text("quality_set", lang, quality=quality.upper()),
+            parse_mode="HTML",
+        )
+
+
+async def _get_quality(user_id: int) -> str:
+    try:
+        val = await config.redis_client.get(f"quality:{user_id}")
+        if val and val.decode() in ("low", "medium", "high"):
+            return val.decode()
+    except Exception:
+        pass
+    return "medium"
+
+
+# ─── /tosticker — Rasm → Stiker ──────────────────────────────────────────────
+
+class ToStickerStates(StatesGroup):
+    waiting_image = State()
+
+
+@router.message(Command("tosticker"))
+async def cmd_tosticker(message: types.Message, state: FSMContext):
+    if not message.from_user:
+        return
+    lang = await get_lang(message.from_user.id)
+    await state.set_state(ToStickerStates.waiting_image)
+    await message.answer(texts.get_text("img_to_sticker_prompt", lang), parse_mode="HTML")
+
+
+@router.message(ToStickerStates.waiting_image, Command("cancel"))
+async def cmd_tosticker_cancel(message: types.Message, state: FSMContext):
+    await state.clear()
+    lang = await get_lang(message.from_user.id) if message.from_user else "uz"
+    await message.answer(texts.get_text("cancelled", lang), parse_mode="HTML")
+
+
+@router.message(ToStickerStates.waiting_image, F.photo | F.document)
+async def cmd_tosticker_receive(message: types.Message, bot: Bot, state: FSMContext):
+    if not message.from_user:
+        await state.clear()
+        return
+    await state.clear()
+    lang = await get_lang(message.from_user.id)
+    quality = await _get_quality(message.from_user.id)
+
+    from tezemoji.modules.processing.infrastructure.processor import QUALITY_SIZES
+    size = QUALITY_SIZES.get(quality, 512)
+
+    workspace = create_workspace()
+    try:
+        if message.photo:
+            file_obj = message.photo[-1]
+        elif message.document:
+            file_obj = message.document
+        else:
+            await message.answer(texts.get_text("img_to_sticker_error", lang), parse_mode="HTML")
+            return
+
+        status_msg = await message.answer(
+            texts.get_text("processing", lang, progress_bar=texts.get_progress_bar(20), percent=20),
+            parse_mode="HTML",
+        )
+        file_info = await bot.get_file(file_obj.file_id)
+        raw_path = os.path.join(workspace, "raw_image")
+        await bot.download_file(file_info.file_path or "", raw_path)
+
+        from tezemoji.modules.processing.infrastructure.processor import image_to_sticker, get_branded_filename
+        out_path = os.path.join(workspace, get_branded_filename("sticker", "webp"))
+        loop = asyncio.get_running_loop()
+        ok = await loop.run_in_executor(None, image_to_sticker, raw_path, out_path, size)
+
+        if ok and os.path.exists(out_path):
+            caption = texts.get_text("img_to_sticker_done", lang)
+            await bot.send_document(message.chat.id, FSInputFile(out_path, filename="sticker.webp"), caption=caption, parse_mode="HTML")
+            await status_msg.edit_text(texts.get_text("done", lang), parse_mode="HTML")
+        else:
+            await status_msg.edit_text(texts.get_text("img_to_sticker_error", lang), parse_mode="HTML")
+    except Exception as e:
+        logger.error("tosticker error: {}", e)
+        await message.answer(texts.get_text("error", lang, error=str(e)[:100]), parse_mode="HTML")
+    finally:
+        import shutil as _shutil
+        if os.path.exists(workspace):
+            _shutil.rmtree(workspace)
 
 
 @router.message()
@@ -558,6 +694,14 @@ async def process_selected_format(callback, bot, fmt, file_id, sticker_id, lang,
             sticker_type = detect_sticker_type(raw_path)
 
             formats_to_do = resolve_output_formats(sticker_type, fmt)
+            quality = await _get_quality(callback.from_user.id)
+
+            idem_key = make_key(callback.from_user.id, sticker_id, fmt)
+            if not await check_and_reserve(config.redis_client, idem_key):
+                await status_msg.edit_text(texts.get_text("processing_shared", lang), parse_mode="HTML")
+                if os.path.exists(workspace):
+                    shutil.rmtree(workspace)
+                return
 
             process_sticker_task.delay(
                 callback.message.chat.id,
@@ -569,6 +713,9 @@ async def process_selected_format(callback, bot, fmt, file_id, sticker_id, lang,
                 workspace,
                 lang,
                 set_name,
+                True,
+                quality,
+                idem_key,
             )
 
         except Exception as e:
