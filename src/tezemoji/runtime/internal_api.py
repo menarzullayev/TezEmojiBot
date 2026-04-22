@@ -18,6 +18,15 @@ INTERNAL_PORT = 9091
 
 async def handle_metrics(_request: web.Request) -> web.Response:
     await refresh_user_count()
+    # Update readiness on every scrape so Prometheus always sees current state
+    db_ok = get_pool() is not None
+    redis_ok = False
+    try:
+        await config.redis_client.ping()
+        redis_ok = True
+    except Exception:
+        pass
+    update_component_health(db_ok=db_ok, redis_ok=redis_ok)
     body, _ = get_metrics_response()
     return web.Response(
         body=body,

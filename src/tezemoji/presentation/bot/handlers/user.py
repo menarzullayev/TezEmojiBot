@@ -42,6 +42,7 @@ from tezemoji.modules.shared import manager, texts
 from tezemoji.modules.users.application import user_service
 from tezemoji.runtime.tasks import process_sticker_task, process_video_to_webm_task
 from tezemoji.infrastructure.idempotency import check_and_reserve, make_key, mark_done
+from tezemoji.infrastructure.observability.metrics import cache_ops_total
 
 router = Router()
 
@@ -613,7 +614,9 @@ async def handle_format_selection(callback: CallbackQuery, bot: Bot):
     # Cache check (single format)
     if fmt != "all":
         cached_id, cache_source = await cache_repository.get_cached_file(sticker_id, fmt)
-        await cache_repository.log_cache_stat("hits" if cache_source in {"redis", "db"} else "misses")
+        is_hit = cache_source in {"redis", "db"}
+        cache_ops_total.labels(layer=cache_source or "miss", result="hit" if is_hit else "miss").inc()
+        await cache_repository.log_cache_stat("hits" if is_hit else "misses")
         if cached_id:
             logger.info("🚀 Cache Hit: {} for {}", fmt, sticker_id)
             try:
