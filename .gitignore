@@ -32,3 +32,17 @@ celerybeat-schedule
 # Scratch / exploratory
 scratch/
 tree.txt
+
+# Build artifacts
+*.egg-info/
+dist/
+build/
+*.egg
+*.whl
+
+# Logs
+*.log
+
+# Local env overrides
+.env.local
+.env.*.local
