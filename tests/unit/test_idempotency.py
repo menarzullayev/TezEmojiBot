@@ -1,7 +1,10 @@
 """Idempotency store unit tests."""
 
-import pytest
+from __future__ import annotations
+
 from unittest.mock import AsyncMock
+
+import pytest
 
 from tezemoji.infrastructure.idempotency.store import (
     check_and_reserve,

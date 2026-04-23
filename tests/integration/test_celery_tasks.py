@@ -1,26 +1,28 @@
 """Integration tests for Celery task functions."""
+
+from __future__ import annotations
+
 import asyncio
 import os
 import tempfile
+from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from celery.exceptions import SoftTimeLimitExceeded
 
-
 # ─── process_sticker_task ────────────────────────────────────────────────────
 
-def _closing_run(coro):
-    """asyncio.run replacement that closes the coroutine to avoid ResourceWarning."""
-    coro.close()
+def _closing_runner(coro_func, *args, **kwargs):
+    """run_async_task replacement that doesn't execute the coroutine body."""
     return None
 
 
 def test_sticker_task_invokes_async_runner():
-    """process_sticker_task should delegate to asyncio.run exactly once."""
+    """process_sticker_task should delegate to run_async_task exactly once."""
     from tezemoji.runtime.tasks import process_sticker_task
 
-    with patch("tezemoji.runtime.tasks.asyncio.run", side_effect=_closing_run) as mock_run, \
+    with patch("tezemoji.runtime.tasks.run_async_task", side_effect=_closing_runner) as mock_run, \
          patch("tezemoji.runtime.tasks.tasks_total") as mock_total, \
          patch("tezemoji.runtime.tasks.task_duration_seconds") as mock_dur:
         mock_total.labels.return_value.inc = MagicMock()
@@ -42,7 +44,7 @@ def test_sticker_task_cleans_workspace_on_timeout():
     workspace = tempfile.mkdtemp()
     from tezemoji.runtime.tasks import process_sticker_task
 
-    with patch("tezemoji.runtime.tasks.asyncio.run",
+    with patch("tezemoji.runtime.tasks.run_async_task",
                side_effect=SoftTimeLimitExceeded()), \
          patch("tezemoji.runtime.tasks.tasks_total") as mock_total:
         mock_total.labels.return_value.inc = MagicMock()
@@ -63,7 +65,7 @@ def test_sticker_task_labels_error_on_exception():
     """Generic exception should label task as 'error' and re-raise."""
     from tezemoji.runtime.tasks import process_sticker_task
 
-    with patch("tezemoji.runtime.tasks.asyncio.run",
+    with patch("tezemoji.runtime.tasks.run_async_task",
                side_effect=RuntimeError("processing failed")), \
          patch("tezemoji.runtime.tasks.tasks_total") as mock_total:
         mock_total.labels.return_value.inc = MagicMock()
@@ -81,10 +83,10 @@ def test_sticker_task_labels_error_on_exception():
 # ─── process_video_to_webm_task ──────────────────────────────────────────────
 
 def test_video_task_invokes_async_runner():
-    """process_video_to_webm_task should delegate to asyncio.run once."""
+    """process_video_to_webm_task should delegate to run_async_task once."""
     from tezemoji.runtime.tasks import process_video_to_webm_task
 
-    with patch("tezemoji.runtime.tasks.asyncio.run", side_effect=_closing_run) as mock_run, \
+    with patch("tezemoji.runtime.tasks.run_async_task", side_effect=_closing_runner) as mock_run, \
          patch("tezemoji.runtime.tasks.tasks_total") as mock_total, \
          patch("tezemoji.runtime.tasks.task_duration_seconds") as mock_dur:
         mock_total.labels.return_value.inc = MagicMock()
@@ -104,7 +106,7 @@ def test_video_task_cleans_workspace_on_timeout():
     workspace = tempfile.mkdtemp()
     from tezemoji.runtime.tasks import process_video_to_webm_task
 
-    with patch("tezemoji.runtime.tasks.asyncio.run",
+    with patch("tezemoji.runtime.tasks.run_async_task",
                side_effect=SoftTimeLimitExceeded()), \
          patch("tezemoji.runtime.tasks.tasks_total") as mock_total:
         mock_total.labels.return_value.inc = MagicMock()
@@ -124,7 +126,7 @@ def test_video_task_labels_error_on_exception():
     """Generic exception on video task should be labeled 'error'."""
     from tezemoji.runtime.tasks import process_video_to_webm_task
 
-    with patch("tezemoji.runtime.tasks.asyncio.run",
+    with patch("tezemoji.runtime.tasks.run_async_task",
                side_effect=ValueError("bad video")), \
          patch("tezemoji.runtime.tasks.tasks_total") as mock_total:
         mock_total.labels.return_value.inc = MagicMock()
@@ -157,6 +159,7 @@ async def test_async_sticker_releases_redis_locks_on_error():
         mock_redis.delete = AsyncMock()
 
         await _async_process_sticker(
+            mock_redis,
             chat_id=100, message_id=200, sticker_type="tgs",
             raw_path="/tmp/raw.tgs", formats_to_do=["gif"],
             sticker_id="emoji_lock", workspace="/tmp/ws", lang="uz",
@@ -187,6 +190,7 @@ async def test_async_sticker_sends_done_message_on_success():
         mock_redis.delete = AsyncMock()
 
         await _async_process_sticker(
+            mock_redis,
             chat_id=100, message_id=200, sticker_type="tgs",
             raw_path="/tmp/raw.tgs", formats_to_do=["gif"],
             sticker_id="emoji_done", workspace="/tmp/ws", lang="uz",
@@ -212,6 +216,7 @@ async def test_async_sticker_sends_error_message_on_exception():
         mock_redis.delete = AsyncMock()
 
         await _async_process_sticker(
+            mock_redis,
             chat_id=100, message_id=200, sticker_type="tgs",
             raw_path="/tmp/raw.tgs", formats_to_do=["gif"],
             sticker_id="emoji_err", workspace="/tmp/ws", lang="uz",
@@ -230,7 +235,7 @@ async def test_async_video_sends_document_on_success():
     import tempfile
     workspace = tempfile.mkdtemp()
     output_path = os.path.join(workspace, "output.webm")
-    open(output_path, "w").close()  # create dummy output file
+    await asyncio.to_thread(Path(output_path).write_text, "")  # create dummy output file
 
     from tezemoji.runtime.tasks import _async_process_video
 
@@ -241,9 +246,11 @@ async def test_async_video_sends_document_on_success():
 
     with patch("tezemoji.runtime.tasks.Bot", return_value=mock_bot), \
          patch("tezemoji.runtime.tasks.processing_service.convert_video_message",
-               AsyncMock(return_value=(True, output_path))):
+               AsyncMock(return_value=(True, output_path))), \
+         patch("tezemoji.config.settings.redis_client") as mock_redis:
 
         await _async_process_video(
+            mock_redis,
             chat_id=100, message_id=200,
             raw_path=os.path.join(workspace, "raw.mp4"),
             workspace=workspace, lang="uz",
@@ -269,9 +276,11 @@ async def test_async_video_sends_error_when_conversion_fails():
 
     with patch("tezemoji.runtime.tasks.Bot", return_value=mock_bot), \
          patch("tezemoji.runtime.tasks.processing_service.convert_video_message",
-               AsyncMock(return_value=(False, "/tmp/missing.webm"))):
+               AsyncMock(return_value=(False, "/tmp/missing.webm"))), \
+         patch("tezemoji.config.settings.redis_client") as mock_redis:
 
         await _async_process_video(
+            mock_redis,
             chat_id=100, message_id=200,
             raw_path="/tmp/raw.mp4",
             workspace="/tmp/ws", lang="uz",

@@ -1,8 +1,9 @@
-import asyncio
+from __future__ import annotations
+
 import os
 import shutil
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from aiogram import Bot
 from aiogram.types import FSInputFile
@@ -21,10 +22,25 @@ from tezemoji.infrastructure.observability.metrics import (
 from tezemoji.infrastructure.queue.celery_app import app
 from tezemoji.modules.processing.application import processing_service
 from tezemoji.modules.shared import texts
+from tezemoji.runtime.worker_runtime import run_async_task
 
 
 @app.task(bind=True)
-def process_sticker_task(self, chat_id, message_id, sticker_type, raw_path, formats_to_do, sticker_id, workspace, lang, set_name=None, show_reselect=True, quality="medium", idem_key: str | None = None):
+def process_sticker_task(
+    self,
+    chat_id,
+    message_id,
+    sticker_type,
+    raw_path,
+    formats_to_do,
+    sticker_id,
+    workspace,
+    lang,
+    set_name=None,
+    show_reselect=True,
+    quality="medium",
+    idem_key: str | None = None,
+):
     tracer = trace.get_tracer(__name__)
     t0 = time.monotonic()
     try:
@@ -35,8 +51,9 @@ def process_sticker_task(self, chat_id, message_id, sticker_type, raw_path, form
             "formats_count": len(formats_to_do) if formats_to_do else 0,
             "quality": quality,
         }):
-            asyncio.run(
-                _async_process_sticker(chat_id, message_id, sticker_type, raw_path, formats_to_do, sticker_id, workspace, lang, set_name, show_reselect, quality, idem_key)
+            run_async_task(
+                _async_process_sticker,
+                chat_id, message_id, sticker_type, raw_path, formats_to_do, sticker_id, workspace, lang, set_name, show_reselect, quality, idem_key
             )
             tasks_total.labels(task_type="sticker", status="success").inc()
             task_duration_seconds.labels(task_type="sticker").observe(time.monotonic() - t0)
@@ -71,9 +88,21 @@ async def _redis_cache(emoji_id: str, fmt: str, file_id: str) -> None:
         logger.warning("Redis cache write failed: {}", e)
 
 
-async def _async_process_sticker(chat_id, message_id, sticker_type, raw_path, formats_to_do, sticker_id, workspace, lang, set_name=None, show_reselect=True, quality="medium", idem_key: str | None = None):
-    from tezemoji.infrastructure.db.core import close_db, init_db
-    await init_db()
+async def _async_process_sticker(
+    redis,
+    chat_id,
+    message_id,
+    sticker_type,
+    raw_path,
+    formats_to_do,
+    sticker_id,
+    workspace,
+    lang,
+    set_name=None,
+    show_reselect=True,
+    quality="medium",
+    idem_key: str | None = None,
+):
     bot = Bot(token=config.BOT_TOKEN)
 
     async def update_progress(percent, current_format=None):
@@ -105,6 +134,7 @@ async def _async_process_sticker(chat_id, message_id, sticker_type, raw_path, fo
             workspace,
             formats_to_do,
             sticker_type,
+            redis=redis,
         )
 
         await bot.edit_message_text(
@@ -118,7 +148,7 @@ async def _async_process_sticker(chat_id, message_id, sticker_type, raw_path, fo
         await _publish_sticker_converted(chat_id, sticker_id, fmt_label, quality)
 
         if idem_key:
-            await mark_done(config.redis_client, idem_key)
+            await mark_done(redis, idem_key)
 
         if show_reselect:
             kb = processing_service.build_reselect_keyboard(sticker_id, lang, sticker_type, set_name)
@@ -147,20 +177,20 @@ async def _async_process_sticker(chat_id, message_id, sticker_type, raw_path, fo
             shutil.rmtree(workspace)
         try:
             for f in formats_to_do:
-                await config.redis_client.delete(f"proc_lock:{sticker_id}:{f}")
-            await config.redis_client.delete(f"proc_lock:{sticker_id}:all")
+                await redis.delete(f"proc_lock:{sticker_id}:{f}")
+            await redis.delete(f"proc_lock:{sticker_id}:all")
         except Exception as e:
             logger.warning("Failed to release locks: {}", e)
         await bot.session.close()
-        await close_db()
 
 
 @app.task(bind=True)
 def process_video_to_webm_task(self, chat_id, message_id, raw_path, workspace, lang):
     t0 = time.monotonic()
     try:
-        asyncio.run(
-            _async_process_video(chat_id, message_id, raw_path, workspace, lang)
+        run_async_task(
+            _async_process_video,
+            chat_id, message_id, raw_path, workspace, lang
         )
         tasks_total.labels(task_type="video", status="success").inc()
         task_duration_seconds.labels(task_type="video").observe(time.monotonic() - t0)
@@ -178,18 +208,15 @@ def process_video_to_webm_task(self, chat_id, message_id, raw_path, workspace, l
 
 @app.task
 def dispatch_scheduled_broadcasts_task():
-    asyncio.run(_async_dispatch_broadcasts())
+    run_async_task(_async_dispatch_broadcasts)
 
 
-async def _async_dispatch_broadcasts() -> None:
-    from tezemoji.infrastructure.db.core import close_db, init_db
+async def _async_dispatch_broadcasts(redis) -> None:
     from tezemoji.infrastructure.db.repositories import broadcast_repository, user_repository
     from tezemoji.modules.admin.application.admin_service import execute_broadcast
-
-    await init_db()
     bot = Bot(token=config.BOT_TOKEN)
     try:
-        now = datetime.now(timezone.utc).replace(tzinfo=None)  # DB stores naive UTC
+        now = datetime.now(UTC).replace(tzinfo=None)  # DB stores naive UTC
         pending = await broadcast_repository.get_pending_broadcasts(now)
         for bc in pending:
             await broadcast_repository.mark_broadcast_running(bc["id"])
@@ -203,10 +230,9 @@ async def _async_dispatch_broadcasts() -> None:
                 await broadcast_repository.mark_broadcast_failed(bc["id"])
     finally:
         await bot.session.close()
-        await close_db()
 
 
-async def _async_process_video(chat_id, message_id, raw_path, workspace, lang):
+async def _async_process_video(redis, chat_id, message_id, raw_path, workspace, lang):
     bot = Bot(token=config.BOT_TOKEN)
 
     async def update_progress(percent):
@@ -247,4 +273,3 @@ async def _async_process_video(chat_id, message_id, raw_path, workspace, lang):
         if os.path.exists(workspace):
             shutil.rmtree(workspace)
         await bot.session.close()
-

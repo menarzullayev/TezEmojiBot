@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import asyncio
 import os
 import time
@@ -100,7 +102,7 @@ CONCURRENT_RENDERS: int = 20
 RENDER_TIMEOUT: int = 30
 DEFAULT_LANG: str = "uz"
 
-redis_client = Redis(
+_redis_client_instance = Redis(
     host=REDIS_HOST,
     port=REDIS_PORT,
     db=REDIS_DB,
@@ -109,6 +111,36 @@ redis_client = Redis(
     socket_timeout=1.0,
     socket_connect_timeout=1.0,
 )
+
+
+class RedisProxy:
+    """
+    Proxy for Redis client that enables seamless switching between global and task-local scope.
+
+    In Celery workers, it uses a task-local Redis client managed by the worker runtime
+    (bound to the current event loop). In Bot or API processes, it falls back to the
+    shared global client instance. This prevents 'Event loop is closed' errors.
+    """
+    def __init__(self, global_client: Redis):
+        self._global = global_client
+
+    def _get_client(self) -> Redis:
+        """
+        Dynamically resolve the appropriate Redis client based on execution context.
+        """
+        try:
+            # We use a deferred import to avoid top-level circular dependency with worker_runtime
+            from tezemoji.runtime.worker_runtime import get_current_worker_redis
+            return get_current_worker_redis() or self._global
+        except (ImportError, RuntimeError, AttributeError):
+            # Fallback to global client if runtime helper is unavailable or context is missing
+            return self._global
+
+    def __getattr__(self, name):
+        return getattr(self._get_client(), name)
+
+
+redis_client = RedisProxy(_redis_client_instance)  # type: ignore[assignment]
 
 render_semaphore = asyncio.Semaphore(CONCURRENT_RENDERS)
 
