@@ -239,7 +239,9 @@ async def main() -> None:
         logger.info("Bot to'xtatilmoqda")
         if secret_loader is not None:
             secret_loader.stop()
-        await container.shutdown_resources()
+        shutdown_resources = container.shutdown_resources()
+        if shutdown_resources is not None:
+            await shutdown_resources
         await runner.cleanup()
         await gateway_runner.cleanup()
         await bot.session.close()

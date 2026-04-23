@@ -76,9 +76,9 @@ jobs:
     env:
       BOT_TOKEN: "test-token"
       ADMIN_IDS: "123456789"
-      POSTGRES_DSN: "postgresql://postgres:postgres@127.0.0.1:5432/tezemojibot"
+      POSTGRES_DSN: "postgresql://postgres:postgres@127.0.0.1:15432/tezemojibot"
       REDIS_HOST: "127.0.0.1"
-      REDIS_PORT: "6379"
+      REDIS_PORT: "16379"
       REDIS_DB: "0"
       REDIS_PASSWORD: ""
       SERVICE_VERSION: "3.0.0"
@@ -95,7 +95,7 @@ jobs:
           POSTGRES_USER: postgres
           POSTGRES_DB: tezemojibot
         ports:
-          - 5432:5432
+          - 15432:5432
         options: >-
           --health-cmd "pg_isready -U postgres -d tezemojibot"
           --health-interval 10s
@@ -105,7 +105,7 @@ jobs:
       redis:
         image: redis:7-alpine
         ports:
-          - 6379:6379
+          - 16379:6379
         options: >-
           --health-cmd "redis-cli ping"
           --health-interval 10s

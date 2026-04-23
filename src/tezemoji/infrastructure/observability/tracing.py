@@ -2,6 +2,9 @@ from __future__ import annotations
 
 """OpenTelemetry tracing setup — production-safe OTLP export to Jaeger."""
 
+from collections.abc import Mapping
+from typing import cast
+
 from loguru import logger
 from opentelemetry import trace
 from opentelemetry.sdk.resources import Resource
@@ -68,7 +71,7 @@ def _build_resource(service_name: str) -> Resource:
         "deployment.environment": config.DEPLOYMENT_ENVIRONMENT,
     }
     attrs.update(_parse_resource_attributes(config.OTEL_RESOURCE_ATTRIBUTES))
-    return Resource.create(attrs)
+    return Resource.create(dict(cast(Mapping[str, ResourceValue], attrs)))
 
 
 def _instrument_once() -> None:
