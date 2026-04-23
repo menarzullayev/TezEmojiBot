@@ -1,0 +1,25 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    service: tezemojibot
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+scrape_configs:
+  - job_name: tezemojibot-bot
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - 127.0.0.1:9091
+        labels:
+          service_name: tezemojibot-bot
+
+  - job_name: tezemojibot-worker
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - 127.0.0.1:9093
+        labels:
+          service_name: tezemojibot-worker

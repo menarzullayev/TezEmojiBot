@@ -24,6 +24,8 @@
 
 ## Observability
 - Dashboard asset: `monitoring/grafana/tezemojibot-dashboard.json`
+- Grafana provisioning: `monitoring/grafana/provisioning/`
+- Prometheus scrape config: `monitoring/prometheus/prometheus.yml`
 - Alert rules: `monitoring/prometheus/alerts.yml`
 - Reference guide: [OBSERVABILITY.md](./OBSERVABILITY.md)
 

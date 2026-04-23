@@ -17,6 +17,7 @@ class _Settings(BaseSettings):
     REDIS_PASSWORD: str | None = None
     POSTGRES_DSN: str = "postgresql://postgres:***REMOVED***@localhost:5433/tezemojibot"
     SERVICE_VERSION: str = "2.0.0"
+    DEPLOYMENT_ENVIRONMENT: str = "production"
 
     # Vault (optional — if absent, secrets load from .env only)
     VAULT_URL: str = ""
@@ -25,6 +26,23 @@ class _Settings(BaseSettings):
     # API Gateway
     API_KEY: str = ""            # X-API-Key required on protected endpoints
     API_GATEWAY_PORT: int = 8080
+
+    # Internal observability endpoints
+    INTERNAL_API_HOST: str = "127.0.0.1"
+    INTERNAL_API_PORT: int = 9091
+    WORKER_METRICS_HOST: str = "127.0.0.1"
+    WORKER_METRICS_PORT: int = 9093
+
+    # OpenTelemetry / Jaeger
+    OTEL_EXPORTER_OTLP_ENDPOINT: str = "http://127.0.0.1:4317"
+    OTEL_EXPORTER_OTLP_INSECURE: bool = True
+    OTEL_SERVICE_NAME: str = "tezemojibot"
+    OTEL_BOT_SERVICE_NAME: str = "tezemojibot-bot"
+    OTEL_WORKER_SERVICE_NAME: str = "tezemojibot-worker"
+    OTEL_INTERNAL_SERVICE_NAME: str = "tezemojibot-internal"
+    OTEL_RESOURCE_ATTRIBUTES: str = ""
+    OTEL_TRACES_SAMPLER: str = "always_on"
+    OTEL_TRACES_SAMPLER_ARG: float = 1.0
 
 
 _s = _Settings()  # type: ignore[call-arg]
@@ -43,12 +61,26 @@ CACHE_TTL: int = 60 * 60 * 24 * 7
 
 POSTGRES_DSN: str = _s.POSTGRES_DSN
 SERVICE_VERSION: str = _s.SERVICE_VERSION
+DEPLOYMENT_ENVIRONMENT: str = _s.DEPLOYMENT_ENVIRONMENT
 
 VAULT_URL: str = _s.VAULT_URL
 VAULT_TOKEN: str = _s.VAULT_TOKEN
 
 API_KEY: str = _s.API_KEY
 API_GATEWAY_PORT: int = _s.API_GATEWAY_PORT
+INTERNAL_API_HOST: str = _s.INTERNAL_API_HOST
+INTERNAL_API_PORT: int = _s.INTERNAL_API_PORT
+WORKER_METRICS_HOST: str = _s.WORKER_METRICS_HOST
+WORKER_METRICS_PORT: int = _s.WORKER_METRICS_PORT
+OTEL_EXPORTER_OTLP_ENDPOINT: str = _s.OTEL_EXPORTER_OTLP_ENDPOINT
+OTEL_EXPORTER_OTLP_INSECURE: bool = _s.OTEL_EXPORTER_OTLP_INSECURE
+OTEL_SERVICE_NAME: str = _s.OTEL_SERVICE_NAME
+OTEL_BOT_SERVICE_NAME: str = _s.OTEL_BOT_SERVICE_NAME
+OTEL_WORKER_SERVICE_NAME: str = _s.OTEL_WORKER_SERVICE_NAME
+OTEL_INTERNAL_SERVICE_NAME: str = _s.OTEL_INTERNAL_SERVICE_NAME
+OTEL_RESOURCE_ATTRIBUTES: str = _s.OTEL_RESOURCE_ATTRIBUTES
+OTEL_TRACES_SAMPLER: str = _s.OTEL_TRACES_SAMPLER
+OTEL_TRACES_SAMPLER_ARG: float = _s.OTEL_TRACES_SAMPLER_ARG
 
 _redis_url = (
     f"redis://:{REDIS_PASSWORD}@{REDIS_HOST}:{REDIS_PORT}/{REDIS_DB}"

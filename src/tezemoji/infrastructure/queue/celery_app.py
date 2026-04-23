@@ -1,3 +1,5 @@
+import logging
+
 from celery import Celery
 from celery.signals import worker_ready
 
@@ -33,11 +35,20 @@ app.conf.update(
 
 @worker_ready.connect
 def start_worker_metrics_server(**kwargs):
-    """Expose Prometheus metrics for the Celery worker on port 9092."""
+    """Expose Prometheus metrics for the Celery worker on the configured host/port."""
     try:
         from prometheus_client import start_http_server
+
         from tezemoji.infrastructure.observability.metrics import registry
-        start_http_server(port=9093, registry=registry)
+        start_http_server(
+            port=config.WORKER_METRICS_PORT,
+            addr=config.WORKER_METRICS_HOST,
+            registry=registry,
+        )
+        logging.getLogger(__name__).info(
+            "Worker metrics server listening on http://%s:%s",
+            config.WORKER_METRICS_HOST,
+            config.WORKER_METRICS_PORT,
+        )
     except Exception as exc:
-        import logging
         logging.getLogger(__name__).warning("Worker metrics server failed to start: %s", exc)

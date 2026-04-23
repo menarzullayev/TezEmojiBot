@@ -9,18 +9,6 @@ from aiogram.types import (
 from loguru import logger
 
 from tezemoji.config import settings as config
-from tezemoji.infrastructure.container import container
-from tezemoji.infrastructure.db.database import init_db
-from tezemoji.infrastructure.events import get_event_bus
-from tezemoji.infrastructure.events import handlers as event_handlers
-from tezemoji.infrastructure.secrets import start_secret_refresh
-from tezemoji.infrastructure.api import run_gateway
-from tezemoji.infrastructure.observability.logger import setup_logger
-from tezemoji.infrastructure.observability.metrics import bot_updates_total
-from tezemoji.infrastructure.observability.tracing import init_tracing
-from tezemoji.modules.processing.infrastructure.processor import clean_temp_on_startup
-from tezemoji.presentation.bot.handlers import admin, premium, user
-from tezemoji.presentation.bot.middleware import BanCheckMiddleware, ContainerMiddleware, ThrottlingMiddleware, TracingMiddleware
 from tezemoji.domain.events import (
     PremiumActivated,
     ReferralMilestoneReached,
@@ -28,6 +16,23 @@ from tezemoji.domain.events import (
     UserBanned,
     UserRegistered,
     UserUnbanned,
+)
+from tezemoji.infrastructure.api import run_gateway
+from tezemoji.infrastructure.container import container
+from tezemoji.infrastructure.db.database import init_db
+from tezemoji.infrastructure.events import get_event_bus
+from tezemoji.infrastructure.events import handlers as event_handlers
+from tezemoji.infrastructure.observability.logger import setup_logger
+from tezemoji.infrastructure.observability.metrics import bot_updates_total
+from tezemoji.infrastructure.observability.tracing import init_tracing
+from tezemoji.infrastructure.secrets import start_secret_refresh
+from tezemoji.modules.processing.infrastructure.processor import clean_temp_on_startup
+from tezemoji.presentation.bot.handlers import admin, premium, user
+from tezemoji.presentation.bot.middleware import (
+    BanCheckMiddleware,
+    ContainerMiddleware,
+    ThrottlingMiddleware,
+    TracingMiddleware,
 )
 
 from .internal_api import run_internal_server
@@ -187,7 +192,7 @@ async def main() -> None:
         logger.info("Vault not configured — using .env secrets")
 
     # Init distributed tracing (Jaeger)
-    init_tracing(service_name="tezemojibot")
+    init_tracing(service_name=config.OTEL_BOT_SERVICE_NAME)
     logger.info("OpenTelemetry tracing initialized")
 
     cleaned = clean_temp_on_startup()

@@ -1,8 +1,8 @@
 """Distributed tracing middleware — span per message/callback."""
 
+import time
 from collections.abc import Awaitable, Callable
 from typing import Any
-import time
 
 from aiogram import BaseMiddleware
 from aiogram.types import TelegramObject, User
@@ -32,14 +32,16 @@ class TracingMiddleware(BaseMiddleware):
         attrs = {"user_id": str(user_id), "event_type": event.__class__.__name__}
 
         start = time.perf_counter()
+        status = "ok"
         try:
             with tracer.start_as_current_span(span_name, attributes=attrs) as span:
                 result = await handler(event, data)
                 span.set_attribute("status", "ok")
                 return result
         except Exception as exc:
+            status = "error"
             handler_errors_total.labels(handler=span_name, error_type=type(exc).__name__).inc()
             raise
         finally:
             elapsed = time.perf_counter() - start
-            handler_duration_seconds.labels(handler=span_name, status="ok").observe(elapsed)
+            handler_duration_seconds.labels(handler=span_name, status=status).observe(elapsed)

@@ -1,127 +1,101 @@
-# Observability — Metrics + Distributed Tracing
+# Observability Runbook
 
-TezEmojiBot now has enterprise-grade observability:
-- **Prometheus metrics** — latency, error rates, task success
-- **OpenTelemetry** — distributed tracing
-- **Jaeger** — trace visualization
+TezEmojiBot observability stack production-first tarzda ishlaydi:
 
-## 🚀 Quick Start
+- `main_bot.py` internal metrics endpointi: `127.0.0.1:9091`
+- `main_worker.py` Prometheus metrics endpointi: `127.0.0.1:9093`
+- `main_internal.py` health/readiness/metrics serveri: `127.0.0.1:9091`
+- Jaeger OTLP ingest: `127.0.0.1:4317`
+- Jaeger UI: `http://127.0.0.1:16686`
 
-### 1. Jaeger UI (already running)
+## Runtime Contracts
 
-```bash
-# View traces
-open http://localhost:16686
-```
+### Prometheus endpoints
 
-Port mapping:
-- **16686** — Jaeger UI (traces)
-- **6831/udp** — Agent (receives spans from bot/worker)
-- **14268** — Collector HTTP
+- `GET /metrics` — Prometheus metrics
+- `GET /health` — DB va Redis holati
+- `GET /ready` — readiness + release version
 
-### 2. Prometheus Metrics
+### Core metrics
 
-```bash
-curl http://localhost:9090
-```
+- `tezemojibot_readiness_status`
+- `tezemojibot_component_status{component="db|redis"}`
+- `tezemojibot_updates_total{type=...}`
+- `tezemojibot_tasks_total{task_type,status}`
+- `tezemojibot_task_duration_seconds`
+- `tezemojibot_handler_duration_seconds{handler,status}`
+- `tezemojibot_handler_errors_total{handler,error_type}`
+- `tezemojibot_cache_ops_total{layer,result}`
+- `tezemojibot_users_total`
+- `tezemojibot_release_info{version=...}`
 
-Available metrics:
-- `tezemojibot_handler_duration_seconds` — handler latency (histogram)
-- `tezemojibot_task_duration_seconds` — Celery task duration
-- `tezemojibot_db_query_duration_seconds` — SQL query latency
-- `tezemojibot_handler_errors_total` — error count by type
-- `tezemojibot_bot_updates_total` — message/callback count
+## Monitoring Assets
 
-### 3. Trace a Request
+- Prometheus scrape config: `monitoring/prometheus/prometheus.yml`
+- Prometheus alert rules: `monitoring/prometheus/alerts.yml`
+- Grafana dashboard: `monitoring/grafana/tezemojibot-dashboard.json`
+- Grafana datasource provisioning: `monitoring/grafana/provisioning/datasources/prometheus.yml`
+- Grafana dashboard provisioning: `monitoring/grafana/provisioning/dashboards/dashboards.yml`
+- Jaeger compose: `docker-compose.jaeger.yml`
 
-1. Send message to bot (`/start`, upload emoji, etc.)
-2. Go to `http://localhost:16686`
-3. Select service: `tezemojibot`
-4. Click "Find Traces"
-5. Click trace to see:
-   - Span tree (handler → DB → Celery)
-   - Duration per span
-   - User ID, event type, operation
+## Startup
 
-### Example Trace Flow
-
-```
-Message received (TracingMiddleware span)
-├── handler_name: "cmd_start" (duration: 234ms)
-└── process_sticker_task (Celery task span)
-    ├── format_conversion (duration: 1.2s)
-    ├── db_save_file (duration: 45ms)
-    └── redis_cache_set (duration: 12ms)
-```
-
-## 📊 Metrics Queries (Prometheus)
-
-```promql
-# Average handler latency
-rate(tezemojibot_handler_duration_seconds_sum[5m]) / rate(tezemojibot_handler_duration_seconds_count[5m])
-
-# Task error rate
-rate(tezemojibot_tasks_total{status="error"}[5m]) / rate(tezemojibot_tasks_total[5m])
-
-# P95 handler latency
-histogram_quantile(0.95, rate(tezemojibot_handler_duration_seconds_bucket[5m]))
-```
-
-## 🛠 Implementation Details
-
-### Tracing Instrumentation
-
-| Component | Span Name | Attributes |
-|-----------|-----------|------------|
-| Bot handler | handler name (e.g., `cmd_start`) | `user_id`, `event_type` |
-| Celery task | `process_sticker` | `chat_id`, `sticker_id`, `formats_count`, `quality` |
-| HTTP requests | auto-instrumented | method, URL, status |
-
-### Metrics
-
-- **Latency histograms** — buckets: 0.1s, 0.5s, 1s, 2s, 5s, 10s
-- **Error counters** — by handler + error type
-- **Task duration** — buckets: 5s, 15s, 30s, 60s, 120s+
-
-### Graceful Fallback
-
-If Jaeger not running:
-- ✅ Spans still collected (in-memory)
-- ✅ Metrics still recorded (Prometheus)
-- ❌ Traces not exported to Jaeger (but visible in logs)
-
-## 🐳 Jaeger Management
+### 1. Jaeger
 
 ```bash
-# Start
-docker run -d --name jaeger-tezemojibot \
-  -p 6831:6831/udp \
-  -p 16686:16686 \
-  jaegertracing/all-in-one:latest
-
-# Stop
-docker stop jaeger-tezemojibot
-
-# Remove
-docker rm jaeger-tezemojibot
-
-# Logs
-docker logs jaeger-tezemojibot
+docker compose -f docker-compose.jaeger.yml up -d
 ```
 
-## 📝 Logs + Traces
+### 2. Application processes
 
-- **Logs** (Loguru) — what happened
-- **Traces** (Jaeger) — how long it took + distributed view
-- **Metrics** (Prometheus) — aggregated stats
+```bash
+python main_bot.py
+python main_worker.py
+python main_internal.py
+```
 
-Use together:
-1. See metric spike in Prometheus
-2. Find matching trace in Jaeger
-3. Check logs for errors
+### 3. Prometheus
 
-## 🎯 Next Steps
+Prometheus’ni `monitoring/prometheus/prometheus.yml` bilan ishga tushiring va `alerts.yml` ni `/etc/prometheus/alerts.yml` sifatida mount qiling.
 
-- **Add custom spans** in domain services (e.g., user registration flow)
-- **Alert on latency** — Prometheus alerts when P95 > 2s
-- **Correlation IDs** — trace across services by request ID
+### 4. Grafana
+
+Grafana provisioning uchun:
+
+- datasource URL: `PROMETHEUS_URL=http://127.0.0.1:9090`
+- dashboards path: `/etc/grafana/provisioning/tezemojibot-dashboards`
+
+Dashboard JSON faylini shu papkaga mount qilish kifoya.
+
+## Verification
+
+```bash
+curl -fsS http://127.0.0.1:9091/ready
+curl -fsS http://127.0.0.1:9091/metrics | head
+curl -fsS http://127.0.0.1:9093/metrics | head
+curl -fsS http://127.0.0.1:16686/api/services
+```
+
+Prometheus targetlarida quyidagilar `UP` bo‘lishi kerak:
+
+- `tezemojibot-bot`
+- `tezemojibot-worker`
+
+## Triage Flow
+
+1. `systemctl status tezemojibot tezemojibot_worker tezemojibot_internal`
+2. `curl -fsS http://127.0.0.1:9091/ready`
+3. `curl -fsS http://127.0.0.1:9093/metrics`
+4. `journalctl -u tezemojibot -u tezemojibot_worker -u tezemojibot_internal -n 200`
+5. Jaeger UI’da `tezemojibot-bot` va `tezemojibot-worker` service’larini tekshirish
+
+## Trace Environment Variables
+
+- `OTEL_EXPORTER_OTLP_ENDPOINT` default: `http://127.0.0.1:4317`
+- `OTEL_EXPORTER_OTLP_INSECURE` default: `true`
+- `OTEL_BOT_SERVICE_NAME` default: `tezemojibot-bot`
+- `OTEL_WORKER_SERVICE_NAME` default: `tezemojibot-worker`
+- `OTEL_INTERNAL_SERVICE_NAME` default: `tezemojibot-internal`
+- `OTEL_RESOURCE_ATTRIBUTES` example: `region=eu-west-1,team=platform`
+- `OTEL_TRACES_SAMPLER` default: `always_on`
+- `OTEL_TRACES_SAMPLER_ARG` default: `1.0`

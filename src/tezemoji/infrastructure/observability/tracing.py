@@ -1,13 +1,13 @@
-"""OpenTelemetry tracing setup — distributed traces via Jaeger.
+"""OpenTelemetry tracing setup — production-safe OTLP export to Jaeger."""
 
-Traces flow: Bot handler → DB/Redis → Celery task → response.
-Jaeger aggregates spans from all services (bot, worker, beat).
-"""
-
+from loguru import logger
 from opentelemetry import trace
+from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
-from opentelemetry.sdk.resources import Resource
+from opentelemetry.sdk.trace.sampling import ALWAYS_OFF, ALWAYS_ON, ParentBased, TraceIdRatioBased
+
+from tezemoji.config import settings as config
 
 try:
     from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import OTLPSpanExporter
@@ -28,38 +28,92 @@ except (ImportError, ModuleNotFoundError):
     _has_celery_instr = False
 
 
-def init_tracing(service_name: str, jaeger_host: str = "localhost", jaeger_port: int = 4317) -> TracerProvider:
-    """Init tracing with Jaeger via OTLP/gRPC. Falls back gracefully if unavailable."""
-    from loguru import logger
+_instrumentation_done = False
 
-    resource = Resource.create({"service.name": service_name})
-    trace_provider = TracerProvider(resource=resource)
 
-    # OTLP/gRPC exporter (Jaeger 1.35+ supports OTLP)
-    if _has_otlp:
-        try:
-            endpoint = f"{jaeger_host}:{jaeger_port}"
-            exporter = OTLPSpanExporter(endpoint=endpoint, insecure=True)
-            trace_provider.add_span_processor(BatchSpanProcessor(exporter))
-            logger.info(f"OTLP exporter initialized: {endpoint}")
-        except Exception as e:
-            logger.warning(f"OTLP exporter failed: {e}. Spans collected in-memory only.")
-    else:
-        logger.warning("OTLP not available. Spans collected in-memory only.")
+def _parse_resource_attributes(raw: str) -> dict[str, str]:
+    attrs: dict[str, str] = {}
+    for item in raw.split(","):
+        item = item.strip()
+        if not item or "=" not in item:
+            continue
+        key, value = item.split("=", 1)
+        key = key.strip()
+        value = value.strip()
+        if key and value:
+            attrs[key] = value
+    return attrs
 
-    trace.set_tracer_provider(trace_provider)
 
-    # Auto-instrumentation
+def _build_sampler(name: str, ratio: float):
+    normalized = name.strip().lower()
+    ratio = max(0.0, min(1.0, ratio))
+
+    if normalized == "always_off":
+        return ALWAYS_OFF
+    if normalized == "traceidratio":
+        return TraceIdRatioBased(ratio)
+    if normalized == "parentbased_traceidratio":
+        return ParentBased(TraceIdRatioBased(ratio))
+    return ALWAYS_ON
+
+
+def _build_resource(service_name: str) -> Resource:
+    attrs: dict[str, str] = {
+        "service.name": service_name,
+        "service.version": config.SERVICE_VERSION,
+        "deployment.environment": config.DEPLOYMENT_ENVIRONMENT,
+    }
+    attrs.update(_parse_resource_attributes(config.OTEL_RESOURCE_ATTRIBUTES))
+    return Resource.create(attrs)
+
+
+def _instrument_once() -> None:
+    global _instrumentation_done
+    if _instrumentation_done:
+        return
+
     if _has_requests_instr:
         try:
             RequestsInstrumentor().instrument()
-        except Exception as e:
-            logger.debug(f"Requests instrumentation skipped: {e}")
+        except Exception as exc:
+            logger.debug("Requests instrumentation skipped: {}", exc)
     if _has_celery_instr:
         try:
             CeleryInstrumentor().instrument()
-        except Exception as e:
-            logger.debug(f"Celery instrumentation skipped: {e}")
+        except Exception as exc:
+            logger.debug("Celery instrumentation skipped: {}", exc)
+
+    _instrumentation_done = True
+
+
+def init_tracing(service_name: str | None = None) -> TracerProvider:
+    """Initialize tracing for the current process with OTLP export if configured."""
+    service_name = service_name or config.OTEL_SERVICE_NAME
+    trace_provider = TracerProvider(
+        resource=_build_resource(service_name),
+        sampler=_build_sampler(config.OTEL_TRACES_SAMPLER, config.OTEL_TRACES_SAMPLER_ARG),
+    )
+
+    if _has_otlp and config.OTEL_EXPORTER_OTLP_ENDPOINT:
+        try:
+            exporter = OTLPSpanExporter(
+                endpoint=config.OTEL_EXPORTER_OTLP_ENDPOINT,
+                insecure=config.OTEL_EXPORTER_OTLP_INSECURE,
+            )
+            trace_provider.add_span_processor(BatchSpanProcessor(exporter))
+            logger.info(
+                "OTLP exporter initialized for {} -> {}",
+                service_name,
+                config.OTEL_EXPORTER_OTLP_ENDPOINT,
+            )
+        except Exception as exc:
+            logger.warning("OTLP exporter failed for {}: {}", service_name, exc)
+    else:
+        logger.warning("OTLP exporter unavailable; spans stay local in {}", service_name)
+
+    trace.set_tracer_provider(trace_provider)
+    _instrument_once()
 
     return trace_provider
 
