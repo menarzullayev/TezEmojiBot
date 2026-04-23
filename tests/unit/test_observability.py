@@ -55,3 +55,27 @@ def test_worker_metrics_server_uses_configured_host_and_port():
     _, kwargs = start_http_server.call_args
     assert kwargs["addr"] == "127.0.0.7"
     assert kwargs["port"] == 9903
+
+
+def test_worker_tracing_init_uses_worker_service_name():
+    from tezemoji.infrastructure.queue.celery_app import init_worker_tracing
+
+    with (
+        patch("tezemoji.infrastructure.queue.celery_app.config.OTEL_WORKER_SERVICE_NAME", "tezemojibot-worker"),
+        patch("tezemoji.infrastructure.queue.celery_app.init_tracing") as init_tracing,
+    ):
+        init_worker_tracing()
+
+    init_tracing.assert_called_once_with(service_name="tezemojibot-worker")
+
+
+def test_beat_tracing_init_uses_worker_service_name():
+    from tezemoji.infrastructure.queue.celery_app import init_beat_tracing
+
+    with (
+        patch("tezemoji.infrastructure.queue.celery_app.config.OTEL_WORKER_SERVICE_NAME", "tezemojibot-worker"),
+        patch("tezemoji.infrastructure.queue.celery_app.init_tracing") as init_tracing,
+    ):
+        init_beat_tracing()
+
+    init_tracing.assert_called_once_with(service_name="tezemojibot-worker")
