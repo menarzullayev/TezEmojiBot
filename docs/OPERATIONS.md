@@ -22,6 +22,11 @@
 2. Follow [RELEASE_WORKFLOW.md](./RELEASE_WORKFLOW.md)
 3. If alerts trigger after rollout, follow [ROLLBACK.md](./ROLLBACK.md)
 
+## CI runner
+- GitHub Actions billing cheklovi sabab repo self-hosted runner bilan ishlaydi.
+- Runner labels: `self-hosted`, `linux`, `x64`, `tezemojibot`
+- Setup guide: [SELF_HOSTED_RUNNER.md](./SELF_HOSTED_RUNNER.md)
+
 ## Observability
 - Dashboard asset: `monitoring/grafana/tezemojibot-dashboard.json`
 - Grafana provisioning: `monitoring/grafana/provisioning/`

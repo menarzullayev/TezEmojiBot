@@ -7,11 +7,18 @@ on:
     branches: ["main"]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   # ── Job 1: Lint + Unit tests + Coverage ────────────────────────────────────
   quality:
     name: Lint & Unit Tests
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64, tezemojibot]
     env:
       BOT_TOKEN: "test-token"
       ADMIN_IDS: "123456789"
@@ -34,8 +41,8 @@ jobs:
           python-version: "3.12"
           cache: "pip"
 
-      - name: Install system dependencies
-        run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg libcairo2-dev
+      - name: Runner preflight
+        run: ./scripts/assert_self_hosted_runner.sh
 
       - name: Install Python dependencies
         run: pip install -e ".[dev]"
@@ -65,7 +72,7 @@ jobs:
   # ── Job 2: Integration + Migration tests ───────────────────────────────────
   integration:
     name: Integration & Migration Tests
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64, tezemojibot]
     env:
       BOT_TOKEN: "test-token"
       ADMIN_IDS: "123456789"
@@ -113,8 +120,8 @@ jobs:
           python-version: "3.12"
           cache: "pip"
 
-      - name: Install system dependencies
-        run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg libcairo2-dev postgresql-client
+      - name: Runner preflight
+        run: ./scripts/assert_self_hosted_runner.sh
 
       - name: Install Python dependencies
         run: pip install -e ".[dev]"
@@ -131,7 +138,7 @@ jobs:
   # ── Job 3: Type check (advisory, non-blocking) ─────────────────────────────
   typecheck:
     name: Type Check (advisory)
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64, tezemojibot]
     continue-on-error: true
     env:
       BOT_TOKEN: "test-token"
@@ -144,6 +151,9 @@ jobs:
         with:
           python-version: "3.12"
           cache: "pip"
+
+      - name: Runner preflight
+        run: ./scripts/assert_self_hosted_runner.sh
 
       - name: Install dependencies
         run: pip install -e ".[dev]" mypy
