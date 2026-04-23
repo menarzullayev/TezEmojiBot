@@ -1,9 +1,10 @@
+from __future__ import annotations
+
 """Unit tests for admin_service pure/sync functions.
 
 These functions have no I/O dependencies — they just transform data — so they
 are easy to test directly without mocking.
 """
-import pytest
 from unittest.mock import patch
 
 from tezemoji.modules.admin.application.admin_service import (
@@ -18,7 +19,6 @@ from tezemoji.modules.admin.application.admin_service import (
     parse_gen_promo,
     parse_give_premium,
 )
-
 
 # ─── is_admin ─────────────────────────────────────────────────────────────────
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime
 from dataclasses import dataclass
+from typing import Optional
 
 from tezemoji.domain.value_objects import SubscriptionPlan
 
@@ -12,7 +13,7 @@ from tezemoji.domain.value_objects import SubscriptionPlan
 class Subscription:
     user_id: int
     is_active: bool
-    expires_at: datetime.datetime | None
+    expires_at: Optional[datetime.datetime]
 
     # ── Business rules ────────────────────────────────────────────────────────
 
@@ -44,11 +45,11 @@ class Subscription:
     # ── Factory ───────────────────────────────────────────────────────────────
 
     @classmethod
-    def inactive(cls, user_id: int) -> "Subscription":
+    def inactive(cls, user_id: int) -> Subscription:
         return cls(user_id=user_id, is_active=False, expires_at=None)
 
     @classmethod
-    def from_db_row(cls, user_id: int, row: dict | None) -> "Subscription":
+    def from_db_row(cls, user_id: int, row: Optional[dict]) -> Subscription:
         if not row or not row.get("is_premium"):
             return cls.inactive(user_id)
         return cls(

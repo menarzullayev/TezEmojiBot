@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 """Repository Protocol interfaces — swap real impls for mocks in tests."""
 
 from typing import Protocol, runtime_checkable

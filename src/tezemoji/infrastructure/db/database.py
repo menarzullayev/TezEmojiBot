@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from tezemoji.infrastructure.db.core import close_db
 from tezemoji.infrastructure.db.core import init_db as _core_init_db
 from tezemoji.infrastructure.db.repositories import (

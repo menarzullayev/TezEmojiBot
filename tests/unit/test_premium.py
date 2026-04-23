@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from tezemoji.presentation.bot.handlers.premium import _is_command_text
 
 

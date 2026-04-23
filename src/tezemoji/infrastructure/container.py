@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 """Application DI Container.
 
 Manages lifecycle of shared resources (DB pool, Redis) and provides
@@ -10,6 +12,8 @@ Usage in tests:
     with container.user_repo.override(AsyncMock(spec=IUserRepository)):
         ...  # handler uses mock
 """
+
+from collections.abc import AsyncGenerator
 
 import asyncpg
 from dependency_injector import containers, providers
@@ -25,7 +29,7 @@ from tezemoji.infrastructure.db.repositories.adapters import (
 )
 
 
-async def _init_pool() -> asyncpg.Pool:
+async def _init_pool() -> AsyncGenerator[asyncpg.Pool, None]:
     pool = await asyncpg.create_pool(
         dsn=config.POSTGRES_DSN,
         min_size=2,
@@ -36,7 +40,7 @@ async def _init_pool() -> asyncpg.Pool:
     await pool.close()
 
 
-async def _init_redis() -> Redis:
+async def _init_redis() -> AsyncGenerator[Redis, None]:
     client = Redis(
         host=config.REDIS_HOST,
         port=config.REDIS_PORT,

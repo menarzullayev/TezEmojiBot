@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 """Tests for utils/manager.py — task lifecycle."""
 import asyncio
 from unittest.mock import MagicMock

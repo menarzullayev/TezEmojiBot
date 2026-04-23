@@ -1,6 +1,11 @@
-import pytest
+from __future__ import annotations
+
 from unittest.mock import AsyncMock, patch
+
+import pytest
+
 from tezemoji.modules.premium.application.limits import check_limit
+
 
 @pytest.mark.asyncio
 async def test_free_user_limit_enforced(mock_redis):

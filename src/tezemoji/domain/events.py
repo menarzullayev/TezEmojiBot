@@ -16,69 +16,77 @@ def _now() -> datetime.datetime:
 
 @dataclass(frozen=True)
 class DomainEvent:
-    occurred_at: datetime.datetime = field(default_factory=_now, compare=False)
+    """Base class for all domain events."""
+    pass
 
 
-# All subclasses put required fields first, occurred_at last (inherited default).
-# Use kw_only=True on each subclass to avoid ordering issues.
-
-@dataclass(frozen=True, kw_only=True)
+@dataclass(frozen=True)
 class UserRegistered(DomainEvent):
     user_id: int
     referrer_id: int | None = None
+    occurred_at: datetime.datetime = field(default_factory=_now, compare=False)
 
 
-@dataclass(frozen=True, kw_only=True)
+@dataclass(frozen=True)
 class PremiumActivated(DomainEvent):
     user_id: int
     days: int
+    stars: int
     source: str  # "payment", "promo:<code>", "referral_milestone", "admin"
+    occurred_at: datetime.datetime = field(default_factory=_now, compare=False)
 
 
-@dataclass(frozen=True, kw_only=True)
+@dataclass(frozen=True)
 class PremiumRevoked(DomainEvent):
     user_id: int
     revoked_by: int
+    occurred_at: datetime.datetime = field(default_factory=_now, compare=False)
 
 
-@dataclass(frozen=True, kw_only=True)
+@dataclass(frozen=True)
 class PromoRedeemed(DomainEvent):
     user_id: int
     code: str
     months: int
     days: int
+    occurred_at: datetime.datetime = field(default_factory=_now, compare=False)
 
 
-@dataclass(frozen=True, kw_only=True)
+@dataclass(frozen=True)
 class ReferralMilestoneReached(DomainEvent):
     referrer_id: int
     referral_count: int
     reward_days: int
+    occurred_at: datetime.datetime = field(default_factory=_now, compare=False)
 
 
-@dataclass(frozen=True, kw_only=True)
+@dataclass(frozen=True)
 class StickerConverted(DomainEvent):
     user_id: int
     emoji_id: str
     format: str
     quality: str
+    occurred_at: datetime.datetime = field(default_factory=_now, compare=False)
 
 
-@dataclass(frozen=True, kw_only=True)
+@dataclass(frozen=True)
 class DailyLimitExceeded(DomainEvent):
     user_id: int
     used: int
     limit: int
+    occurred_at: datetime.datetime = field(default_factory=_now, compare=False)
 
 
-@dataclass(frozen=True, kw_only=True)
+@dataclass(frozen=True)
 class UserBanned(DomainEvent):
     user_id: int
     banned_by: int
     reason: str
+    occurred_at: datetime.datetime = field(default_factory=_now, compare=False)
 
 
-@dataclass(frozen=True, kw_only=True)
+@dataclass(frozen=True)
 class UserUnbanned(DomainEvent):
     user_id: int
     unbanned_by: int
+    occurred_at: datetime.datetime = field(default_factory=_now, compare=False)

@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 """Injects the DI container into every handler's data dict.
 
 Handlers access repositories via:

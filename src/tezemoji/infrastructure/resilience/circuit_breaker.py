@@ -1,12 +1,13 @@
+from __future__ import annotations
+
 """Circuit breaker + exponential backoff retry pattern."""
 
 import asyncio
 import time
-from collections import defaultdict
+from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum
 from functools import wraps
-from typing import Any, Callable
 
 from loguru import logger
 
@@ -134,7 +135,7 @@ def with_circuit_breaker(
                         logger.debug(f"{name} attempt {attempt}/{retries} failed. Retry in {wait}s")
                         await asyncio.sleep(wait)
                     continue
-                except Exception as e:
+                except Exception:
                     breaker.record_failure()
                     raise
 
@@ -159,7 +160,7 @@ def with_circuit_breaker(
                         logger.debug(f"{name} attempt {attempt}/{retries} failed. Retry in {wait}s")
                         time.sleep(wait)
                     continue
-                except Exception as e:
+                except Exception:
                     breaker.record_failure()
                     raise
 

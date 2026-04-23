@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import asyncio
 
 from aiohttp import web
@@ -41,7 +43,7 @@ async def handle_health(_request: web.Request) -> web.Response:
     db_ok = get_pool() is not None
     redis_ok = False
     try:
-        await config.redis_client.ping()  # type: ignore[misc]
+        await config.redis_client.ping()
         redis_ok = True
     except Exception:
         pass
@@ -57,7 +59,7 @@ async def handle_ready(_request: web.Request) -> web.Response:
     db_ok = get_pool() is not None
     redis_ok = False
     try:
-        await config.redis_client.ping()  # type: ignore[misc]
+        await config.redis_client.ping()
         redis_ok = True
     except Exception:
         pass

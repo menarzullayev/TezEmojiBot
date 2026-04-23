@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 """Domain event handlers — react to events, no direct coupling to publishers.
 
 Each handler is independent. Failure in one does not affect others.
@@ -14,17 +16,17 @@ from tezemoji.domain.events import (
     UserRegistered,
     UserUnbanned,
 )
-from tezemoji.infrastructure.observability.metrics import retries_total, tasks_total
-
+from tezemoji.infrastructure.observability.metrics import tasks_total
 
 # ── StickerConverted ──────────────────────────────────────────────────────────
 
 async def on_sticker_converted_ad(event: StickerConverted) -> None:
     """Check ad counter — send ad every N downloads."""
     try:
+        from aiogram import Bot
+
         from tezemoji.infrastructure.db.repositories import ad_repository
         from tezemoji.modules.admin.application.admin_service import send_ad_to_user
-        from aiogram import Bot
 
         interval = await ad_repository.get_ad_interval()
         counter_key = f"ad_counter:{event.user_id}"
@@ -62,6 +64,7 @@ async def on_user_registered(event: UserRegistered) -> None:
 async def on_referral_milestone(event: ReferralMilestoneReached) -> None:
     """Activate premium for referrer + notify them."""
     from aiogram import Bot
+
     from tezemoji.infrastructure.db.repositories import premium_repository, user_repository
     from tezemoji.modules.shared import texts
 

@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 """Property-based validation tests for premium emoji configuration.
 
 These tests verify structural invariants of the PREMIUM_EMOJIS dictionary
@@ -6,10 +8,7 @@ production (broken HTML, duplicate IDs, missing required keys).
 """
 import re
 
-import pytest
-
 from tezemoji.config.settings import PREMIUM_EMOJIS, get_emoji
-
 
 # ─── Required emoji keys ─────────────────────────────────────────────────────
 

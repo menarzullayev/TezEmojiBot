@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 """Tests for db/database.py — premium functions, user ops, stats, referrals."""
 from datetime import datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock, patch

@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 """Tests for middleware/throttling.py — rate limiting, exempt commands, Redis failure."""
 from unittest.mock import AsyncMock, MagicMock, patch
 

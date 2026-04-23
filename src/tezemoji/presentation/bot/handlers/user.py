@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import asyncio
 import json
 import os
@@ -11,13 +13,17 @@ from aiogram.filters import Command, or_f
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import (
+    Animation,
     CallbackQuery,
+    Document,
     FSInputFile,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
     InlineQuery,
     InlineQueryResultArticle,
     InputTextMessageContent,
+    PhotoSize,
+    Video,
 )
 from loguru import logger
 
@@ -27,6 +33,8 @@ from tezemoji.infrastructure.db.repositories import (
     cache_repository,
     user_repository,
 )
+from tezemoji.infrastructure.idempotency import check_and_reserve, make_key
+from tezemoji.infrastructure.observability.metrics import cache_ops_total
 from tezemoji.modules.premium.application.limits import (
     build_premium_keyboard,
     check_limit,
@@ -41,8 +49,6 @@ from tezemoji.modules.processing.infrastructure.processor import (
 from tezemoji.modules.shared import manager, texts
 from tezemoji.modules.users.application import user_service
 from tezemoji.runtime.tasks import process_sticker_task, process_video_to_webm_task
-from tezemoji.infrastructure.idempotency import check_and_reserve, make_key, mark_done
-from tezemoji.infrastructure.observability.metrics import cache_ops_total
 
 router = Router()
 
@@ -386,8 +392,9 @@ async def handle_video_msg(message: types.Message, bot: Bot):
     logger.info("🎬 Video: user_id={}", message.from_user.id)
     lang = await get_lang(message.from_user.id)
 
+    file_obj: Video | Animation | Document | None
     if message.video:
-        file_obj: types.Video | types.Animation | types.Document = message.video
+        file_obj = message.video
     elif message.animation:
         file_obj = message.animation
     elif message.document:
@@ -463,8 +470,12 @@ async def handle_set_quality(callback: CallbackQuery):
 async def _get_quality(user_id: int) -> str:
     try:
         val = await config.redis_client.get(f"quality:{user_id}")
-        if val and val.decode() in ("low", "medium", "high"):
-            return val.decode()
+        if isinstance(val, bytes):
+            decoded = val.decode()
+            if decoded in ("low", "medium", "high"):
+                return decoded
+        elif isinstance(val, str) and val in ("low", "medium", "high"):
+            return val
     except Exception:
         pass
     return "medium"
@@ -506,6 +517,7 @@ async def cmd_tosticker_receive(message: types.Message, bot: Bot, state: FSMCont
 
     workspace = create_workspace()
     try:
+        file_obj: PhotoSize | Document | None
         if message.photo:
             file_obj = message.photo[-1]
         elif message.document:
@@ -522,7 +534,10 @@ async def cmd_tosticker_receive(message: types.Message, bot: Bot, state: FSMCont
         raw_path = os.path.join(workspace, "raw_image")
         await bot.download_file(file_info.file_path or "", raw_path)
 
-        from tezemoji.modules.processing.infrastructure.processor import image_to_sticker, get_branded_filename
+        from tezemoji.modules.processing.infrastructure.processor import (
+            get_branded_filename,
+            image_to_sticker,
+        )
         out_path = os.path.join(workspace, get_branded_filename("sticker", "webp"))
         loop = asyncio.get_running_loop()
         ok = await loop.run_in_executor(None, image_to_sticker, raw_path, out_path, size)

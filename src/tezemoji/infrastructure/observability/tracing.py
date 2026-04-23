@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 """OpenTelemetry tracing setup — production-safe OTLP export to Jaeger."""
 
 from loguru import logger
@@ -29,6 +31,7 @@ except (ImportError, ModuleNotFoundError):
 
 
 _instrumentation_done = False
+ResourceValue = str | bool | int | float | list[str] | list[bool] | list[int] | list[float]
 
 
 def _parse_resource_attributes(raw: str) -> dict[str, str]:
@@ -59,7 +62,7 @@ def _build_sampler(name: str, ratio: float):
 
 
 def _build_resource(service_name: str) -> Resource:
-    attrs: dict[str, str] = {
+    attrs: dict[str, ResourceValue] = {
         "service.name": service_name,
         "service.version": config.SERVICE_VERSION,
         "deployment.environment": config.DEPLOYMENT_ENVIRONMENT,

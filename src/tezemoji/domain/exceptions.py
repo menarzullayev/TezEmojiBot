@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 """Domain exceptions — business rule violations, not infrastructure errors."""
 
 

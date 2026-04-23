@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 """Unit tests for Admin Panel Pro additions.
 
 Covers: ban_user_from_command, unban_user_from_command, get_user_profile_view,
@@ -9,7 +11,7 @@ from datetime import datetime
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from aiogram import Bot, types
+from aiogram import types
 from aiogram.types import InlineKeyboardMarkup
 
 from tezemoji.modules.admin.application.admin_service import (
@@ -30,7 +32,6 @@ from tezemoji.presentation.bot.handlers.admin import (
     cmd_user_profile,
 )
 from tezemoji.presentation.bot.middleware.ban_check import BanCheckMiddleware
-
 
 # ─── helpers ─────────────────────────────────────────────────────────────────
 

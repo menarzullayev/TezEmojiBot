@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import asyncio
 
 from aiogram import BaseMiddleware, Bot, Dispatcher, types
@@ -202,7 +204,9 @@ async def main() -> None:
     await init_db()
 
     # Init DI container resources (pool + redis managed by container)
-    await container.init_resources()
+    init_resources = container.init_resources()
+    if init_resources is not None:
+        await init_resources
     logger.info("DI container resources initialized")
 
     # Start Vault background refresh now that the event loop is running

@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from aiogram import Bot, F, Router, types
 from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext

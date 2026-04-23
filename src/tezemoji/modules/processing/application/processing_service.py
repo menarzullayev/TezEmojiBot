@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import asyncio
 import gc
 import os
@@ -6,6 +8,7 @@ import shutil
 from aiogram import Bot
 from aiogram.types import FSInputFile, InlineKeyboardButton, InlineKeyboardMarkup
 from loguru import logger
+from redis.asyncio import Redis
 
 from tezemoji.infrastructure.db.repositories import cache_repository
 from tezemoji.modules.processing.infrastructure import processor
@@ -156,6 +159,7 @@ async def send_processed_files(
     workspace: str,
     formats_to_do: list[str],
     sticker_type: str,
+    redis: Redis | None = None,
 ) -> None:
     for fmt in formats_to_do:
         if fmt == "tgs" and sticker_type != "tgs":
@@ -176,7 +180,7 @@ async def send_processed_files(
                 sent = await bot.send_document(chat_id, FSInputFile(file_path), caption=caption)
                 sent_file_id = sent.document.file_id if sent.document else None
             if sent_file_id:
-                await cache_repository.save_cached_file(sticker_id, fmt, sent_file_id)
+                await cache_repository.save_cached_file(sticker_id, fmt, sent_file_id, redis=redis)
         except Exception as exc:
             logger.error("Send error for format {}: {}", fmt, exc)
 

@@ -1,9 +1,10 @@
+from __future__ import annotations
+
 """Integration tests for limits module and manager task lifecycle."""
 import asyncio
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, patch
 
 import pytest
-
 
 # ─── check_limit integration ─────────────────────────────────────────────────
 

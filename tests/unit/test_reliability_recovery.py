@@ -1,7 +1,12 @@
+from __future__ import annotations
+
 from unittest.mock import AsyncMock, MagicMock, patch
+
 import pytest
 from aiogram import types
+
 from tezemoji.presentation.bot.handlers.user import handle_format_selection
+
 
 @pytest.mark.asyncio
 async def test_file_id_recovery_from_telegram(mock_bot, mock_db_conn):

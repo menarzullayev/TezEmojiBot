@@ -1,9 +1,13 @@
+from __future__ import annotations
+
 """Domain layer unit tests — pure, no DB/Redis needed."""
+
+import datetime
 
 import pytest
 
-from tezemoji.domain.entities.user import DAILY_FREE_LIMIT, User
 from tezemoji.domain.entities.subscription import Subscription
+from tezemoji.domain.entities.user import DAILY_FREE_LIMIT, User
 from tezemoji.domain.events import UserBanned, UserRegistered, UserUnbanned
 from tezemoji.domain.exceptions import (
     DailyLimitExceededError,
@@ -20,8 +24,6 @@ from tezemoji.domain.value_objects import (
     SubscriptionPlan,
     SupportedFormat,
 )
-import datetime
-
 
 # ── Language ─────────────────────────────────────────────────────────────────
 

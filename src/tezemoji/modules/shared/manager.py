@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from loguru import logger
 
 # Store running tasks: {user_id: asyncio.Task}

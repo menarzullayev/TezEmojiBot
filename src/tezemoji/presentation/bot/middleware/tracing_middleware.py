@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 """Distributed tracing middleware — span per message/callback."""
 
 import time

@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 """Integration tests for Aiogram handler flows.
 
 Tests verify that handlers correctly coordinate with repositories,
@@ -10,12 +12,11 @@ from aiogram import types
 
 from handlers.user import (
     cmd_start,
+    handle_cancel,  # type: ignore[attr-defined]
     handle_format_selection,
     handle_set_lang,
     handle_sticker_msg,
 )
-from handlers.user import handle_cancel  # type: ignore[attr-defined]
-
 
 # ─── helpers ─────────────────────────────────────────────────────────────────
 
@@ -96,8 +97,8 @@ async def test_start_referral_activates_milestone_premium():
     bot = AsyncMock()
     bot.send_message = AsyncMock()
 
-    from tezemoji.infrastructure.events.bus import EventBus, reset_event_bus
     from tezemoji.domain.events import ReferralMilestoneReached
+    from tezemoji.infrastructure.events.bus import EventBus, reset_event_bus
 
     reset_event_bus()
     published: list = []

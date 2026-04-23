@@ -1,7 +1,12 @@
+from __future__ import annotations
+
 import asyncio
 from unittest.mock import AsyncMock, patch
+
 import pytest
+
 from tezemoji.presentation.bot.handlers.user import process_selected_format
+
 
 @pytest.mark.asyncio
 async def test_duplicate_processing_concurrency(mock_bot, mock_db_conn, mock_redis):

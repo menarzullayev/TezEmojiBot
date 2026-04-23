@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import re
 import time
 
@@ -7,7 +9,11 @@ from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from loguru import logger
 
-from tezemoji.infrastructure.db.repositories import broadcast_repository, cache_repository, user_repository
+from tezemoji.infrastructure.db.repositories import (
+    broadcast_repository,
+    cache_repository,
+    user_repository,
+)
 from tezemoji.modules.admin.application import admin_service
 
 router = Router()
@@ -137,7 +143,8 @@ async def cmd_broadcast(message: types.Message, state: FSMContext, bot: Bot):
     inline_text = admin_service.parse_broadcast_text(message.text)
     if inline_text:
         # Offset adjustment: remove "/broadcast " prefix length from entity offsets
-        prefix_len = len(re.match(r'/broadcast\s*', message.text or "").group(0))
+        match = re.match(r"/broadcast\s*", message.text or "")
+        prefix_len = len(match.group(0)) if match else 0
         entities = []
         for e in (message.entities or []):
             if e.type == "bot_command":

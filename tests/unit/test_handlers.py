@@ -1,10 +1,12 @@
+from __future__ import annotations
+
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from aiogram import types
 
-from tezemoji.config import settings as config
 from handlers.user import cmd_start, handle_format_selection, handle_sticker_msg
+from tezemoji.config import settings as config
 from utils import texts
 
 

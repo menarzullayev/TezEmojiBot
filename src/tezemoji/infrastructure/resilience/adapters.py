@@ -1,11 +1,11 @@
+from __future__ import annotations
+
 """Resilience wrappers for external services."""
 
 from aiohttp import ClientError
-from asyncpg import PostgresError
 
 from .circuit_breaker import with_circuit_breaker
 from .exceptions import TransientError
-
 
 # ── Telegram API calls ─────────────────────────────────────────────────────
 

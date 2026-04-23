@@ -1,17 +1,21 @@
+from __future__ import annotations
+
 from datetime import datetime
 
 from loguru import logger
+from redis.asyncio import Redis
 
 from tezemoji.config import settings as config
 
 from ..core import db_session
 
 
-async def get_cached_file(emoji_id: str, format_name: str):
+async def get_cached_file(emoji_id: str, format_name: str, redis: Redis | None = None):
+    redis_client = redis or config.redis_client
     redis_key = f"cache:{emoji_id}:{format_name}"
 
     try:
-        cached_id = await config.redis_client.get(redis_key)
+        cached_id = await redis_client.get(redis_key)
         if cached_id:
             return cached_id, "redis"
     except Exception as exc:
@@ -27,13 +31,14 @@ async def get_cached_file(emoji_id: str, format_name: str):
             return None, "miss"
         file_id = row["file_id"]
         try:
-            await config.redis_client.setex(redis_key, config.CACHE_TTL, file_id)
+            await redis_client.setex(redis_key, config.CACHE_TTL, file_id)
         except Exception:
             pass
         return file_id, "db"
 
 
-async def save_cached_file(emoji_id: str, format_name: str, file_id: str) -> None:
+async def save_cached_file(emoji_id: str, format_name: str, file_id: str, redis: Redis | None = None) -> None:
+    redis_client = redis or config.redis_client
     redis_key = f"cache:{emoji_id}:{format_name}"
     async with db_session() as conn:
         await conn.execute(
@@ -50,23 +55,25 @@ async def save_cached_file(emoji_id: str, format_name: str, file_id: str) -> Non
             datetime.now(),
         )
     try:
-        await config.redis_client.setex(redis_key, config.CACHE_TTL, file_id)
+        await redis_client.setex(redis_key, config.CACHE_TTL, file_id)
     except Exception as exc:
         logger.error("Redis save error: {}", exc)
 
 
-async def clear_cache() -> None:
+async def clear_cache(redis: Redis | None = None) -> None:
+    redis_client = redis or config.redis_client
     async with db_session() as conn:
         await conn.execute("DELETE FROM cached_files")
     try:
-        keys = await config.redis_client.keys("cache:*")
+        keys = await redis_client.keys("cache:*")
         if keys:
-            await config.redis_client.delete(*keys)
+            await redis_client.delete(*keys)
     except Exception:
         pass
 
 
-async def delete_cached_file(emoji_id: str, format_name: str) -> None:
+async def delete_cached_file(emoji_id: str, format_name: str, redis: Redis | None = None) -> None:
+    redis_client = redis or config.redis_client
     async with db_session() as conn:
         await conn.execute(
             "DELETE FROM cached_files WHERE emoji_id = $1 AND format = $2",
@@ -74,7 +81,7 @@ async def delete_cached_file(emoji_id: str, format_name: str) -> None:
             format_name,
         )
     try:
-        await config.redis_client.delete(f"cache:{emoji_id}:{format_name}")
+        await redis_client.delete(f"cache:{emoji_id}:{format_name}")
     except Exception:
         pass
 

@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 """Adapter classes wrapping module-level repository functions.
 
 These satisfy the IXxxRepository Protocols so the DI container can

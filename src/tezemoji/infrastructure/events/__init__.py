@@ -1,6 +1,8 @@
+from __future__ import annotations
+
 """Event-Driven Architecture infrastructure."""
 
-from .bus import EventBus, get_event_bus, reset_event_bus
 from . import handlers
+from .bus import EventBus, get_event_bus, reset_event_bus
 
-__all__ = ["EventBus", "get_event_bus", "reset_event_bus", "handlers"]
+__all__ = ["EventBus", "get_event_bus", "handlers", "reset_event_bus"]

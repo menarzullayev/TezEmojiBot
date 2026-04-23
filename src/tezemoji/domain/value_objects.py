@@ -16,7 +16,6 @@ from .exceptions import (
     InvalidSubscriptionPlanError,
 )
 
-
 # ── Language ─────────────────────────────────────────────────────────────────
 
 class Language(str, Enum):
@@ -26,14 +25,14 @@ class Language(str, Enum):
     TR = "tr"
 
     @classmethod
-    def from_code(cls, code: str) -> "Language":
+    def from_code(cls, code: str) -> Language:
         try:
             return cls(code.lower().strip())
         except ValueError:
             raise InvalidLanguageError(code)
 
     @classmethod
-    def default(cls) -> "Language":
+    def default(cls) -> Language:
         return cls.UZ
 
 
@@ -50,7 +49,7 @@ class SupportedFormat(str, Enum):
     EMOJI = "emoji"
 
     @classmethod
-    def from_str(cls, fmt: str) -> "SupportedFormat":
+    def from_str(cls, fmt: str) -> SupportedFormat:
         try:
             return cls(fmt.lower().strip())
         except ValueError:
@@ -75,10 +74,10 @@ class SubscriptionPlan:
     days: int
     label: str
 
-    _PLANS: "dict[str, SubscriptionPlan]" = None  # type: ignore[assignment]
+    _PLANS: dict[str, SubscriptionPlan] = None  # type: ignore[assignment]
 
     @classmethod
-    def all_plans(cls) -> dict[str, "SubscriptionPlan"]:
+    def all_plans(cls) -> dict[str, SubscriptionPlan]:
         return {
             "monthly":  cls("monthly",  stars=99,  days=30,  label="99 Stars · 1 oy"),
             "halfyear": cls("halfyear", stars=499, days=180, label="499 Stars · 6 oy"),
@@ -86,7 +85,7 @@ class SubscriptionPlan:
         }
 
     @classmethod
-    def from_key(cls, key: str) -> "SubscriptionPlan":
+    def from_key(cls, key: str) -> SubscriptionPlan:
         plans = cls.all_plans()
         if key not in plans:
             raise InvalidSubscriptionPlanError(key)
@@ -96,7 +95,7 @@ class SubscriptionPlan:
         return f"premium:{self.key}:{user_id}"
 
     @classmethod
-    def parse_payload(cls, payload: str) -> tuple["SubscriptionPlan", int]:
+    def parse_payload(cls, payload: str) -> tuple[SubscriptionPlan, int]:
         """Parse 'premium:monthly:123' → (plan, user_id). Raises InvalidSubscriptionPlanError."""
         parts = payload.split(":", 2)
         if len(parts) != 3 or parts[0] != "premium":
@@ -122,7 +121,7 @@ class PromoCode:
             raise InvalidPromoCodeError(self.value)
 
     @classmethod
-    def from_input(cls, raw: str) -> "PromoCode":
+    def from_input(cls, raw: str) -> PromoCode:
         normalized = raw.strip().upper()
         return cls(normalized)
 
@@ -141,11 +140,11 @@ class RenderQuality(str, Enum):
         return {"low": 256, "medium": 512, "high": 1024}[self.value]
 
     @classmethod
-    def default(cls) -> "RenderQuality":
+    def default(cls) -> RenderQuality:
         return cls.MEDIUM
 
     @classmethod
-    def from_str(cls, s: str) -> "RenderQuality":
+    def from_str(cls, s: str) -> RenderQuality:
         try:
             return cls(s.lower().strip())
         except ValueError:

@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 """Tests for utils/limits.py — daily counter, premium check, keyboard."""
 from unittest.mock import AsyncMock, patch
 

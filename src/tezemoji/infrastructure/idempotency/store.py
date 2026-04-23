@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import hashlib
+from typing import Any
 
 from loguru import logger
-from redis.asyncio import Redis
 
 _TTL = 86_400  # 24h — window within which same request is considered duplicate
 
@@ -20,7 +20,7 @@ def make_key(user_id: int, sticker_id: str, fmt: str) -> str:
     return f"idem:{digest}"
 
 
-async def check_and_reserve(redis: Redis, key: str) -> bool:
+async def check_and_reserve(redis: Any, key: str) -> bool:
     """
     Atomically reserve the key.
     Returns True  → first request, caller must dispatch task.
@@ -33,7 +33,7 @@ async def check_and_reserve(redis: Redis, key: str) -> bool:
     return bool(acquired)
 
 
-async def mark_done(redis: Redis, key: str) -> None:
+async def mark_done(redis: Any, key: str) -> None:
     """Update state to done; keep TTL for further duplicate checks."""
     try:
         await redis.set(key, _STATE_DONE, ex=_TTL)
@@ -41,7 +41,7 @@ async def mark_done(redis: Redis, key: str) -> None:
         logger.warning("Idempotency mark_done failed (key={}): {}", key, exc)
 
 
-async def get_state(redis: Redis, key: str) -> str | None:
+async def get_state(redis: Any, key: str) -> str | None:
     """Return current state or None if key absent."""
     val = await redis.get(key)
     return val if isinstance(val, str) else (val.decode() if val else None)

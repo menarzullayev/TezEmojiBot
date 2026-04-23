@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 """Tests for utils/logger.py — error store, sink, get_recent_errors."""
 from unittest.mock import MagicMock
 

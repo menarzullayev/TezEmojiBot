@@ -5,7 +5,6 @@ from __future__ import annotations
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from aiohttp.test_utils import TestClient, TestServer
 
 from tezemoji.infrastructure.api.gateway import create_gateway_app
 from tezemoji.infrastructure.api.middleware import _rate_counters
@@ -92,8 +91,9 @@ class TestAuthMiddleware:
 
 class TestRateLimitMiddleware:
     async def test_too_many_requests_returns_429(self, client):
-        from tezemoji.infrastructure.api import middleware as mw
         import time
+
+        from tezemoji.infrastructure.api import middleware as mw
         now = time.monotonic()
         # aiohttp TestClient connects from 127.0.0.1
         _rate_counters["127.0.0.1"] = [now] * mw._RATE_LIMIT

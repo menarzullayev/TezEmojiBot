@@ -1,9 +1,11 @@
+from __future__ import annotations
+
 """Unit tests for premium_service and limits helper functions.
 
 Tests cover: MONTHS_MAP, VALID_MONTHS, build_premium_keyboard,
 activate_successful_payment (payload parsing), and redeem_promo outcomes.
 """
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, patch
 
 import pytest
 from aiogram.types import InlineKeyboardMarkup
@@ -14,7 +16,6 @@ from tezemoji.modules.premium.application.limits import (
     VALID_MONTHS,
     build_premium_keyboard,
 )
-
 
 # ─── MONTHS_MAP / VALID_MONTHS constants ─────────────────────────────────────
 

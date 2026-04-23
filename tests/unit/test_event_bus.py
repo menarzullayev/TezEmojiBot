@@ -1,12 +1,13 @@
+from __future__ import annotations
+
 """Event Bus (EDA) tests."""
 
+from unittest.mock import AsyncMock
+
 import pytest
-from unittest.mock import AsyncMock, call
 
 from tezemoji.domain.events import (
-    PremiumActivated,
     StickerConverted,
-    UserBanned,
     UserRegistered,
 )
 from tezemoji.infrastructure.events.bus import EventBus, get_event_bus, reset_event_bus

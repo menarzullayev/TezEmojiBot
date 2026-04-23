@@ -1,16 +1,24 @@
+from __future__ import annotations
+
 import os
 import platform
 import random
 import string
 import time
 from datetime import datetime
+from typing import cast
 
 import psutil
 from aiogram import Bot
-from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, MessageEntity
+from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, InputFile, MessageEntity
+from loguru import logger
 
 from tezemoji.config import settings as config
-from tezemoji.infrastructure.db.repositories import analytics_repository, premium_repository, user_repository
+from tezemoji.infrastructure.db.repositories import (
+    analytics_repository,
+    premium_repository,
+    user_repository,
+)
 from tezemoji.infrastructure.observability.logger import get_recent_errors
 from tezemoji.modules.premium.application.limits import MONTHS_MAP, VALID_MONTHS
 
@@ -430,13 +438,17 @@ async def execute_broadcast(bot: Bot, payload: dict, user_ids: list[int]) -> dic
             if btype == "text":
                 await bot.send_message(uid, text, entities=entities, reply_markup=kb)
             elif btype == "photo":
+                if not file_id:
+                    raise ValueError("photo broadcast payload is missing file_id")
                 await bot.send_photo(
-                    uid, file_id, caption=text or None,
+                    uid, cast(str | InputFile, file_id), caption=text or None,
                     caption_entities=entities or None, reply_markup=kb,
                 )
             elif btype == "video":
+                if not file_id:
+                    raise ValueError("video broadcast payload is missing file_id")
                 await bot.send_video(
-                    uid, file_id, caption=text or None,
+                    uid, cast(str | InputFile, file_id), caption=text or None,
                     caption_entities=entities or None, reply_markup=kb,
                 )
             success += 1
@@ -485,7 +497,6 @@ async def set_ad_interval(interval: int) -> dict:
 
 def _message_to_ad_payload(message) -> dict | None:
     """Convert an aiogram Message to a storable ad payload dict."""
-    import json as _json
 
     def _ents(ents) -> list[dict]:
         if not ents:
@@ -547,7 +558,7 @@ async def send_ad_to_user(bot, user_id: int) -> bool:
 
 
 async def _deliver_ad(bot, chat_id: int, payload: dict) -> None:
-    from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton, MessageEntity
+    from aiogram.types import MessageEntity
 
     kbd = build_broadcast_keyboard(payload.get("buttons", []))
     entities = [MessageEntity(**e) for e in payload.get("entities", [])] or None

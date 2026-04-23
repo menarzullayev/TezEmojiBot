@@ -140,7 +140,7 @@ class RedisProxy:
         return getattr(self._get_client(), name)
 
 
-redis_client = RedisProxy(_redis_client_instance)  # type: ignore[assignment]
+redis_client = RedisProxy(_redis_client_instance)
 
 render_semaphore = asyncio.Semaphore(CONCURRENT_RENDERS)
 

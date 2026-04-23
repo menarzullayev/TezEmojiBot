@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 """Unit tests for premium handler functions.
 
 Tests cover: /premium, /promo, buy callbacks, pre_checkout, successful_payment,
@@ -22,7 +24,6 @@ from tezemoji.presentation.bot.handlers.premium import (
     pre_checkout,
     successful_payment,
 )
-
 
 # ─── helpers ─────────────────────────────────────────────────────────────────
 
@@ -361,7 +362,6 @@ async def test_handle_buy_monthly_sends_invoice_with_correct_stars():
 
     bot.send_invoice.assert_called_once()
     call_kwargs = bot.send_invoice.call_args[1]
-    from aiogram.types import LabeledPrice
     assert call_kwargs["prices"][0].amount == 99
     assert call_kwargs["currency"] == "XTR"
 

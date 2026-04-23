@@ -1,11 +1,13 @@
+from __future__ import annotations
+
 """Secret management unit tests (no live Vault required)."""
 
 from unittest.mock import MagicMock, patch
 
 import pytest
 
-from tezemoji.infrastructure.secrets.vault import VaultClient
 from tezemoji.infrastructure.secrets.loader import SecretLoader
+from tezemoji.infrastructure.secrets.vault import VaultClient
 
 
 def _make_vault_response(data: dict) -> dict:

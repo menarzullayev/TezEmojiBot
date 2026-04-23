@@ -83,7 +83,7 @@ class User:
     # ── Factory ───────────────────────────────────────────────────────────────
 
     @classmethod
-    def register(cls, user_id: int, referrer_id: int | None = None) -> "User":
+    def register(cls, user_id: int, referrer_id: int | None = None) -> User:
         user = cls(
             user_id=user_id,
             lang=Language.default(),
@@ -94,11 +94,11 @@ class User:
             referral_count=0,
             daily_used=0,
         )
-        user._events.append(UserRegistered(user_id=user_id, referrer_id=referrer_id))  # noqa: E501
+        user._events.append(UserRegistered(user_id=user_id, referrer_id=referrer_id))
         return user
 
     @classmethod
-    def from_db_row(cls, row: dict, daily_used: int = 0, quality: str = "medium") -> "User":
+    def from_db_row(cls, row: dict, daily_used: int = 0, quality: str = "medium") -> User:
         fmt_raw = row.get("preferred_format")
         try:
             preferred = SupportedFormat.from_str(fmt_raw) if fmt_raw else None

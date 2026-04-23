@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 """Unit tests for admin handler functions.
 
 Tests cover: all admin commands require is_admin(), non-admin users are silently

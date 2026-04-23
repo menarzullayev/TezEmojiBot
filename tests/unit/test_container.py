@@ -1,10 +1,13 @@
+from __future__ import annotations
+
 """DI Container tests — shows how to swap real repos for mocks."""
 
-import pytest
 from unittest.mock import AsyncMock, MagicMock
 
+import pytest
+
 from tezemoji.infrastructure.container import Container
-from tezemoji.infrastructure.interfaces import IUserRepository, IPremiumRepository
+from tezemoji.infrastructure.interfaces import IUserRepository
 
 
 class MockUserRepo:
@@ -83,8 +86,8 @@ class TestContainerOverride:
 class TestContainerMiddlewareInjection:
     @pytest.mark.asyncio
     async def test_middleware_injects_container(self):
+
         from tezemoji.presentation.bot.middleware.container_middleware import ContainerMiddleware
-        from unittest.mock import AsyncMock as AM
 
         c = make_test_container()
         middleware = ContainerMiddleware(c)

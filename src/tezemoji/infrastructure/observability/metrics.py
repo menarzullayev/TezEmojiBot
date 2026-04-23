@@ -1,4 +1,7 @@
+from __future__ import annotations
+
 import time
+from typing import Tuple
 
 from prometheus_client import (
     CONTENT_TYPE_LATEST,
@@ -114,7 +117,7 @@ release_info = Gauge(
 )
 
 
-def get_metrics_response() -> tuple[bytes, str]:
+def get_metrics_response() -> Tuple[bytes, str]:
     """aiohttp response uchun (body, content_type) qaytaradi."""
     uptime_seconds.set(time.time() - config.BOT_START_TIME)
     release_info.labels(version=config.SERVICE_VERSION).set(1)

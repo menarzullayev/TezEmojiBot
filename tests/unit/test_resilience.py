@@ -1,16 +1,16 @@
+from __future__ import annotations
+
 """Circuit breaker + retry resilience tests."""
 
-import asyncio
 import pytest
 
 from tezemoji.infrastructure.resilience import (
-    CircuitBreaker,
     BreakerState,
-    CircuitBreakerOpen,
+    CircuitBreaker,
     RetryExhausted,
     TransientError,
-    with_circuit_breaker,
     get_breaker,
+    with_circuit_breaker,
 )
 from tezemoji.infrastructure.resilience.circuit_breaker import BreakerConfig
 

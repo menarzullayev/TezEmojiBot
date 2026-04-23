@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 """In-process async Event Bus.
 
 Handlers subscribe to domain event types.
@@ -12,21 +14,21 @@ Usage:
 
 import asyncio
 from collections import defaultdict
-from typing import Callable, Type
+from collections.abc import Awaitable, Callable
+from typing import Any
 
 from loguru import logger
 
 from tezemoji.domain.events import DomainEvent
 
-
-Handler = Callable[[DomainEvent], "asyncio.Coroutine"]
+Handler = Callable[[Any], Awaitable[Any]]
 
 
 class EventBus:
     def __init__(self) -> None:
         self._handlers: dict[type, list[Handler]] = defaultdict(list)
 
-    def subscribe(self, event_type: Type[DomainEvent], handler: Handler) -> None:
+    def subscribe(self, event_type: type[DomainEvent], handler: Handler) -> None:
         self._handlers[event_type].append(handler)
         logger.debug("EventBus: subscribed {} → {}", event_type.__name__, handler.__name__)
 

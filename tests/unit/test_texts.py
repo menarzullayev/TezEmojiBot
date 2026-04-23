@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 """Tests for utils/texts.py — get_text, get_progress_bar, strip_html, coverage of all langs."""
 import pytest
 

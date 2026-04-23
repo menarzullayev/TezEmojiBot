@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import asyncio
 import gzip
 import os
@@ -12,6 +14,8 @@ from PIL import Image
 from rlottie_python import LottieAnimation
 
 from tezemoji.config import settings as config
+
+LANCZOS = Image.Resampling.LANCZOS
 
 
 def detect_sticker_type(file_path: str) -> str:
@@ -31,7 +35,7 @@ def export_static_to_png(input_path: str, png_path: str) -> bool:
     try:
         img = Image.open(input_path).convert("RGBA")
         if img.size != (512, 512):
-            img = img.resize((512, 512), Image.LANCZOS)
+            img = img.resize((512, 512), LANCZOS)
         img.save(png_path, "PNG", optimize=False, compress_level=1)
         return True
     except Exception as e:
@@ -459,7 +463,7 @@ def export_static_emoji(input_path: str, out_path: str) -> bool:
     """Resize static sticker to 100x100 for custom emoji size."""
     try:
         img = Image.open(input_path).convert("RGBA")
-        img = img.resize((EMOJI_SIZE, EMOJI_SIZE), Image.LANCZOS)
+        img = img.resize((EMOJI_SIZE, EMOJI_SIZE), LANCZOS)
         img.save(out_path, "PNG")
         return True
     except Exception as e:
@@ -478,7 +482,7 @@ def image_to_sticker(input_path: str, output_path: str, size: int = 512) -> bool
     try:
         img = Image.open(input_path).convert("RGBA")
         # Fit into size×size keeping aspect ratio, pad with transparent
-        img.thumbnail((size, size), Image.LANCZOS)
+        img.thumbnail((size, size), LANCZOS)
         canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
         offset = ((size - img.width) // 2, (size - img.height) // 2)
         canvas.paste(img, offset, mask=img)
@@ -496,7 +500,7 @@ def export_static_to_png_quality(input_path: str, png_path: str, size: int = 512
     try:
         img = Image.open(input_path).convert("RGBA")
         if img.size != (size, size):
-            img = img.resize((size, size), Image.LANCZOS)
+            img = img.resize((size, size), LANCZOS)
         img.save(png_path, "PNG", optimize=False, compress_level=1)
         return True
     except Exception as e:

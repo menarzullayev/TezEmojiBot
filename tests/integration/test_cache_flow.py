@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 """Integration tests for Redis + PostgreSQL dual-layer cache flow."""
 from unittest.mock import AsyncMock, MagicMock, patch
 
