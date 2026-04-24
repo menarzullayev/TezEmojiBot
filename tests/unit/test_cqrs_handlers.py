@@ -2,7 +2,8 @@ from __future__ import annotations
 
 """Unit tests for CQRS command and query handlers."""
 
-from unittest.mock import AsyncMock, patch
+from contextlib import asynccontextmanager
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
@@ -10,12 +11,27 @@ from tezemoji.domain.exceptions import DomainError
 from tezemoji.modules.admin.application.commands.ban_user import (
     BanUserCommand,
     BanUserHandler,
+    UnbanUserCommand,
+    UnbanUserHandler,
 )
 from tezemoji.modules.shared.cqrs import Command, CommandHandler, Query, QueryHandler
 from tezemoji.modules.users.application.queries.get_user_stats import (
     GetUserStatsQuery,
     GetUserStatsQueryHandler,
 )
+
+
+def _make_uow_factory(conn: AsyncMock) -> MagicMock:
+    """Return a factory whose __call__ yields a context manager providing conn."""
+    uow = MagicMock()
+    uow.conn = conn
+
+    @asynccontextmanager
+    async def _factory():
+        yield uow
+
+    return _factory
+
 
 # ─── Base class sanity checks ─────────────────────────────────────────────────
 
@@ -56,70 +72,156 @@ async def test_base_query_handler_raises():
 # ─── BanUserHandler ───────────────────────────────────────────────────────────
 
 @pytest.fixture
-def ban_deps():
-    user_repo = AsyncMock()
-    audit_repo = AsyncMock()
-    handler = BanUserHandler(user_repo=user_repo, audit_repo=audit_repo)
-    return handler, user_repo, audit_repo
+def ban_conn():
+    return AsyncMock()
+
+
+@pytest.fixture
+def ban_handler(ban_conn):
+    return BanUserHandler(uow_factory=_make_uow_factory(ban_conn))
 
 
 @pytest.mark.asyncio
-async def test_ban_user_success(ban_deps):
-    handler, user_repo, audit_repo = ban_deps
-    user_repo.ban_user.return_value = True
+async def test_ban_user_success(ban_handler, ban_conn):
+    ban_conn.execute.return_value = "UPDATE 1"
 
     cmd = BanUserCommand(actor_id=1, target_id=999, reason="spam")
-    await handler.handle(cmd)
+    with patch(
+        "tezemoji.modules.admin.application.commands.ban_user._ban_user_tx",
+        AsyncMock(return_value=True),
+    ) as mock_ban, patch(
+        "tezemoji.modules.admin.application.commands.ban_user._log_action_tx",
+        AsyncMock(),
+    ) as mock_audit:
+        await ban_handler.handle(cmd)
 
-    user_repo.ban_user.assert_awaited_once_with(999, "spam", 1)
-    audit_repo.log_action.assert_awaited_once()
-    call_kwargs = audit_repo.log_action.call_args.kwargs
+    mock_ban.assert_awaited_once_with(ban_conn, 999, "spam", 1)
+    mock_audit.assert_awaited_once()
+    call_kwargs = mock_audit.call_args.kwargs
     assert call_kwargs["action"] == "ban_user"
     assert call_kwargs["target_id"] == "999"
     assert call_kwargs["new_value"] == {"reason": "spam"}
 
 
 @pytest.mark.asyncio
-async def test_ban_user_default_reason(ban_deps):
-    handler, user_repo, audit_repo = ban_deps
-    user_repo.ban_user.return_value = True
-
+async def test_ban_user_default_reason(ban_handler, ban_conn):
     cmd = BanUserCommand(actor_id=1, target_id=42)
-    await handler.handle(cmd)
 
-    user_repo.ban_user.assert_awaited_once_with(42, "Admin tomonidan bloklandi", 1)
+    with patch(
+        "tezemoji.modules.admin.application.commands.ban_user._ban_user_tx",
+        AsyncMock(return_value=True),
+    ) as mock_ban, patch(
+        "tezemoji.modules.admin.application.commands.ban_user._log_action_tx",
+        AsyncMock(),
+    ):
+        await ban_handler.handle(cmd)
+
+    mock_ban.assert_awaited_once_with(ban_conn, 42, "Admin tomonidan bloklandi", 1)
 
 
 @pytest.mark.asyncio
-async def test_ban_user_not_found_raises(ban_deps):
-    handler, user_repo, _ = ban_deps
-    user_repo.ban_user.return_value = False
-
-    with pytest.raises(DomainError):
-        await handler.handle(BanUserCommand(actor_id=1, target_id=999))
+async def test_ban_user_not_found_raises(ban_handler, ban_conn):
+    with patch(
+        "tezemoji.modules.admin.application.commands.ban_user._ban_user_tx",
+        AsyncMock(return_value=False),
+    ):
+        with pytest.raises(DomainError):
+            await ban_handler.handle(BanUserCommand(actor_id=1, target_id=999))
 
 
 @pytest.mark.asyncio
-async def test_ban_admin_raises(ban_deps):
-    handler, user_repo, _ = ban_deps
-
+async def test_ban_admin_raises(ban_handler):
     with patch("tezemoji.modules.admin.application.commands.ban_user.config") as mock_cfg:
         mock_cfg.ADMIN_IDS = [1, 2, 3]
         with pytest.raises(DomainError, match="Cannot ban admin"):
-            await handler.handle(BanUserCommand(actor_id=1, target_id=2))
-
-    user_repo.ban_user.assert_not_awaited()
+            await ban_handler.handle(BanUserCommand(actor_id=1, target_id=2))
 
 
 @pytest.mark.asyncio
-async def test_ban_user_audit_not_called_on_failure(ban_deps):
-    handler, user_repo, audit_repo = ban_deps
-    user_repo.ban_user.return_value = False
+async def test_ban_user_audit_not_called_on_failure(ban_handler, ban_conn):
+    with patch(
+        "tezemoji.modules.admin.application.commands.ban_user._ban_user_tx",
+        AsyncMock(return_value=False),
+    ), patch(
+        "tezemoji.modules.admin.application.commands.ban_user._log_action_tx",
+        AsyncMock(),
+    ) as mock_audit:
+        with pytest.raises(DomainError):
+            await ban_handler.handle(BanUserCommand(actor_id=1, target_id=999))
 
-    with pytest.raises(DomainError):
-        await handler.handle(BanUserCommand(actor_id=1, target_id=999))
+    mock_audit.assert_not_awaited()
 
-    audit_repo.log_action.assert_not_awaited()
+
+@pytest.mark.asyncio
+async def test_ban_rollback_on_exception(ban_conn):
+    """UoW must roll back when an unexpected exception escapes the handler."""
+    uow = MagicMock()
+    uow.conn = ban_conn
+    rolled_back = False
+
+    @asynccontextmanager
+    async def failing_factory():
+        try:
+            yield uow
+            raise RuntimeError("DB exploded")
+        except Exception:
+            nonlocal rolled_back
+            rolled_back = True
+            raise
+
+    handler = BanUserHandler(uow_factory=failing_factory)
+    with patch(
+        "tezemoji.modules.admin.application.commands.ban_user._ban_user_tx",
+        AsyncMock(return_value=True),
+    ), patch(
+        "tezemoji.modules.admin.application.commands.ban_user._log_action_tx",
+        AsyncMock(),
+    ):
+        with pytest.raises(RuntimeError):
+            await handler.handle(BanUserCommand(actor_id=1, target_id=999, reason="x"))
+
+    assert rolled_back
+
+
+# ─── UnbanUserHandler ─────────────────────────────────────────────────────────
+
+@pytest.fixture
+def unban_conn():
+    return AsyncMock()
+
+
+@pytest.fixture
+def unban_handler(unban_conn):
+    return UnbanUserHandler(uow_factory=_make_uow_factory(unban_conn))
+
+
+@pytest.mark.asyncio
+async def test_unban_user_success(unban_handler, unban_conn):
+    cmd = UnbanUserCommand(actor_id=1, target_id=42)
+
+    with patch(
+        "tezemoji.modules.admin.application.commands.ban_user._unban_user_tx",
+        AsyncMock(return_value=True),
+    ) as mock_unban, patch(
+        "tezemoji.modules.admin.application.commands.ban_user._log_action_tx",
+        AsyncMock(),
+    ) as mock_audit:
+        await unban_handler.handle(cmd)
+
+    mock_unban.assert_awaited_once_with(unban_conn, 42)
+    call_kwargs = mock_audit.call_args.kwargs
+    assert call_kwargs["action"] == "unban_user"
+    assert call_kwargs["target_id"] == "42"
+
+
+@pytest.mark.asyncio
+async def test_unban_user_not_found_raises(unban_handler):
+    with patch(
+        "tezemoji.modules.admin.application.commands.ban_user._unban_user_tx",
+        AsyncMock(return_value=False),
+    ):
+        with pytest.raises(DomainError):
+            await unban_handler.handle(UnbanUserCommand(actor_id=1, target_id=999))
 
 
 # ─── GetUserStatsQueryHandler ─────────────────────────────────────────────────

@@ -242,3 +242,35 @@ async def get_all_active_user_ids() -> list[int]:
     async with db_session() as conn:
         rows = await conn.fetch("SELECT user_id FROM users WHERE is_banned = FALSE")
         return [row["user_id"] for row in rows]
+
+
+# ── Transactional helpers (accept an existing connection from UnitOfWork) ──────
+
+async def _ban_user_tx(conn, user_id: int, reason: str, banned_by: int) -> bool:
+    result = await conn.execute(
+        """
+        UPDATE users SET
+            is_banned = TRUE,
+            ban_reason = $2,
+            banned_at  = NOW(),
+            banned_by  = $3
+        WHERE user_id = $1 AND is_banned = FALSE
+        """,
+        user_id, reason, banned_by,
+    )
+    return result == "UPDATE 1"
+
+
+async def _unban_user_tx(conn, user_id: int) -> bool:
+    result = await conn.execute(
+        """
+        UPDATE users SET
+            is_banned  = FALSE,
+            ban_reason = NULL,
+            banned_at  = NULL,
+            banned_by  = NULL
+        WHERE user_id = $1 AND is_banned = TRUE
+        """,
+        user_id,
+    )
+    return result == "UPDATE 1"

@@ -43,6 +43,31 @@ async def get_recent_actions(limit: int = 50) -> list[dict]:
     return [dict(r) for r in rows]
 
 
+# ── Transactional helper ───────────────────────────────────────────────────────
+
+async def _log_action_tx(
+    conn,
+    actor_id: int,
+    action: str,
+    target_type: str | None = None,
+    target_id: str | None = None,
+    old_value: dict | None = None,
+    new_value: dict | None = None,
+) -> None:
+    await conn.execute(
+        """
+        INSERT INTO audit_logs (actor_id, action, target_type, target_id, old_value, new_value)
+        VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb)
+        """,
+        actor_id,
+        action,
+        target_type,
+        target_id,
+        json.dumps(old_value) if old_value is not None else None,
+        json.dumps(new_value) if new_value is not None else None,
+    )
+
+
 async def get_actor_actions(actor_id: int, limit: int = 20) -> list[dict]:
     async with db_session() as conn:
         rows = await conn.fetch(

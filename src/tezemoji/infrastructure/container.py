@@ -29,7 +29,7 @@ from tezemoji.infrastructure.db.repositories.adapters import (
     UserRepositoryAdapter,
 )
 from tezemoji.infrastructure.queue.adapters import CeleryTaskQueueAdapter
-from tezemoji.modules.admin.application.commands.ban_user import BanUserHandler
+from tezemoji.modules.admin.application.commands.ban_user import BanUserHandler, UnbanUserHandler
 from tezemoji.modules.users.application.queries.get_user_stats import GetUserStatsQueryHandler
 
 
@@ -86,11 +86,8 @@ class Container(containers.DeclarativeContainer):
     task_queue: providers.Singleton[CeleryTaskQueueAdapter] = providers.Singleton(CeleryTaskQueueAdapter)
 
     # ── CQRS command / query handlers ──────────────────────────────────────────
-    ban_user_handler: providers.Singleton[BanUserHandler] = providers.Singleton(
-        BanUserHandler,
-        user_repo=user_repo,
-        audit_repo=audit_repo,
-    )
+    ban_user_handler: providers.Singleton[BanUserHandler] = providers.Singleton(BanUserHandler)
+    unban_user_handler: providers.Singleton[UnbanUserHandler] = providers.Singleton(UnbanUserHandler)
     get_user_stats_handler: providers.Singleton[GetUserStatsQueryHandler] = providers.Singleton(
         GetUserStatsQueryHandler,
         user_repo=user_repo,
