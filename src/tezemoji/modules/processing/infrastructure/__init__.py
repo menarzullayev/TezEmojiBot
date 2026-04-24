@@ -1,4 +1,15 @@
-from __future__ import annotations
+"""Processing module — infrastructure slice.
 
-from .processor import *  # noqa: F403
+Re-exports task-queue interface and processor utilities.
+"""
 
+from tezemoji.infrastructure.interfaces import ITaskQueue
+from tezemoji.infrastructure.queue.adapters import CeleryTaskQueueAdapter
+
+from .processor import clean_temp_on_startup
+
+__all__ = [
+    "CeleryTaskQueueAdapter",
+    "ITaskQueue",
+    "clean_temp_on_startup",
+]
