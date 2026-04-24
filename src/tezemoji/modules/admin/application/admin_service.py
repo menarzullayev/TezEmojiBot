@@ -22,6 +22,7 @@ from tezemoji.infrastructure.db.repositories import (
 )
 from tezemoji.infrastructure.observability.logger import get_recent_errors
 from tezemoji.modules.premium.application.limits import MONTHS_MAP, VALID_MONTHS
+from tezemoji.modules.shared.texts import apply_premium_emojis
 
 
 def is_admin(user_id: int) -> bool:
@@ -49,20 +50,17 @@ async def get_admin_dashboard() -> dict:
 
 
 def build_admin_dashboard_text(stats: dict) -> str:
-    stats_icon = config.get_emoji("STATS", "📊")
-    user_icon = config.get_emoji("USER", "👤")
-    rocket = config.get_emoji("ROCKET", "🚀")
-    top_icon = config.get_emoji("TOP", "🔝")
-    dot = config.get_emoji("DOT", "🔹")
-    top_text = "\n".join([f"{dot} <code>{emoji}</code>: {count} marta" for emoji, count in stats["top_emojis"]])
-    return (
-        f"{stats_icon} <b>Bot Statistikasi</b>\n\n"
-        f"{user_icon} Foydalanuvchilar: <code>{stats['user_count']}</code>\n"
-        f"{rocket} Jami urinishlar: <code>{stats['total_uses']}</code>\n\n"
+    top_text = "\n".join(
+        [f"🔹 <code>{emoji}</code>: {count} marta" for emoji, count in stats["top_emojis"]]
+    )
+    return apply_premium_emojis(
+        f"📊 <b>Bot Statistikasi</b>\n\n"
+        f"👤 Foydalanuvchilar: <code>{stats['user_count']}</code>\n"
+        f"🚀 Jami urinishlar: <code>{stats['total_uses']}</code>\n\n"
         f"⚡ <b>Kesh Tizimi:</b>\n"
         f"🎯 Hit Rate: <code>{stats['hit_rate']:.1f}%</code>\n"
         f"📂 Keshda: <code>{stats['cached_count']}</code> ta fayl\n\n"
-        f"{top_icon} <b>Top Emojilar:</b>\n"
+        f"🔝 <b>Top Emojilar:</b>\n"
         f"{top_text}\n\n"
         "<b>Buyruqlar:</b>\n"
         "<code>/broadcast [xabar]</code> - Xabar yuborish\n"
@@ -102,10 +100,8 @@ async def get_runtime_health_snapshot() -> dict:
 
 def build_errors_text(errors: list[dict]) -> str:
     if not errors:
-        check = config.get_emoji("CHECK", "✅")
-        return f"{check} Xatolar ro'yxati bo'sh! Bot sog'lom ishlayapti."
-    error_icon = config.get_emoji("ERROR", "❌")
-    lines = [f"{error_icon} <b>Oxirgi {len(errors)} ta xato:</b>\n"]
+        return apply_premium_emojis("✅ Xatolar ro'yxati bo'sh! Bot sog'lom ishlayapti.")
+    lines = [apply_premium_emojis(f"❌ <b>Oxirgi {len(errors)} ta xato:</b>\n")]
     for index, err in enumerate(errors, 1):
         lines.append(
             f"<b>{index}.</b> 🕐 {err['time']}\n"
@@ -121,27 +117,17 @@ def get_recent_error_payload(count: int = 10) -> list[dict]:
 
 def build_ping_text(snapshot: dict, latency: int) -> str:
     stats = snapshot["stats"]
-    latency_icon = config.get_emoji("PING", "🏓")
-    uptime_icon = config.get_emoji("UPTIME", "⏱")
-    python_icon = config.get_emoji("PYTHON", "🐍")
-    ram_icon = config.get_emoji("RAM", "💾")
-    cpu_icon = config.get_emoji("CPU", "⚡")
-    temp_icon = config.get_emoji("TEMP", "📂")
-    user_icon = config.get_emoji("USER", "👥")
-    stats_icon = config.get_emoji("STATS", "📊")
-    rocket = config.get_emoji("ROCKET", "🚀")
-    check = config.get_emoji("CHECK", "✅")
-    return (
-        f"{rocket} <b>Bot Health Check</b>\n\n"
-        f"{check} <b>Holat:</b> Ishlayapti\n"
-        f"{latency_icon} <b>Latency:</b> {latency}ms\n"
-        f"{uptime_icon} <b>Uptime:</b> {snapshot['uptime']}\n"
-        f"{python_icon} <b>Python:</b> {snapshot['python_version']}\n"
-        f"{ram_icon} <b>RAM:</b> {snapshot['memory_mb']} MB\n"
-        f"{cpu_icon} <b>CPU:</b> {snapshot['cpu_percent']}%\n"
-        f"{temp_icon} <b>Temp fayllar:</b> {snapshot['temp_count']}\n"
-        f"{user_icon} <b>Foydalanuvchilar:</b> {stats['user_count']}\n"
-        f"{stats_icon} <b>Kesh Hit:</b> {stats['cache_hits']} / <b>Miss:</b> {stats['cache_misses']}"
+    return apply_premium_emojis(
+        f"🚀 <b>Bot Health Check</b>\n\n"
+        f"✅ <b>Holat:</b> Ishlayapti\n"
+        f"🏓 <b>Latency:</b> {latency}ms\n"
+        f"⏱ <b>Uptime:</b> {snapshot['uptime']}\n"
+        f"🐍 <b>Python:</b> {snapshot['python_version']}\n"
+        f"💾 <b>RAM:</b> {snapshot['memory_mb']} MB\n"
+        f"⚡ <b>CPU:</b> {snapshot['cpu_percent']}%\n"
+        f"📂 <b>Temp fayllar:</b> {snapshot['temp_count']}\n"
+        f"👥 <b>Foydalanuvchilar:</b> {stats['user_count']}\n"
+        f"📊 <b>Kesh Hit:</b> {stats['cache_hits']} / <b>Miss:</b> {stats['cache_misses']}"
     )
 
 
@@ -150,14 +136,12 @@ def parse_broadcast_text(text: str | None) -> str:
 
 
 def build_broadcast_prompt(total_users: int) -> str:
-    wait = config.get_emoji("WAIT", "⏳")
-    return f"{wait} Xabar yuborilmoqda... (0/{total_users})"
+    return apply_premium_emojis(f"⏳ Xabar yuborilmoqda... (0/{total_users})")
 
 
 def build_broadcast_result(success_count: int, failed_count: int, total_users: int) -> str:
-    check = config.get_emoji("CHECK", "✅")
-    return (
-        f"{check} Xabar yuborildi!\n"
+    return apply_premium_emojis(
+        f"✅ Xabar yuborildi!\n"
         f"✅ Muvaffaqiyatli: {success_count}\n"
         f"❌ Xatolik: {failed_count}\n"
         f"📊 Jami: {total_users}"
@@ -165,8 +149,7 @@ def build_broadcast_result(success_count: int, failed_count: int, total_users: i
 
 
 def build_admin_error(message: str) -> str:
-    error = config.get_emoji("ERROR", "❌")
-    return f"{error} {message}"
+    return apply_premium_emojis(f"❌ {message}")
 
 
 def parse_give_premium(text: str | None) -> dict:
@@ -175,7 +158,7 @@ def parse_give_premium(text: str | None) -> dict:
     if len(args) < 2:
         return {
             "ok": False,
-            "text": (
+            "text": apply_premium_emojis(
                 f"❌ Foydalanish: <code>/givepremium &lt;user_id&gt; &lt;months&gt;</code>\n"
                 f"Oylar: <b>{valid_str}</b>\n"
                 f"Misol: <code>/givepremium 123456789 3</code>"
@@ -185,9 +168,9 @@ def parse_give_premium(text: str | None) -> dict:
         uid = int(args[0])
         months = int(args[1])
     except ValueError:
-        return {"ok": False, "text": "❌ user_id va months butun son bo'lishi kerak."}
+        return {"ok": False, "text": apply_premium_emojis("❌ user_id va months butun son bo'lishi kerak.")}
     if months not in VALID_MONTHS:
-        return {"ok": False, "text": f"❌ Noto'g'ri muddat. Ruxsat etilgan oylar: <b>{valid_str}</b>"}
+        return {"ok": False, "text": apply_premium_emojis(f"❌ Noto'g'ri muddat. Ruxsat etilgan oylar: <b>{valid_str}</b>")}
     return {"ok": True, "user_id": uid, "months": months, "days": MONTHS_MAP[months]}
 
 
@@ -205,7 +188,7 @@ async def grant_premium_from_command(text: str | None, admin_id: int = 0) -> dic
     )
     return {
         **parsed,
-        "text": (
+        "text": apply_premium_emojis(
             f"✅ User <code>{parsed['user_id']}</code> ga <b>{parsed['months']} oylik</b> "
             f"({parsed['days']} kun) Premium berildi."
         ),
@@ -223,7 +206,7 @@ def parse_gen_promo(text: str | None) -> dict:
     if not args:
         return {
             "ok": False,
-            "text": (
+            "text": apply_premium_emojis(
                 "❌ Foydalanish: <code>/genpromo &lt;months&gt; [max_uses] [valid_days]</code>\n"
                 f"Oylar: <b>{valid_str}</b>\n"
                 "Misol: <code>/genpromo 1 10 30</code> → 10 ta foydalanuvchi, 30 kun amal qiladi"
@@ -234,9 +217,9 @@ def parse_gen_promo(text: str | None) -> dict:
         max_uses = int(args[1]) if len(args) > 1 else 1
         valid_days = int(args[2]) if len(args) > 2 else None
     except ValueError:
-        return {"ok": False, "text": "❌ Barcha parametrlar butun son bo'lishi kerak."}
+        return {"ok": False, "text": apply_premium_emojis("❌ Barcha parametrlar butun son bo'lishi kerak.")}
     if months not in VALID_MONTHS:
-        return {"ok": False, "text": f"❌ Noto'g'ri muddat. Ruxsat etilgan oylar: <b>{valid_str}</b>"}
+        return {"ok": False, "text": apply_premium_emojis(f"❌ Noto'g'ri muddat. Ruxsat etilgan oylar: <b>{valid_str}</b>")}
     return {
         "ok": True,
         "months": months,
@@ -262,7 +245,7 @@ async def create_promo_from_command(text: str | None, created_by: int) -> dict:
     return {
         **parsed,
         "code": code,
-        "text": (
+        "text": apply_premium_emojis(
             "✅ Promo kod yaratildi!\n\n"
             f"🔑 Kod: <code>{code}</code>\n"
             f"💎 Muddat: <b>{parsed['months']} oy</b>\n"
@@ -275,7 +258,7 @@ async def create_promo_from_command(text: str | None, created_by: int) -> dict:
 async def list_promos_view() -> str:
     promos = await premium_repository.get_active_promos()
     if not promos:
-        return "📋 Promo kodlar yo'q."
+        return apply_premium_emojis("📋 Promo kodlar yo'q.")
     lines = ["📋 <b>Promo kodlar:</b>\n"]
     for promo in promos:
         status = "✅" if promo["is_active"] else "❌"
@@ -284,13 +267,13 @@ async def list_promos_view() -> str:
             f"{status} <code>{promo['code']}</code> — {promo['months']} oy — "
             f"{promo['used_count']}/{promo['max_uses']} — до {exp}"
         )
-    return "\n".join(lines)
+    return apply_premium_emojis("\n".join(lines))
 
 
 async def deactivate_promo_from_command(text: str | None, admin_id: int = 0) -> dict:
     args = (text or "").split()[1:]
     if not args:
-        return {"ok": False, "text": "❌ Foydalanish: <code>/delpromo &lt;CODE&gt;</code>"}
+        return {"ok": False, "text": apply_premium_emojis("❌ Foydalanish: <code>/delpromo &lt;CODE&gt;</code>")}
     code = args[0].strip().upper()
     ok = await premium_repository.deactivate_promo(code)
     if ok:
@@ -303,7 +286,7 @@ async def deactivate_promo_from_command(text: str | None, admin_id: int = 0) -> 
     return {
         "ok": ok,
         "code": code,
-        "text": (
+        "text": apply_premium_emojis(
             f"✅ Promo kod <code>{code}</code> o'chirildi."
             if ok
             else f"❌ Promo kod <code>{code}</code> topilmadi."
@@ -314,11 +297,11 @@ async def deactivate_promo_from_command(text: str | None, admin_id: int = 0) -> 
 async def revoke_premium_from_command(text: str | None, admin_id: int = 0) -> dict:
     args = (text or "").split()[1:]
     if not args:
-        return {"ok": False, "text": "❌ Foydalanish: <code>/revokepremium &lt;user_id&gt;</code>"}
+        return {"ok": False, "text": apply_premium_emojis("❌ Foydalanish: <code>/revokepremium &lt;user_id&gt;</code>")}
     try:
         uid = int(args[0])
     except ValueError:
-        return {"ok": False, "text": "❌ user_id butun son bo'lishi kerak."}
+        return {"ok": False, "text": apply_premium_emojis("❌ user_id butun son bo'lishi kerak.")}
     await premium_repository.revoke_premium(uid)
     await audit_repository.log_action(
         actor_id=admin_id,
@@ -326,7 +309,7 @@ async def revoke_premium_from_command(text: str | None, admin_id: int = 0) -> di
         target_type="user",
         target_id=str(uid),
     )
-    return {"ok": True, "user_id": uid, "text": f"✅ User <code>{uid}</code> premiumdan chiqarildi."}
+    return {"ok": True, "user_id": uid, "text": apply_premium_emojis(f"✅ User <code>{uid}</code> premiumdan chiqarildi.")}
 
 
 # ─── Ban / Unban ─────────────────────────────────────────────────────────────
@@ -334,17 +317,17 @@ async def revoke_premium_from_command(text: str | None, admin_id: int = 0) -> di
 async def ban_user_from_command(text: str | None, admin_id: int) -> dict:
     parts = (text or "").split(None, 2)
     if len(parts) < 2:
-        return {"ok": False, "text": "❌ Foydalanish: <code>/ban &lt;user_id&gt; [sabab]</code>"}
+        return {"ok": False, "text": apply_premium_emojis("❌ Foydalanish: <code>/ban &lt;user_id&gt; [sabab]</code>")}
     try:
         uid = int(parts[1])
     except ValueError:
-        return {"ok": False, "text": "❌ user_id butun son bo'lishi kerak."}
+        return {"ok": False, "text": apply_premium_emojis("❌ user_id butun son bo'lishi kerak.")}
     if is_admin(uid):
-        return {"ok": False, "text": "❌ Admin foydalanuvchini bloklash mumkin emas."}
+        return {"ok": False, "text": apply_premium_emojis("❌ Admin foydalanuvchini bloklash mumkin emas.")}
     reason = parts[2].strip() if len(parts) > 2 else "Admin tomonidan bloklandi"
     ok = await user_repository.ban_user(uid, reason, admin_id)
     if not ok:
-        return {"ok": False, "user_id": uid, "text": f"❌ User <code>{uid}</code> topilmadi yoki allaqachon bloklangan."}
+        return {"ok": False, "user_id": uid, "text": apply_premium_emojis(f"❌ User <code>{uid}</code> topilmadi yoki allaqachon bloklangan.")}
     await audit_repository.log_action(
         actor_id=admin_id,
         action="ban_user",
@@ -352,40 +335,40 @@ async def ban_user_from_command(text: str | None, admin_id: int) -> dict:
         target_id=str(uid),
         new_value={"reason": reason},
     )
-    return {"ok": True, "user_id": uid, "text": f"🚫 User <code>{uid}</code> bloklandi.\n📝 Sabab: {reason}"}
+    return {"ok": True, "user_id": uid, "text": apply_premium_emojis(f"🚫 User <code>{uid}</code> bloklandi.\n📝 Sabab: {reason}")}
 
 
 async def unban_user_from_command(text: str | None, admin_id: int = 0) -> dict:
     args = (text or "").split()[1:]
     if not args:
-        return {"ok": False, "text": "❌ Foydalanish: <code>/unban &lt;user_id&gt;</code>"}
+        return {"ok": False, "text": apply_premium_emojis("❌ Foydalanish: <code>/unban &lt;user_id&gt;</code>")}
     try:
         uid = int(args[0])
     except ValueError:
-        return {"ok": False, "text": "❌ user_id butun son bo'lishi kerak."}
+        return {"ok": False, "text": apply_premium_emojis("❌ user_id butun son bo'lishi kerak.")}
     ok = await user_repository.unban_user(uid)
     if not ok:
-        return {"ok": False, "user_id": uid, "text": f"❌ User <code>{uid}</code> topilmadi yoki bloklangan emas."}
+        return {"ok": False, "user_id": uid, "text": apply_premium_emojis(f"❌ User <code>{uid}</code> topilmadi yoki bloklangan emas.")}
     await audit_repository.log_action(
         actor_id=admin_id,
         action="unban_user",
         target_type="user",
         target_id=str(uid),
     )
-    return {"ok": True, "user_id": uid, "text": f"✅ User <code>{uid}</code> blokdan chiqarildi."}
+    return {"ok": True, "user_id": uid, "text": apply_premium_emojis(f"✅ User <code>{uid}</code> blokdan chiqarildi.")}
 
 
 async def get_user_profile_view(text: str | None) -> dict:
     args = (text or "").split()[1:]
     if not args:
-        return {"ok": False, "text": "❌ Foydalanish: <code>/user &lt;user_id&gt;</code>"}
+        return {"ok": False, "text": apply_premium_emojis("❌ Foydalanish: <code>/user &lt;user_id&gt;</code>")}
     try:
         uid = int(args[0])
     except ValueError:
-        return {"ok": False, "text": "❌ user_id butun son bo'lishi kerak."}
+        return {"ok": False, "text": apply_premium_emojis("❌ user_id butun son bo'lishi kerak.")}
     profile = await user_repository.get_full_user_profile(uid)
     if not profile:
-        return {"ok": False, "user_id": uid, "text": f"❌ User <code>{uid}</code> topilmadi."}
+        return {"ok": False, "user_id": uid, "text": apply_premium_emojis(f"❌ User <code>{uid}</code> topilmadi.")}
     return {"ok": True, "user_id": uid, "text": build_user_profile_text(profile)}
 
 
@@ -397,7 +380,7 @@ def build_user_profile_text(profile: dict) -> str:
     ban_line = ""
     if profile.get("is_banned") and profile.get("ban_reason"):
         ban_line = f"\n📝 Sabab: {profile['ban_reason']}"
-    return (
+    return apply_premium_emojis(
         f"👤 <b>User profili:</b>\n\n"
         f"🆔 ID: <code>{profile['user_id']}</code>\n"
         f"👤 Ism: {profile.get('first_name') or '?'}\n"
@@ -443,11 +426,9 @@ async def get_enhanced_health_snapshot() -> dict:
 
 
 def build_server_health_text(snapshot: dict) -> str:
-    check = config.get_emoji("CHECK", "✅")
-    cross = config.get_emoji("ERROR", "❌")
-    redis_icon = check if snapshot.get("redis_ok") else cross
+    redis_icon = "✅" if snapshot.get("redis_ok") else "❌"
     stats = snapshot.get("stats", {})
-    return (
+    return apply_premium_emojis(
         f"🖥 <b>Server Health</b>\n\n"
         f"⏱ Uptime: <b>{snapshot['uptime']}</b>\n"
         f"🐍 Python: <b>{snapshot['python_version']}</b>\n"
@@ -516,7 +497,7 @@ async def set_ad_from_message(message) -> dict:
 
     payload = _message_to_ad_payload(message)
     if payload is None:
-        return {"ok": False, "text": "❌ Qo'llab-quvvatlanmaydigan xabar turi. Matn, rasm, video yoki GIF yuboring."}
+        return {"ok": False, "text": apply_premium_emojis("❌ Qo'llab-quvvatlanmaydigan xabar turi. Matn, rasm, video yoki GIF yuboring.")}
 
     await ad_repository.set_ad_payload(payload)
     interval = await ad_repository.get_ad_interval()
@@ -531,7 +512,7 @@ async def remove_ad() -> None:
 async def set_ad_interval(interval: int) -> dict:
     from tezemoji.infrastructure.db.repositories import ad_repository
     if interval < 1:
-        return {"ok": False, "text": "❌ Oraliq kamida 1 bo'lishi kerak."}
+        return {"ok": False, "text": apply_premium_emojis("❌ Oraliq kamida 1 bo'lishi kerak.")}
     await ad_repository.set_ad_interval(interval)
     return {"ok": True, "interval": interval}
 
@@ -633,6 +614,6 @@ def parse_schedbroadcast_args(text: str | None) -> dict:
     except ValueError:
         return {
             "ok": False,
-            "text": "❌ Noto'g'ri sana/vaqt formati. Misol: <code>/schedbroadcast 2026-04-21 18:00</code>",
+            "text": apply_premium_emojis("❌ Noto'g'ri sana/vaqt formati. Misol: <code>/schedbroadcast 2026-04-21 18:00</code>"),
         }
     return {"ok": True, "scheduled_at": scheduled_at}

@@ -4,6 +4,8 @@ import json
 import re
 from pathlib import Path
 
+from tezemoji.config.settings import EMOJI_TO_ID
+
 _LOCALES_DIR = Path(__file__).resolve().parents[4] / "locales"
 _DEFAULT_LANG = "uz"
 
@@ -20,12 +22,33 @@ def _load_locales() -> dict[str, dict[str, str]]:
 TEXTS: dict[str, dict[str, str]] = _load_locales()
 
 
+def apply_premium_emojis(text: str) -> str:
+    """Replace plain Unicode emojis with Telegram Premium custom emoji tags.
+
+    Source of truth: EMOJI_TO_ID in settings.py.
+    Idempotent: emojis already inside a <tg-emoji> tag are not re-wrapped.
+    Add new mappings to settings.EMOJI_TO_ID — no other file changes needed.
+    """
+    # Split on existing tg-emoji tags so we never double-wrap already-injected text
+    parts = re.split(r"(<tg-emoji[^>]*>.*?</tg-emoji>)", text, flags=re.DOTALL)
+    result = []
+    for part in parts:
+        if part.startswith("<tg-emoji"):
+            result.append(part)
+        else:
+            for char, eid in EMOJI_TO_ID.items():
+                if char in part:
+                    part = part.replace(char, f"<tg-emoji emoji-id='{eid}'>{char}</tg-emoji>")
+            result.append(part)
+    return "".join(result)
+
+
 def get_text(key: str, lang: str = _DEFAULT_LANG, **kwargs: object) -> str:
     lang_texts = TEXTS.get(lang, TEXTS[_DEFAULT_LANG])
     text: str = lang_texts.get(key, TEXTS[_DEFAULT_LANG].get(key, key)) or key
     if kwargs:
-        return text.format(**kwargs)
-    return text
+        text = text.format(**kwargs)
+    return apply_premium_emojis(text)
 
 
 def get_progress_bar(percent: int, length: int = 10) -> str:

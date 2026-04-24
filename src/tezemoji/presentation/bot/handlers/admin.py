@@ -18,6 +18,7 @@ from tezemoji.infrastructure.db.repositories import (
 )
 from tezemoji.infrastructure.interfaces import IAuditRepository
 from tezemoji.modules.admin.application import admin_service
+from tezemoji.modules.shared.texts import apply_premium_emojis
 
 router = Router()
 
@@ -183,7 +184,7 @@ async def cmd_broadcast(message: types.Message, state: FSMContext, bot: Bot):
 @router.message(Command("cancel"), BroadcastStates.waiting_content)
 async def cancel_broadcast(message: types.Message, state: FSMContext):
     await state.clear()
-    await message.answer("❌ Broadcast bekor qilindi.")
+    await message.answer(apply_premium_emojis("❌ Broadcast bekor qilindi."))
 
 
 @router.message(BroadcastStates.waiting_content)
@@ -194,7 +195,7 @@ async def handle_broadcast_content(message: types.Message, state: FSMContext, bo
 
     payload = _parse_message_as_payload(message)
     if not payload:
-        await message.answer("⚠️ Faqat matn, rasm yoki video yuboring.")
+        await message.answer(apply_premium_emojis("⚠️ Faqat matn, rasm yoki video yuboring."))
         return
 
     await state.clear()
@@ -235,7 +236,7 @@ async def cmd_sched_broadcast(message: types.Message, state: FSMContext):
 @router.message(Command("cancel"), BroadcastStates.waiting_sched_content)
 async def cancel_sched_broadcast(message: types.Message, state: FSMContext):
     await state.clear()
-    await message.answer("❌ Rejalashtirilgan broadcast bekor qilindi.")
+    await message.answer(apply_premium_emojis("❌ Rejalashtirilgan broadcast bekor qilindi."))
 
 
 @router.message(BroadcastStates.waiting_sched_content)
@@ -246,7 +247,7 @@ async def handle_sched_broadcast_content(message: types.Message, state: FSMConte
 
     payload = _parse_message_as_payload(message)
     if not payload:
-        await message.answer("⚠️ Faqat matn, rasm yoki video yuboring.")
+        await message.answer(apply_premium_emojis("⚠️ Faqat matn, rasm yoki video yuboring."))
         return
 
     data = await state.get_data()
@@ -286,7 +287,7 @@ async def cmd_ping(message: types.Message):
     if not message.from_user or not admin_service.is_admin(message.from_user.id):
         return
     start = time.time()
-    msg = await message.answer("🏓 Pong!")
+    msg = await message.answer(apply_premium_emojis("🏓 Pong!"))
     latency = round((time.time() - start) * 1000)
     snapshot = await admin_service.get_runtime_health_snapshot()
     await msg.edit_text(admin_service.build_ping_text(snapshot, latency), parse_mode="HTML")
@@ -388,7 +389,7 @@ async def cmd_setad(message: types.Message, state: FSMContext):
 @router.message(SetAdStates.waiting_content, Command("cancel"))
 async def cmd_setad_cancel(message: types.Message, state: FSMContext):
     await state.clear()
-    await message.answer("❌ Bekor qilindi.")
+    await message.answer(apply_premium_emojis("❌ Bekor qilindi."))
 
 
 @router.message(SetAdStates.waiting_content)
