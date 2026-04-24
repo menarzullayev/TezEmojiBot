@@ -78,14 +78,14 @@ pip install -r requirements.txt
 
 ### 3. Sozlamalarni kiritish
 
-`config.py` faylini oching va quyidagilarni o'zgartiring:
+`.env` faylini oching va kamida quyidagilarni to'ldiring:
 
-```python
+```env
 # Telegram Bot Token (BotFather dan olinadi)
-BOT_TOKEN = "YOUR_BOT_TOKEN_HERE"
+BOT_TOKEN=YOUR_BOT_TOKEN_HERE
 
-# Admin ID lar ro'yxati
-ADMIN_IDS = [YOUR_TELEGRAM_ID]
+# Admin ID lar ro'yxati (vergul bilan ajratiladi)
+ADMIN_IDS=YOUR_TELEGRAM_ID
 ```
 
 Bot tokenini olish uchun: [@BotFather](https://t.me/BotFather) → `/newbot`  
@@ -241,7 +241,7 @@ Stiker to'plami (50 tagacha)
 | `/stats` | Umumiy foydalanuvchilar soni va top emojilar |
 | `/broadcast <matn>` | Barcha foydalanuvchilarga xabar yuborish |
 
-> **Eslatma:** Admin buyruqlari faqat `config.py` da `ADMIN_IDS` ga kiritilgan ID lar uchun ishlaydi.
+> **Eslatma:** Admin buyruqlari faqat `.env` ichidagi `ADMIN_IDS` ga kiritilgan ID lar uchun ishlaydi.
 
 ---
 
