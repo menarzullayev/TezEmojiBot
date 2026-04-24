@@ -293,7 +293,7 @@ async def test_admin_cmd_givepremium_valid_args_grants_premium():
                AsyncMock(return_value=result)) as mock_grant:
         await cmd_give_premium(msg)
 
-    mock_grant.assert_called_once_with("/givepremium 123456 1")
+    mock_grant.assert_called_once_with("/givepremium 123456 1", admin_id=1)
     msg.answer.assert_called_once()
 
 
@@ -373,7 +373,7 @@ async def test_admin_cmd_delpromo_deactivates_code():
                AsyncMock(return_value=result)) as mock_del:
         await cmd_del_promo(msg)
 
-    mock_del.assert_called_once_with("/delpromo TEZ-CODE1")
+    mock_del.assert_called_once_with("/delpromo TEZ-CODE1", admin_id=1)
     msg.answer.assert_called_once()
 
 
@@ -404,7 +404,7 @@ async def test_admin_cmd_revokepremium_valid_user_revokes():
                AsyncMock(return_value=result)) as mock_revoke:
         await cmd_revoke_premium(msg)
 
-    mock_revoke.assert_called_once_with("/revokepremium 77777")
+    mock_revoke.assert_called_once_with("/revokepremium 77777", admin_id=1)
     msg.answer.assert_called_once()
 
 

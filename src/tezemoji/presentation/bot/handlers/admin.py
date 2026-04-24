@@ -7,13 +7,16 @@ from aiogram import Bot, Router, types
 from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
+from dependency_injector.wiring import Provide, inject
 from loguru import logger
 
+from tezemoji.infrastructure.container import Container
 from tezemoji.infrastructure.db.repositories import (
     broadcast_repository,
     cache_repository,
     user_repository,
 )
+from tezemoji.infrastructure.interfaces import IAuditRepository
 from tezemoji.modules.admin.application import admin_service
 
 router = Router()
@@ -105,7 +108,7 @@ async def cmd_ban(message: types.Message):
 async def cmd_unban(message: types.Message):
     if not message.from_user or not admin_service.is_admin(message.from_user.id):
         return
-    result = await admin_service.unban_user_from_command(message.text)
+    result = await admin_service.unban_user_from_command(message.text, admin_id=message.from_user.id)
     await message.answer(result["text"], parse_mode="HTML")
     if result["ok"]:
         logger.info("Admin unban: admin={}, user={}", message.from_user.id, result["user_id"])
@@ -306,7 +309,7 @@ async def cmd_clear_cache(message: types.Message):
 async def cmd_give_premium(message: types.Message):
     if not message.from_user or not admin_service.is_admin(message.from_user.id):
         return
-    result = await admin_service.grant_premium_from_command(message.text)
+    result = await admin_service.grant_premium_from_command(message.text, admin_id=message.from_user.id)
     await message.answer(result["text"], parse_mode="HTML")
     if result["ok"]:
         logger.info("Admin givepremium: admin={}, user={}, months={}, days={}",
@@ -341,7 +344,7 @@ async def cmd_list_promos(message: types.Message):
 async def cmd_del_promo(message: types.Message):
     if not message.from_user or not admin_service.is_admin(message.from_user.id):
         return
-    result = await admin_service.deactivate_promo_from_command(message.text)
+    result = await admin_service.deactivate_promo_from_command(message.text, admin_id=message.from_user.id)
     await message.answer(result["text"], parse_mode="HTML")
     if "code" in result:
         logger.info("Admin delpromo: admin={}, code={}, ok={}", message.from_user.id, result["code"], result["ok"])
@@ -353,7 +356,7 @@ async def cmd_del_promo(message: types.Message):
 async def cmd_revoke_premium(message: types.Message):
     if not message.from_user or not admin_service.is_admin(message.from_user.id):
         return
-    result = await admin_service.revoke_premium_from_command(message.text)
+    result = await admin_service.revoke_premium_from_command(message.text, admin_id=message.from_user.id)
     await message.answer(result["text"], parse_mode="HTML")
     if result["ok"]:
         logger.info("Admin revokepremium: admin={}, user={}", message.from_user.id, result["user_id"])
@@ -426,3 +429,28 @@ async def cmd_setad_interval(message: types.Message):
         )
     else:
         await message.answer(result["text"], parse_mode="HTML")
+
+
+# ─── /auditlog — Audit log ko'rish ───────────────────────────────────────────
+
+@router.message(Command("auditlog"))
+@inject
+async def cmd_auditlog(
+    message: types.Message,
+    audit_repo: IAuditRepository = Provide[Container.audit_repo],
+) -> None:
+    if not message.from_user or not admin_service.is_admin(message.from_user.id):
+        return
+    rows = await audit_repo.get_recent_actions(limit=20)
+    if not rows:
+        await message.answer("📋 Audit log bo'sh.", parse_mode="HTML")
+        return
+    lines = ["<b>📋 Audit Log (oxirgi 20 ta)</b>\n"]
+    for row in rows:
+        ts = str(row.get("created_at", ""))[:16]
+        actor = row.get("actor_id", "?")
+        action = row.get("action", "?")
+        target = row.get("target_id") or "—"
+        lines.append(f"<code>{ts}</code> | {actor} → <b>{action}</b> | {target}")
+    await message.answer("\n".join(lines), parse_mode="HTML")
+    logger.info("/auditlog: admin={}", message.from_user.id)

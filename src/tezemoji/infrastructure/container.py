@@ -56,15 +56,19 @@ async def _init_redis() -> AsyncGenerator[Redis, None]:
     await client.aclose()
 
 
-class Container(containers.DeclarativeContainer):
-    """Top-level application container."""
+_WIRE_PACKAGES = [
+    "tezemoji.presentation.bot.handlers",
+    "tezemoji.presentation.bot.middleware",
+    "tezemoji.modules",
+]
 
-    wiring_config = containers.WiringConfiguration(
-        packages=[
-            "tezemoji.presentation.bot.handlers",
-            "tezemoji.presentation.bot.middleware",
-        ]
-    )
+
+class Container(containers.DeclarativeContainer):
+    """Top-level application container.
+
+    Wiring is done explicitly via ``container.wire()`` at startup (see bot_app.py)
+    to avoid circular imports caused by auto-wiring during Container instantiation.
+    """
 
     # ── Infrastructure resources ────────────────────────────────────────────
     db_pool: providers.Resource[asyncpg.Pool] = providers.Resource(_init_pool)

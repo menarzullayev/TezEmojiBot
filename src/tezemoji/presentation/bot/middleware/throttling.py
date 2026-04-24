@@ -5,22 +5,63 @@ from typing import Any, ClassVar
 
 from aiogram import BaseMiddleware
 from aiogram.types import Message, TelegramObject
+from loguru import logger
 
 from tezemoji.config import settings as config
 
 
-class ThrottlingMiddleware(BaseMiddleware):
-    """Rate-limits each user to `rate_limit` messages per second.
+async def _get_role(user_id: int) -> str:
+    """Return role string for the given user: 'admin', 'premium', or 'free'."""
+    if user_id in config.ADMIN_IDS:
+        return "admin"
+    cache_key = f"rl_role:{user_id}"
+    try:
+        cached = await config.redis_client.get(cache_key)
+        if cached is not None:
+            return cached.decode() if isinstance(cached, bytes) else cached
+    except Exception:
+        pass
+    try:
+        from tezemoji.infrastructure.container import container
 
-    Silently drops excess messages. Commands (/start, /lang, /help) are
-    exempt so users are never locked out of basic navigation.
+        is_premium = await container.premium_repo().is_premium(user_id)
+        role = "premium" if is_premium else "free"
+        try:
+            await config.redis_client.set(cache_key, role, ex=300)
+        except Exception:
+            pass
+        return role
+    except Exception:
+        return "free"
+
+
+async def _get_rate_limit(user_id: int) -> float:
+    """Return rate limit (msg/sec) for the user, 0.0 means exempt."""
+    try:
+        role = await _get_role(user_id)
+        from tezemoji.infrastructure.db.repositories.settings_repository import (
+            get_rate_limit,
+        )
+
+        return await get_rate_limit(role)
+    except Exception as exc:
+        logger.warning("Rate limit lookup failed for user {}: {}", user_id, exc)
+        return 1.0
+
+
+class ThrottlingMiddleware(BaseMiddleware):
+    """Rate-limits each user based on their role (dynamic) or a fixed value (static).
+
+    Pass `rate_limit=None` (default) for dynamic per-role limits read from DB.
+    Pass an explicit float to use a fixed limit (used in tests / legacy callers).
+    Commands (/start, /lang, /help) are always exempt.
+    A rate of 0.0 means the user is exempt from throttling entirely.
     """
 
     EXEMPT_COMMANDS: ClassVar[set[str]] = {"/start", "/lang", "/help", "/settings"}
 
-    def __init__(self, rate_limit: float = 1.0):
-        self.rate_limit = rate_limit
-        self.ttl = max(1, int(rate_limit))
+    def __init__(self, rate_limit: float | None = None) -> None:
+        self._static_rate: float | None = rate_limit
 
     async def __call__(
         self,
@@ -35,13 +76,22 @@ class ThrottlingMiddleware(BaseMiddleware):
         if not user:
             return await handler(event, data)
 
-        # Exempt plain commands from throttling
         if event.text and event.text.split()[0].split("@")[0] in self.EXEMPT_COMMANDS:
             return await handler(event, data)
 
+        if self._static_rate is not None:
+            rate = self._static_rate
+        else:
+            rate = await _get_rate_limit(user.id)
+
+        # 0.0 → exempt (admins)
+        if rate == 0.0:
+            return await handler(event, data)
+
+        ttl = max(1, int(rate))
         key = f"throttle:{user.id}"
         try:
-            already_set = await config.redis_client.set(key, 1, ex=self.ttl, nx=True)
+            already_set = await config.redis_client.set(key, 1, ex=ttl, nx=True)
             if not already_set:
                 return  # drop silently
         except Exception:

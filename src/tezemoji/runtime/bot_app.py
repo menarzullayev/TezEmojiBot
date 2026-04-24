@@ -20,7 +20,7 @@ from tezemoji.domain.events import (
     UserUnbanned,
 )
 from tezemoji.infrastructure.api import run_gateway
-from tezemoji.infrastructure.container import container
+from tezemoji.infrastructure.container import _WIRE_PACKAGES, container
 from tezemoji.infrastructure.db.database import init_db
 from tezemoji.infrastructure.events import get_event_bus
 from tezemoji.infrastructure.events import handlers as event_handlers
@@ -69,7 +69,7 @@ def create_dispatcher(app_container) -> Dispatcher:
     dp.callback_query.outer_middleware(TracingMiddleware())
     dp.message.middleware(BanCheckMiddleware())
     dp.callback_query.middleware(BanCheckMiddleware())
-    dp.message.middleware(ThrottlingMiddleware(rate_limit=1.0))
+    dp.message.middleware(ThrottlingMiddleware())
     dp.include_router(admin.router)
     dp.include_router(premium.router)
     dp.include_router(user.router)
@@ -174,6 +174,7 @@ async def register_bot_commands(bot: Bot) -> None:
         BotCommand(command="ping", description="Bot sog'ligi"),
         BotCommand(command="errors", description="Oxirgi xatolar"),
         BotCommand(command="clearcache", description="Keshni tozalash"),
+        BotCommand(command="auditlog", description="Audit log (oxirgi amallar)"),
     ]
     for admin_id in config.ADMIN_IDS:
         try:
@@ -211,6 +212,10 @@ async def main() -> None:
     if init_resources is not None:
         await init_resources
     logger.info("DI container resources initialized")
+
+    # Wire DI container after all modules are fully loaded (avoids circular imports)
+    container.wire(packages=_WIRE_PACKAGES)
+    logger.info("DI container wired to handler packages")
 
     # Start Vault background refresh now that the event loop is running
     if secret_loader is not None:
