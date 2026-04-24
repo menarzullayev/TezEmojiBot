@@ -480,6 +480,74 @@ async def execute_broadcast(bot: Bot, payload: dict, user_ids: list[int]) -> dic
     return {"success": success, "failed": failed, "total": len(user_ids)}
 
 
+async def execute_segmented_broadcast(bot: Bot, payloads_by_lang: dict[str, dict], grouped_users: dict[str, list[int]]) -> dict:
+    success = 0
+    failed = 0
+    total = 0
+    
+    # Pre-build keyboards and entities for each payload to optimize
+    processed_payloads = {}
+    for lang, payload in payloads_by_lang.items():
+        kb = build_broadcast_keyboard(payload.get("buttons", []))
+        raw_entities = payload.get("entities", [])
+        entities = [MessageEntity(**e) for e in raw_entities] if raw_entities else None
+        processed_payloads[lang] = {
+            "type": payload.get("type", "text"),
+            "text": payload.get("text", ""),
+            "file_id": payload.get("file_id"),
+            "entities": entities,
+            "kb": kb
+        }
+        
+    fallback_lang = "uz"
+
+    for lang, user_ids in grouped_users.items():
+        p: dict | None = None
+        # Select payload: match lang, or fallback
+        if lang in processed_payloads:
+            p = processed_payloads[lang]
+        elif fallback_lang in processed_payloads:
+            p = processed_payloads[fallback_lang]
+        else:
+            # If no fallback available, use the first available payload
+            p = next(iter(processed_payloads.values())) if processed_payloads else None
+            
+        if not p:
+            continue
+            
+        btype = p["type"]
+        text = p["text"]
+        file_id = p["file_id"]
+        entities = p["entities"]
+        kb = p["kb"]
+        
+        total += len(user_ids)
+
+        for uid in user_ids:
+            try:
+                if btype == "text":
+                    await bot.send_message(uid, text, entities=entities, reply_markup=kb)
+                elif btype == "photo":
+                    if not file_id:
+                        raise ValueError("photo broadcast payload is missing file_id")
+                    await bot.send_photo(
+                        uid, cast(str | InputFile, file_id), caption=text or None,
+                        caption_entities=entities or None, reply_markup=kb,
+                    )
+                elif btype == "video":
+                    if not file_id:
+                        raise ValueError("video broadcast payload is missing file_id")
+                    await bot.send_video(
+                        uid, cast(str | InputFile, file_id), caption=text or None,
+                        caption_entities=entities or None, reply_markup=kb,
+                    )
+                success += 1
+            except Exception:
+                failed += 1
+
+    return {"success": success, "failed": failed, "total": total}
+
+
 def build_broadcast_keyboard(buttons: list[dict]) -> InlineKeyboardMarkup | None:
     if not buttons:
         return None

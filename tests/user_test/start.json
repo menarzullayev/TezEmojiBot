@@ -1,0 +1,247 @@
+{
+ "name": "Emoji downloader",
+ "type": "bot_chat",
+ "id": 8678767309,
+ "messages": [
+  {
+   "id": 29199,
+   "type": "message",
+   "date": "2026-04-25T02:47:34",
+   "date_unixtime": "1777067254",
+   "from": "narzullayev.me",
+   "from_id": "user7334856708",
+   "text": [
+    {
+     "type": "bot_command",
+     "text": "/start"
+    }
+   ],
+   "text_entities": [
+    {
+     "type": "bot_command",
+     "text": "/start"
+    }
+   ]
+  },
+  {
+   "id": 29200,
+   "type": "message",
+   "date": "2026-04-25T02:47:35",
+   "date_unixtime": "1777067255",
+   "from": "Emoji downloader",
+   "from_id": "user8678767309",
+   "text": [
+    {
+     "type": "custom_emoji",
+     "text": "👋",
+     "document_id": "stickers/sticker.webp"
+    },
+    " Salom! Men ",
+    {
+     "type": "mention",
+     "text": "@TezEmojiBot"
+    },
+    " man.\n\nMenga premium emoji yoki stiker yuboring, men sizga barcha formatlarda taqdim etaman:\n",
+    {
+     "type": "custom_emoji",
+     "text": "✅",
+     "document_id": "stickers/AnimatedSticker.tgs"
+    },
+    " ",
+    {
+     "type": "custom_emoji",
+     "text": "📦",
+     "document_id": "stickers/AnimatedSticker (1).tgs"
+    },
+    " .zip (Arxiv)\n",
+    {
+     "type": "custom_emoji",
+     "text": "✅",
+     "document_id": "stickers/AnimatedSticker.tgs"
+    },
+    " ",
+    {
+     "type": "custom_emoji",
+     "text": "🎞",
+     "document_id": "stickers/AnimatedSticker (2).tgs"
+    },
+    " .tgs (Lottie)\n",
+    {
+     "type": "custom_emoji",
+     "text": "✅",
+     "document_id": "stickers/AnimatedSticker.tgs"
+    },
+    " ",
+    {
+     "type": "custom_emoji",
+     "text": "🖼",
+     "document_id": "stickers/AnimatedSticker (3).tgs"
+    },
+    " .webp (Rasm)\n",
+    {
+     "type": "custom_emoji",
+     "text": "✅",
+     "document_id": "stickers/AnimatedSticker.tgs"
+    },
+    " ",
+    {
+     "type": "custom_emoji",
+     "text": "🎞",
+     "document_id": "stickers/AnimatedSticker (2).tgs"
+    },
+    " .gif (Animatsiya)\n",
+    {
+     "type": "custom_emoji",
+     "text": "✅",
+     "document_id": "stickers/AnimatedSticker.tgs"
+    },
+    " ",
+    {
+     "type": "custom_emoji",
+     "text": "📹",
+     "document_id": "stickers/AnimatedSticker (4).tgs"
+    },
+    " .mp4 (Video)\n\nShuningdek, butun packni yuklab olishim ham mumkin!"
+   ],
+   "text_entities": [
+    {
+     "type": "custom_emoji",
+     "text": "👋",
+     "document_id": "stickers/sticker.webp"
+    },
+    {
+     "type": "plain",
+     "text": " Salom! Men "
+    },
+    {
+     "type": "mention",
+     "text": "@TezEmojiBot"
+    },
+    {
+     "type": "plain",
+     "text": " man.\n\nMenga premium emoji yoki stiker yuboring, men sizga barcha formatlarda taqdim etaman:\n"
+    },
+    {
+     "type": "custom_emoji",
+     "text": "✅",
+     "document_id": "stickers/AnimatedSticker.tgs"
+    },
+    {
+     "type": "plain",
+     "text": " "
+    },
+    {
+     "type": "custom_emoji",
+     "text": "📦",
+     "document_id": "stickers/AnimatedSticker (1).tgs"
+    },
+    {
+     "type": "plain",
+     "text": " .zip (Arxiv)\n"
+    },
+    {
+     "type": "custom_emoji",
+     "text": "✅",
+     "document_id": "stickers/AnimatedSticker.tgs"
+    },
+    {
+     "type": "plain",
+     "text": " "
+    },
+    {
+     "type": "custom_emoji",
+     "text": "🎞",
+     "document_id": "stickers/AnimatedSticker (2).tgs"
+    },
+    {
+     "type": "plain",
+     "text": " .tgs (Lottie)\n"
+    },
+    {
+     "type": "custom_emoji",
+     "text": "✅",
+     "document_id": "stickers/AnimatedSticker.tgs"
+    },
+    {
+     "type": "plain",
+     "text": " "
+    },
+    {
+     "type": "custom_emoji",
+     "text": "🖼",
+     "document_id": "stickers/AnimatedSticker (3).tgs"
+    },
+    {
+     "type": "plain",
+     "text": " .webp (Rasm)\n"
+    },
+    {
+     "type": "custom_emoji",
+     "text": "✅",
+     "document_id": "stickers/AnimatedSticker.tgs"
+    },
+    {
+     "type": "plain",
+     "text": " "
+    },
+    {
+     "type": "custom_emoji",
+     "text": "🎞",
+     "document_id": "stickers/AnimatedSticker (2).tgs"
+    },
+    {
+     "type": "plain",
+     "text": " .gif (Animatsiya)\n"
+    },
+    {
+     "type": "custom_emoji",
+     "text": "✅",
+     "document_id": "stickers/AnimatedSticker.tgs"
+    },
+    {
+     "type": "plain",
+     "text": " "
+    },
+    {
+     "type": "custom_emoji",
+     "text": "📹",
+     "document_id": "stickers/AnimatedSticker (4).tgs"
+    },
+    {
+     "type": "plain",
+     "text": " .mp4 (Video)\n\nShuningdek, butun packni yuklab olishim ham mumkin!"
+    }
+   ],
+   "inline_bot_buttons": [
+    [
+     {
+      "type": "callback",
+      "text": "O'zbekcha",
+      "dataBase64": "c2V0bGFuZzp1eg",
+      "data": ""
+     },
+     {
+      "type": "callback",
+      "text": "Русский",
+      "dataBase64": "c2V0bGFuZzpydQ",
+      "data": ""
+     }
+    ],
+    [
+     {
+      "type": "callback",
+      "text": "English",
+      "dataBase64": "c2V0bGFuZzplbg",
+      "data": ""
+     },
+     {
+      "type": "callback",
+      "text": "Türkçe",
+      "dataBase64": "c2V0bGFuZzp0cg",
+      "data": ""
+     }
+    ]
+   ]
+  }
+ ]
+}

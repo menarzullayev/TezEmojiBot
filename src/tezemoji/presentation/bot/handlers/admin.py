@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 import time
 
-from aiogram import Bot, Router, types
+from aiogram import Bot, F, Router, types
 from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
@@ -24,8 +24,26 @@ router = Router()
 
 
 class BroadcastStates(StatesGroup):
-    waiting_content = State()
+    waiting_lang_selection = State()
+    waiting_dynamic_content = State()
     waiting_sched_content = State()
+
+AVAILABLE_LANGS = [("🇺🇿 UZ", "uz"), ("🇷🇺 RU", "ru"), ("🇬🇧 EN", "en"), ("🇹🇷 TR", "tr")]
+
+def build_lang_selection_kb(selected_langs: list[str]) -> types.InlineKeyboardMarkup:
+    rows = []
+    row = []
+    for text, code in AVAILABLE_LANGS:
+        check = "✅ " if code in selected_langs else ""
+        row.append(types.InlineKeyboardButton(text=f"{check}{text}", callback_data=f"bclang:{code}"))
+        if len(row) == 2:
+            rows.append(row)
+            row = []
+    if row:
+        rows.append(row)
+    
+    rows.append([types.InlineKeyboardButton(text="➡️ Davom etish", callback_data="bclang:next")])
+    return types.InlineKeyboardMarkup(inline_keyboard=rows)
 
 
 class SetAdStates(StatesGroup):
@@ -170,25 +188,70 @@ async def cmd_broadcast(message: types.Message, state: FSMContext, bot: Bot):
         logger.info("Broadcast: admin={}, sent={}, failed={}", message.from_user.id, result["success"], result["failed"])
         return
 
-    # FSM mode: prompt for rich content
-    await state.set_state(BroadcastStates.waiting_content)
+    # FSM mode: prompt for language selection
+    await state.set_state(BroadcastStates.waiting_lang_selection)
+    await state.update_data(selected_langs=["uz"])
+    
     await message.answer(
-        "📢 <b>Broadcast Pro</b>\n\n"
-        "Matn, rasm yoki video yuboring.\n"
-        "Inline tugmalar: <code>[Matn|https://url.com]</code>\n\n"
+        "📢 <b>Broadcast Pro (Segmentlangan)</b>\n\n"
+        "Qaysi til guruhlariga xabar yubormoqchisiz? Tanlang:\n"
         "Bekor qilish: <code>/cancel</code>",
+        reply_markup=build_lang_selection_kb(["uz"]),
         parse_mode="HTML",
     )
 
 
-@router.message(Command("cancel"), BroadcastStates.waiting_content)
+@router.message(Command("cancel"), BroadcastStates.waiting_lang_selection)
+@router.message(Command("cancel"), BroadcastStates.waiting_dynamic_content)
 async def cancel_broadcast(message: types.Message, state: FSMContext):
     await state.clear()
     await message.answer(apply_premium_emojis("❌ Broadcast bekor qilindi."))
 
 
-@router.message(BroadcastStates.waiting_content)
-async def handle_broadcast_content(message: types.Message, state: FSMContext, bot: Bot):
+@router.callback_query(F.data.startswith("bclang:"), BroadcastStates.waiting_lang_selection)
+async def handle_bclang_toggle(callback: types.CallbackQuery, state: FSMContext):
+    if not callback.from_user or not admin_service.is_admin(callback.from_user.id):
+        return
+    if not callback.data:
+        return
+        
+    action = callback.data.split(":")[1]
+    data = await state.get_data()
+    selected_langs = data.get("selected_langs", [])
+    
+    if action == "next":
+        if not selected_langs:
+            await callback.answer("Kamida 1 ta til tanlang!", show_alert=True)
+            return
+            
+        await state.update_data(current_lang_idx=0, payloads={})
+        await state.set_state(BroadcastStates.waiting_dynamic_content)
+        
+        first_lang = selected_langs[0]
+        if isinstance(callback.message, types.Message):
+            await callback.message.edit_text(
+                f"📢 <b>Broadcast Pro</b>\n\n"
+                f"Hozirgi navbat: <b>{first_lang.upper()}</b> tili uchun.\n"
+                f"Matn, rasm yoki video yuboring.\n"
+                f"Inline tugmalar: <code>[Matn|https://url.com]</code>\n\n"
+                f"Bekor qilish: <code>/cancel</code>",
+                parse_mode="HTML"
+            )
+        return
+        
+    if action in selected_langs:
+        selected_langs.remove(action)
+    else:
+        selected_langs.append(action)
+        
+    await state.update_data(selected_langs=selected_langs)
+    if isinstance(callback.message, types.Message):
+        await callback.message.edit_reply_markup(reply_markup=build_lang_selection_kb(selected_langs))
+    await callback.answer()
+
+
+@router.message(BroadcastStates.waiting_dynamic_content)
+async def handle_broadcast_dynamic_content(message: types.Message, state: FSMContext, bot: Bot):
     if not message.from_user or not admin_service.is_admin(message.from_user.id):
         await state.clear()
         return
@@ -197,17 +260,36 @@ async def handle_broadcast_content(message: types.Message, state: FSMContext, bo
     if not payload:
         await message.answer(apply_premium_emojis("⚠️ Faqat matn, rasm yoki video yuboring."))
         return
-
-    await state.clear()
-    user_ids = await user_repository.get_all_active_user_ids()
-    status_msg = await message.answer(admin_service.build_broadcast_prompt(len(user_ids)), parse_mode="HTML")
-    result = await admin_service.execute_broadcast(bot, payload, user_ids)
-    await status_msg.edit_text(
-        admin_service.build_broadcast_result(result["success"], result["failed"], result["total"]),
-        parse_mode="HTML",
-    )
-    logger.info("Broadcast Pro: admin={}, type={}, sent={}, failed={}",
-                message.from_user.id, payload["type"], result["success"], result["failed"])
+        
+    data = await state.get_data()
+    selected_langs = data.get("selected_langs", [])
+    current_lang_idx = data.get("current_lang_idx", 0)
+    payloads = data.get("payloads", {})
+    
+    current_lang = selected_langs[current_lang_idx]
+    payloads[current_lang] = payload
+    
+    current_lang_idx += 1
+    if current_lang_idx < len(selected_langs):
+        await state.update_data(current_lang_idx=current_lang_idx, payloads=payloads)
+        next_lang = selected_langs[current_lang_idx]
+        await message.answer(
+            f"✅ <b>{current_lang.upper()}</b> uchun xabar qabul qilindi.\n\n"
+            f"Navbat: <b>{next_lang.upper()}</b> tili uchun xabar yuboring:\n"
+            f"Bekor qilish uchun: <code>/cancel</code>",
+            parse_mode="HTML"
+        )
+    else:
+        await state.clear()
+        grouped_users = await user_repository.get_active_users_grouped_by_lang()
+        total_users = sum(len(users) for users in grouped_users.values())
+        status_msg = await message.answer(admin_service.build_broadcast_prompt(total_users), parse_mode="HTML")
+        result = await admin_service.execute_segmented_broadcast(bot, payloads, grouped_users)
+        await status_msg.edit_text(
+            admin_service.build_broadcast_result(result["success"], result["failed"], result["total"]),
+            parse_mode="HTML",
+        )
+        logger.info("Segmented Broadcast: admin={}, sent={}, failed={}", message.from_user.id, result["success"], result["failed"])
 
 
 # ─── /schedbroadcast — Rejalashtirilgan broadcast ────────────────────────────

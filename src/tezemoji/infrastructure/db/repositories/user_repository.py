@@ -277,6 +277,19 @@ async def get_all_active_user_ids() -> list[int]:
         return [row["user_id"] for row in rows]
 
 
+async def get_active_users_grouped_by_lang() -> dict[str, list[int]]:
+    async with db_session() as conn:
+        rows = await conn.fetch("SELECT user_id, language FROM users WHERE is_banned = FALSE")
+        
+        grouped: dict[str, list[int]] = {}
+        for row in rows:
+            lang = row["language"] or config.DEFAULT_LANG
+            if lang not in grouped:
+                grouped[lang] = []
+            grouped[lang].append(row["user_id"])
+        return grouped
+
+
 # ── Transactional helpers (accept an existing connection from UnitOfWork) ──────
 
 async def _ban_user_tx(conn, user_id: int, reason: str, banned_by: int) -> bool:
