@@ -88,6 +88,21 @@ async def cmd_lang(message: types.Message):
     view = await user_service.build_language_selector_view(message.from_user.id)
     await message.answer(view["text"], reply_markup=view["reply_markup"])
 
+@router.callback_query(F.data.startswith("onboard:"))
+async def handle_onboard_lang(callback: CallbackQuery):
+    """Step 2 of onboarding: lang selected → edit msg → short welcome + single CTA."""
+    if not callback.data or not isinstance(callback.message, types.Message):
+        return
+    new_lang = callback.data.split(":")[1]
+    await user_repository.set_user_lang(callback.from_user.id, new_lang)
+    await callback.answer()
+    await callback.message.edit_text(
+        texts.get_text("welcome_after_lang", new_lang),
+        parse_mode="HTML",
+    )
+    logger.info("🌐 Onboarding til: user_id={}, lang={}", callback.from_user.id, new_lang)
+
+
 @router.callback_query(F.data.startswith("setlang:"))
 async def handle_set_lang(callback: CallbackQuery):
     if not callback.data or not isinstance(callback.message, types.Message):

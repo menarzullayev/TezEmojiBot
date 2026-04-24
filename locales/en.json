@@ -83,5 +83,7 @@
   "format_apng": "APNG — animated PNG for Discord/iMessage",
   "format_emoji": "Emoji — 100×100 custom emoji size",
   "error_generic": "<tg-emoji emoji-id='5852812849780362931'>❌</tg-emoji> Something went wrong. Please try again later.",
-  "error_banned": "<tg-emoji emoji-id='5852812849780362931'>❌</tg-emoji> You are banned."
+  "error_banned": "<tg-emoji emoji-id='5852812849780362931'>❌</tg-emoji> You are banned.",
+  "lang_select_prompt": "🌍 <b>Please select your language</b>\nIltimos, tilni tanlang\nПожалуйста, выберите язык\nLütfen dilinizi seçin",
+  "welcome_after_lang": "<tg-emoji emoji-id='6008263495932448198'>👋</tg-emoji> <b>Welcome to TezEmojiBot!</b>\n\nSend any Telegram <b>sticker</b> or <b>premium emoji</b> — I'll convert it to your desired format.\n\n🎯 To get started, send a sticker."
 }

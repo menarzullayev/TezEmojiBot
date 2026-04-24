@@ -83,5 +83,7 @@
   "format_apng": "APNG — анимированный PNG для Discord/iMessage",
   "format_emoji": "Emoji — размер кастомного эмодзи 100×100",
   "error_generic": "<tg-emoji emoji-id='5852812849780362931'>❌</tg-emoji> Произошла ошибка. Попробуйте позже.",
-  "error_banned": "<tg-emoji emoji-id='5852812849780362931'>❌</tg-emoji> Вы заблокированы."
+  "error_banned": "<tg-emoji emoji-id='5852812849780362931'>❌</tg-emoji> Вы заблокированы.",
+  "lang_select_prompt": "🌍 <b>Please select your language</b>\nIltimos, tilni tanlang\nПожалуйста, выберите язык\nLütfen dilinizi seçin",
+  "welcome_after_lang": "<tg-emoji emoji-id='6008263495932448198'>👋</tg-emoji> <b>Добро пожаловать в TezEmojiBot!</b>\n\nОтправьте любой <b>стикер</b> или <b>premium emoji</b> — я конвертирую в нужный формат.\n\n🎯 Чтобы начать — отправьте один стикер."
 }

@@ -83,5 +83,7 @@
   "format_apng": "APNG — Discord/iMessage uchun animatsiyali PNG",
   "format_emoji": "Emoji — 100×100 custom emoji o'lcham",
   "error_generic": "<tg-emoji emoji-id='5852812849780362931'>❌</tg-emoji> Xatolik yuz berdi. Keyinroq qayta urinib ko'ring.",
-  "error_banned": "<tg-emoji emoji-id='5852812849780362931'>❌</tg-emoji> Siz bloklangansiz."
+  "error_banned": "<tg-emoji emoji-id='5852812849780362931'>❌</tg-emoji> Siz bloklangansiz.",
+  "lang_select_prompt": "🌍 <b>Please select your language</b>\nIltimos, tilni tanlang\nПожалуйста, выберите язык\nLütfen dilinizi seçin",
+  "welcome_after_lang": "<tg-emoji emoji-id='6008263495932448198'>👋</tg-emoji> <b>TezEmojiBot'ga xush kelibsiz!</b>\n\nIstalgan Telegram <b>stiker</b> yoki <b>premium emoji</b> yuboring — men kerakli formatga o'girib beraman.\n\n🎯 Boshlash uchun bitta stiker yuboring."
 }

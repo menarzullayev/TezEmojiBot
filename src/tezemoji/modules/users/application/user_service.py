@@ -131,6 +131,7 @@ async def get_history_view(user_id: int, limit: int = 10) -> dict:
 
 
 def language_keyboard() -> InlineKeyboardMarkup:
+    """Returning-user lang selector — callback: setlang:XX."""
     return InlineKeyboardMarkup(inline_keyboard=[
         [
             InlineKeyboardButton(text="O'zbekcha", callback_data="setlang:uz", icon_custom_emoji_id=config.PREMIUM_EMOJIS["UZ"]),
@@ -143,14 +144,35 @@ def language_keyboard() -> InlineKeyboardMarkup:
     ])
 
 
+def onboarding_keyboard() -> InlineKeyboardMarkup:
+    """New-user onboarding — callback: onboard:XX. Step 1 of 2."""
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [
+            InlineKeyboardButton(text="🇺🇿 O'zbekcha", callback_data="onboard:uz"),
+            InlineKeyboardButton(text="🇬🇧 English", callback_data="onboard:en"),
+        ],
+        [
+            InlineKeyboardButton(text="🇷🇺 Русский", callback_data="onboard:ru"),
+            InlineKeyboardButton(text="🇹🇷 Türkçe", callback_data="onboard:tr"),
+        ],
+    ])
+
+
 async def build_welcome_view(user_id: int, is_new: bool) -> dict:
     lang = await user_repository.get_user_lang(user_id)
-    view = {
+    if is_new:
+        # Step 1: lang isolation — no content, just multilingual selector
+        return {
+            "lang": lang,
+            "text": texts.get_text("lang_select_prompt", "uz"),
+            "reply_markup": onboarding_keyboard(),
+        }
+    # Returning user: full welcome
+    return {
         "lang": lang,
         "text": texts.get_text("welcome", lang, bot_username=config.BOT_USERNAME),
-        "reply_markup": language_keyboard() if is_new else None,
+        "reply_markup": None,
     }
-    return view
 
 
 async def build_language_selector_view(user_id: int) -> dict:
