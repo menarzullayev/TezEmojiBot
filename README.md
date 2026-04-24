@@ -166,20 +166,25 @@ sudo systemctl status tezemojibot   # Holat tekshirish
 
 ```
 TezEmojiBot/
-├── main_bot.py          # Botning asosiy kirish nuqtasi
-├── config.py            # BOT_TOKEN, ADMIN_IDS, sozlamalar
-├── requirements.txt     # Python kutubxonalar ro'yxati
-├── deploy.sh            # Deploy skripti
-├── handlers/
-│   ├── user.py          # Foydalanuvchi buyruqlari (emoji, stiker, pack)
-│   └── admin.py         # Admin panel (statistika, broadcast)
-├── utils/
-│   └── processor.py     # Fayl konvertatsiya logikasi (TGS/WebM → GIF/MP4/WebP)
-├── db/
-│   └── database.py      # SQLite: foydalanuvchilar va statistika
-├── downloads/           # Yuklab olingan fayllar (vaqtinchalik)
-└── temp/                # Render jarayoni uchun vaqtinchalik papkalar (UUID)
+├── src/tezemoji/        # Canonical source tree
+│   ├── config/          # Sozlamalar va runtime config
+│   ├── domain/          # Domain entities va events
+│   ├── infrastructure/  # DB, observability, queue, API, secrets
+│   ├── modules/         # Premium, processing, admin, users, shared logic
+│   ├── presentation/    # Telegram handler va middleware qatlamlari
+│   ├── runtime/         # Bot, worker va internal API entrypoint logic
+│   └── legacy/          # Deprecated compatibility imports
+├── tests/               # Unit / integration / e2e testlar
+├── monitoring/          # Prometheus + Grafana assets
+├── scripts/             # Ops va validation scriptlar
+├── main_bot.py          # Bot entrypoint
+├── main_worker.py       # Worker entrypoint
+└── main_internal.py     # Internal API entrypoint
 ```
+
+`src/tezemoji/` yagona canonical source hisoblanadi. Root-level flat modullar
+(`handlers/`, `middleware/`, `utils/`, `db/`) endi ishlatilmaydi; eski importlar
+uchun vaqtinchalik compatibility qatlam `tezemoji.legacy.*` ostida saqlanadi.
 
 ---
 

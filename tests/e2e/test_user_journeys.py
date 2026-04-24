@@ -5,8 +5,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from aiogram import types
 
-from handlers.premium import cmd_promo
-from handlers.user import cmd_invite, cmd_start, cmd_stats
+from tezemoji.presentation.bot.handlers.premium import cmd_promo
+from tezemoji.presentation.bot.handlers.user import cmd_invite, cmd_start, cmd_stats
 
 
 @pytest.mark.asyncio

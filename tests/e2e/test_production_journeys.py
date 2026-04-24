@@ -6,8 +6,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from aiogram import types
 
-from handlers.admin import cmd_broadcast
-from handlers.premium import cmd_premium, handle_buy
+from tezemoji.presentation.bot.handlers.admin import cmd_broadcast
+from tezemoji.presentation.bot.handlers.premium import cmd_premium, handle_buy
 from tezemoji.runtime import internal_api
 
 

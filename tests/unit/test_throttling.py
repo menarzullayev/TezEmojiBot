@@ -23,7 +23,7 @@ def _make_handler():
 
 @pytest.mark.asyncio
 async def test_non_message_passes_through():
-    from middleware.throttling import ThrottlingMiddleware
+    from tezemoji.presentation.bot.middleware.throttling import ThrottlingMiddleware
     mw = ThrottlingMiddleware()
     handler = _make_handler()
     event = MagicMock(spec=types.CallbackQuery)  # not a Message
@@ -34,7 +34,7 @@ async def test_non_message_passes_through():
 
 @pytest.mark.asyncio
 async def test_message_without_from_user_passes_through():
-    from middleware.throttling import ThrottlingMiddleware
+    from tezemoji.presentation.bot.middleware.throttling import ThrottlingMiddleware
     mw = ThrottlingMiddleware()
     handler = _make_handler()
     msg = MagicMock(spec=types.Message)
@@ -49,11 +49,11 @@ async def test_message_without_from_user_passes_through():
 @pytest.mark.asyncio
 @pytest.mark.parametrize("cmd", ["/start", "/lang", "/help", "/settings"])
 async def test_exempt_commands_bypass_throttle(cmd):
-    from middleware.throttling import ThrottlingMiddleware
+    from tezemoji.presentation.bot.middleware.throttling import ThrottlingMiddleware
     mw = ThrottlingMiddleware()
     handler = _make_handler()
     msg = _make_message(text=cmd)
-    with patch("config.redis_client") as mock_redis:
+    with patch("tezemoji.config.settings.redis_client") as mock_redis:
         mock_redis.set = AsyncMock(return_value=None)
         await mw(handler, msg, {})
     handler.assert_called_once()
@@ -63,11 +63,11 @@ async def test_exempt_commands_bypass_throttle(cmd):
 @pytest.mark.asyncio
 async def test_exempt_command_with_bot_mention():
     """'/start@mybot' should also be exempt."""
-    from middleware.throttling import ThrottlingMiddleware
+    from tezemoji.presentation.bot.middleware.throttling import ThrottlingMiddleware
     mw = ThrottlingMiddleware()
     handler = _make_handler()
     msg = _make_message(text="/start@tezemojibot")
-    with patch("config.redis_client") as mock_redis:
+    with patch("tezemoji.config.settings.redis_client") as mock_redis:
         mock_redis.set = AsyncMock(return_value=None)
         await mw(handler, msg, {})
     handler.assert_called_once()
@@ -79,11 +79,11 @@ async def test_exempt_command_with_bot_mention():
 @pytest.mark.asyncio
 async def test_first_message_allowed():
     """Redis SET nx=True returns truthy → first message passes."""
-    from middleware.throttling import ThrottlingMiddleware
+    from tezemoji.presentation.bot.middleware.throttling import ThrottlingMiddleware
     mw = ThrottlingMiddleware(rate_limit=1.0)
     handler = _make_handler()
     msg = _make_message(text="hello", user_id=5)
-    with patch("config.redis_client") as mock_redis:
+    with patch("tezemoji.config.settings.redis_client") as mock_redis:
         mock_redis.set = AsyncMock(return_value=True)  # SET succeeded
         await mw(handler, msg, {})
     handler.assert_called_once()
@@ -92,11 +92,11 @@ async def test_first_message_allowed():
 @pytest.mark.asyncio
 async def test_throttled_message_dropped():
     """Redis SET nx=True returns None/falsy → message dropped silently."""
-    from middleware.throttling import ThrottlingMiddleware
+    from tezemoji.presentation.bot.middleware.throttling import ThrottlingMiddleware
     mw = ThrottlingMiddleware(rate_limit=1.0)
     handler = _make_handler()
     msg = _make_message(text="hello", user_id=5)
-    with patch("config.redis_client") as mock_redis:
+    with patch("tezemoji.config.settings.redis_client") as mock_redis:
         mock_redis.set = AsyncMock(return_value=None)  # already set
         result = await mw(handler, msg, {})
     handler.assert_not_called()
@@ -105,10 +105,10 @@ async def test_throttled_message_dropped():
 
 @pytest.mark.asyncio
 async def test_throttle_key_format():
-    from middleware.throttling import ThrottlingMiddleware
+    from tezemoji.presentation.bot.middleware.throttling import ThrottlingMiddleware
     mw = ThrottlingMiddleware(rate_limit=1.0)
     msg = _make_message(text="test", user_id=77)
-    with patch("config.redis_client") as mock_redis:
+    with patch("tezemoji.config.settings.redis_client") as mock_redis:
         mock_redis.set = AsyncMock(return_value=True)
         await mw(_make_handler(), msg, {})
     call_args = mock_redis.set.call_args
@@ -117,10 +117,10 @@ async def test_throttle_key_format():
 
 @pytest.mark.asyncio
 async def test_throttle_key_uses_rate_limit_ttl():
-    from middleware.throttling import ThrottlingMiddleware
+    from tezemoji.presentation.bot.middleware.throttling import ThrottlingMiddleware
     mw = ThrottlingMiddleware(rate_limit=2.0)
     msg = _make_message(text="test", user_id=77)
-    with patch("config.redis_client") as mock_redis:
+    with patch("tezemoji.config.settings.redis_client") as mock_redis:
         mock_redis.set = AsyncMock(return_value=True)
         await mw(_make_handler(), msg, {})
     call_kwargs = mock_redis.set.call_args[1]
@@ -132,11 +132,11 @@ async def test_throttle_key_uses_rate_limit_ttl():
 @pytest.mark.asyncio
 async def test_redis_down_allows_through():
     """If Redis raises, middleware must NOT block the message."""
-    from middleware.throttling import ThrottlingMiddleware
+    from tezemoji.presentation.bot.middleware.throttling import ThrottlingMiddleware
     mw = ThrottlingMiddleware()
     handler = _make_handler()
     msg = _make_message(text="hello")
-    with patch("config.redis_client") as mock_redis:
+    with patch("tezemoji.config.settings.redis_client") as mock_redis:
         mock_redis.set = AsyncMock(side_effect=ConnectionError("Redis down"))
         await mw(handler, msg, {})
     handler.assert_called_once()

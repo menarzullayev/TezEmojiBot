@@ -3,7 +3,7 @@ from __future__ import annotations
 """Tests for utils/texts.py — get_text, get_progress_bar, strip_html, coverage of all langs."""
 import pytest
 
-from utils.texts import TEXTS, get_progress_bar, get_text, strip_html
+from tezemoji.modules.shared.texts import TEXTS, get_progress_bar, get_text, strip_html
 
 LANGS = ["uz", "ru", "en"]
 

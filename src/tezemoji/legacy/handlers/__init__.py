@@ -1,0 +1,2 @@
+"""Deprecated handler compatibility package."""
+

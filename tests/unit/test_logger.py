@@ -26,13 +26,13 @@ def _make_loguru_message(msg="Test error", **kwargs):
 # ─── get_recent_errors ───────────────────────────────────────────────────────
 
 def test_get_recent_errors_empty():
-    from utils.logger import _error_store, get_recent_errors
+    from tezemoji.infrastructure.observability.logger import _error_store, get_recent_errors
     _error_store.clear()
     assert get_recent_errors() == []
 
 
 def test_get_recent_errors_returns_newest_first():
-    from utils.logger import _error_store, get_recent_errors
+    from tezemoji.infrastructure.observability.logger import _error_store, get_recent_errors
     _error_store.clear()
     _error_store.append({"message": "first"})
     _error_store.append({"message": "second"})
@@ -44,7 +44,7 @@ def test_get_recent_errors_returns_newest_first():
 
 
 def test_get_recent_errors_respects_count():
-    from utils.logger import _error_store, get_recent_errors
+    from tezemoji.infrastructure.observability.logger import _error_store, get_recent_errors
     _error_store.clear()
     for i in range(20):
         _error_store.append({"message": f"error {i}"})
@@ -53,7 +53,7 @@ def test_get_recent_errors_respects_count():
 
 
 def test_get_recent_errors_count_exceeds_store():
-    from utils.logger import _error_store, get_recent_errors
+    from tezemoji.infrastructure.observability.logger import _error_store, get_recent_errors
     _error_store.clear()
     _error_store.append({"message": "only one"})
     result = get_recent_errors(10)
@@ -63,7 +63,7 @@ def test_get_recent_errors_count_exceeds_store():
 # ─── _error_sink ─────────────────────────────────────────────────────────────
 
 def test_error_sink_appends_to_store():
-    from utils.logger import _error_sink, _error_store
+    from tezemoji.infrastructure.observability.logger import _error_sink, _error_store
     _error_store.clear()
     msg = _make_loguru_message("Something broke")
     _error_sink(msg)
@@ -71,7 +71,7 @@ def test_error_sink_appends_to_store():
 
 
 def test_error_sink_stores_correct_fields():
-    from utils.logger import _error_sink, _error_store
+    from tezemoji.infrastructure.observability.logger import _error_sink, _error_store
     _error_store.clear()
     msg = _make_loguru_message("DB connection failed", module="database", function="init_db", line=42)
     _error_sink(msg)
@@ -86,7 +86,7 @@ def test_error_sink_stores_correct_fields():
 
 def test_error_sink_maxlen_50():
     """Store should not grow beyond 50 entries (deque maxlen)."""
-    from utils.logger import _error_sink, _error_store
+    from tezemoji.infrastructure.observability.logger import _error_sink, _error_store
     _error_store.clear()
     for i in range(60):
         _error_sink(_make_loguru_message(f"error {i}"))
@@ -96,7 +96,7 @@ def test_error_sink_maxlen_50():
 
 
 def test_error_sink_oldest_dropped_at_capacity():
-    from utils.logger import _error_sink, _error_store
+    from tezemoji.infrastructure.observability.logger import _error_sink, _error_store
     _error_store.clear()
     for i in range(50):
         _error_sink(_make_loguru_message(f"msg {i}"))

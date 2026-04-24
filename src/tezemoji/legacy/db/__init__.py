@@ -1,0 +1,2 @@
+"""Deprecated db compatibility package."""
+

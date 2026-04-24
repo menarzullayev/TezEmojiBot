@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from utils.processor import (
+from tezemoji.modules.processing.infrastructure.processor import (
     convert_video_to_webm,
     create_workspace,
     detect_sticker_type,
@@ -109,7 +109,7 @@ async def test_process_webm_to_raster_calls_ffmpeg_twice():
 
 def test_middleware_throttling_exempts_start():
     """ThrottlingMiddleware should not rate-limit /start command."""
-    from middleware.throttling import ThrottlingMiddleware
+    from tezemoji.presentation.bot.middleware.throttling import ThrottlingMiddleware
     mw = ThrottlingMiddleware()
     assert "/start" in mw.EXEMPT_COMMANDS
     assert "/help" in mw.EXEMPT_COMMANDS

@@ -10,7 +10,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from aiogram import types
 
-from handlers.user import (
+from tezemoji.presentation.bot.handlers.user import (
     cmd_start,
     handle_cancel,  # type: ignore[attr-defined]
     handle_format_selection,
