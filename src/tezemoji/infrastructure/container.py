@@ -28,6 +28,7 @@ from tezemoji.infrastructure.db.repositories.adapters import (
     PremiumRepositoryAdapter,
     UserRepositoryAdapter,
 )
+from tezemoji.infrastructure.queue.adapters import CeleryTaskQueueAdapter
 
 
 async def _init_pool() -> AsyncGenerator[asyncpg.Pool, None]:
@@ -76,6 +77,7 @@ class Container(containers.DeclarativeContainer):
     analytics_repo: providers.Singleton[AnalyticsRepositoryAdapter] = providers.Singleton(AnalyticsRepositoryAdapter)
     ad_repo: providers.Singleton[AdRepositoryAdapter] = providers.Singleton(AdRepositoryAdapter)
     audit_repo: providers.Singleton[AuditRepositoryAdapter] = providers.Singleton(AuditRepositoryAdapter)
+    task_queue: providers.Singleton[CeleryTaskQueueAdapter] = providers.Singleton(CeleryTaskQueueAdapter)
 
 
 # Module-level singleton — import and use everywhere

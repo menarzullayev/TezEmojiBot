@@ -28,6 +28,7 @@ from aiogram.types import (
 from loguru import logger
 
 from tezemoji.config import settings as config
+from tezemoji.infrastructure.container import container
 from tezemoji.infrastructure.db.repositories import (
     analytics_repository,
     cache_repository,
@@ -48,7 +49,6 @@ from tezemoji.modules.processing.infrastructure.processor import (
 )
 from tezemoji.modules.shared import manager, texts
 from tezemoji.modules.users.application import user_service
-from tezemoji.runtime.tasks import process_sticker_task, process_video_to_webm_task
 
 router = Router()
 
@@ -335,7 +335,7 @@ async def handle_batch_format(callback: CallbackQuery, bot: Bot):
                     shutil.rmtree(workspace)
                 continue
 
-            process_sticker_task.delay(
+            container.task_queue().enqueue_sticker(
                 callback.message.chat.id,
                 status_msg.message_id,
                 actual_type,
@@ -414,7 +414,7 @@ async def handle_video_msg(message: types.Message, bot: Bot):
         file_path = file_info.file_path or ""
         await bot.download_file(file_path, raw_path)
 
-        process_video_to_webm_task.delay(
+        container.task_queue().enqueue_video(
             message.chat.id, status_msg.message_id, raw_path, workspace, lang
         )
     except Exception as e:
@@ -721,7 +721,7 @@ async def process_selected_format(callback, bot, fmt, file_id, sticker_id, lang,
                     shutil.rmtree(workspace)
                 return
 
-            process_sticker_task.delay(
+            container.task_queue().enqueue_sticker(
                 callback.message.chat.id,
                 status_msg.message_id,
                 sticker_type,

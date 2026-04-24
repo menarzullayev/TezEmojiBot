@@ -81,5 +81,7 @@
   "img_to_sticker_error": "❌ Conversion failed. Try a different image.",
   "cmd_tosticker": "Image to sticker",
   "format_apng": "APNG — animated PNG for Discord/iMessage",
-  "format_emoji": "Emoji — 100×100 custom emoji size"
+  "format_emoji": "Emoji — 100×100 custom emoji size",
+  "error_generic": "<tg-emoji emoji-id='5852812849780362931'>❌</tg-emoji> Something went wrong. Please try again later.",
+  "error_banned": "<tg-emoji emoji-id='5852812849780362931'>❌</tg-emoji> You are banned."
 }

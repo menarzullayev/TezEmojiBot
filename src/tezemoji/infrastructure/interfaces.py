@@ -76,3 +76,31 @@ class IAuditRepository(Protocol):
     ) -> None: ...
     async def get_recent_actions(self, limit: int) -> list[dict]: ...
     async def get_actor_actions(self, actor_id: int, limit: int) -> list[dict]: ...
+
+
+@runtime_checkable
+class ITaskQueue(Protocol):
+    def enqueue_sticker(
+        self,
+        chat_id: int,
+        msg_id: int,
+        sticker_type: str,
+        raw_path: str,
+        formats: list[str],
+        sticker_id: str,
+        workspace: str,
+        lang: str,
+        set_name: str | None,
+        show_reselect: bool,
+        quality: str,
+        idem_key: str,
+    ) -> None: ...
+
+    def enqueue_video(
+        self,
+        chat_id: int,
+        msg_id: int,
+        raw_path: str,
+        workspace: str,
+        lang: str,
+    ) -> None: ...

@@ -81,5 +81,7 @@
   "img_to_sticker_error": "❌ Ошибка при конвертации. Попробуйте другое изображение.",
   "cmd_tosticker": "Изображение в стикер",
   "format_apng": "APNG — анимированный PNG для Discord/iMessage",
-  "format_emoji": "Emoji — размер кастомного эмодзи 100×100"
+  "format_emoji": "Emoji — размер кастомного эмодзи 100×100",
+  "error_generic": "<tg-emoji emoji-id='5852812849780362931'>❌</tg-emoji> Произошла ошибка. Попробуйте позже.",
+  "error_banned": "<tg-emoji emoji-id='5852812849780362931'>❌</tg-emoji> Вы заблокированы."
 }

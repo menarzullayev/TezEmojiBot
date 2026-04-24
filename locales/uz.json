@@ -81,5 +81,7 @@
   "img_to_sticker_error": "❌ Rasmni stikerlashtirishda xatolik. Boshqa rasm yuborib ko'ring.",
   "cmd_tosticker": "Rasmni stikerlash",
   "format_apng": "APNG — Discord/iMessage uchun animatsiyali PNG",
-  "format_emoji": "Emoji — 100×100 custom emoji o'lcham"
+  "format_emoji": "Emoji — 100×100 custom emoji o'lcham",
+  "error_generic": "<tg-emoji emoji-id='5852812849780362931'>❌</tg-emoji> Xatolik yuz berdi. Keyinroq qayta urinib ko'ring.",
+  "error_banned": "<tg-emoji emoji-id='5852812849780362931'>❌</tg-emoji> Siz bloklangansiz."
 }

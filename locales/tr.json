@@ -81,5 +81,7 @@
   "img_to_sticker_error": "❌ Dönüşüm başarısız. Başka bir resim deneyin.",
   "cmd_tosticker": "Resmi sticker yap",
   "format_apng": "APNG — Discord/iMessage için animasyonlu PNG",
-  "format_emoji": "Emoji — 100×100 özel emoji boyutu"
+  "format_emoji": "Emoji — 100×100 özel emoji boyutu",
+  "error_generic": "<tg-emoji emoji-id='5852812849780362931'>❌</tg-emoji> Bir hata oluştu. Lütfen daha sonra tekrar deneyin.",
+  "error_banned": "<tg-emoji emoji-id='5852812849780362931'>❌</tg-emoji> Engellendiniz."
 }

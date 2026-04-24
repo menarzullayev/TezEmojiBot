@@ -33,6 +33,7 @@ from tezemoji.presentation.bot.handlers import admin, premium, user
 from tezemoji.presentation.bot.middleware import (
     BanCheckMiddleware,
     ContainerMiddleware,
+    ErrorMiddleware,
     ThrottlingMiddleware,
     TracingMiddleware,
 )
@@ -60,6 +61,8 @@ class UpdateLoggingMiddleware(BaseMiddleware):
 def create_dispatcher(app_container) -> Dispatcher:
     dp = Dispatcher()
     dp.update.outer_middleware(UpdateLoggingMiddleware())
+    dp.message.outer_middleware(ErrorMiddleware())
+    dp.callback_query.outer_middleware(ErrorMiddleware())
     dp.message.outer_middleware(ContainerMiddleware(app_container))
     dp.callback_query.outer_middleware(ContainerMiddleware(app_container))
     dp.message.outer_middleware(TracingMiddleware())
