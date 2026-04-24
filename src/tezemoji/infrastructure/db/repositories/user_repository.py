@@ -34,14 +34,32 @@ async def user_exists(user_id: int) -> bool:
 
 
 async def get_user_lang(user_id: int) -> str:
+    cache_key = f"user:lang:{user_id}"
+    try:
+        cached_lang = await config.redis_client.get(cache_key)
+        if cached_lang:
+            return cached_lang.decode() if isinstance(cached_lang, bytes) else cached_lang
+    except Exception:
+        pass  # Fallback to DB if Redis fails
+
     async with db_session() as conn:
         row = await conn.fetchrow("SELECT language FROM users WHERE user_id = $1", user_id)
-        return row["language"] if row else config.DEFAULT_LANG
+        lang = row["language"] if row else config.DEFAULT_LANG
+
+    try:
+        await config.redis_client.set(cache_key, lang)
+    except Exception:
+        pass
+    return lang
 
 
 async def set_user_lang(user_id: int, lang: str) -> None:
     async with db_session() as conn:
         await conn.execute("UPDATE users SET language = $1 WHERE user_id = $2", lang, user_id)
+    try:
+        await config.redis_client.set(f"user:lang:{user_id}", lang)
+    except Exception:
+        pass
 
 
 async def get_lang_confirmed(user_id: int) -> bool:
