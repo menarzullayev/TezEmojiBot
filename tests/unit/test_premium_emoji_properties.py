@@ -4,7 +4,7 @@ from __future__ import annotations
 
 Validates EMOJI_TO_ID structure and apply_premium_emojis() injection engine.
 """
-from tezemoji.config.settings import EMOJI_TO_ID, PREMIUM_EMOJIS
+from tezemoji.config.settings import EMOJI_TO_ID
 from tezemoji.modules.shared.texts import apply_premium_emojis
 
 # ─── EMOJI_TO_ID structural invariants ───────────────────────────────────────
@@ -100,13 +100,9 @@ def test_apply_double_call_is_idempotent():
     )
 
 
-# ─── PREMIUM_EMOJIS backward-compat (still used for keyboard icons) ──────────
+# ─── EMOJI_TO_ID key format ───────────────────────────────────────────────────
 
-def test_premium_emojis_keys_are_uppercase():
-    non_upper = [k for k in PREMIUM_EMOJIS if k != k.upper()]
-    assert not non_upper, f"Non-uppercase keys: {non_upper}"
-
-
-def test_premium_emojis_values_are_numeric():
-    bad = {k: v for k, v in PREMIUM_EMOJIS.items() if not v.isdigit()}
-    assert not bad, f"Non-numeric values: {bad}"
+def test_emoji_to_id_keys_are_unicode_chars():
+    """All EMOJI_TO_ID keys must be Unicode emoji characters, not string names."""
+    long_keys = [k for k in EMOJI_TO_ID if len(k) > 3]
+    assert not long_keys, f"Non-emoji keys found (expected Unicode chars): {long_keys}"

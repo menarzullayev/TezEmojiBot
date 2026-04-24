@@ -86,7 +86,7 @@ async def cmd_lang(message: types.Message):
     if not message.from_user:
         return
     view = await user_service.build_language_selector_view(message.from_user.id)
-    await message.answer(view["text"], reply_markup=view["reply_markup"])
+    await message.answer(view["text"], reply_markup=view["reply_markup"], parse_mode="HTML")
 
 @router.callback_query(F.data.startswith("onboard:"))
 async def handle_onboard_lang(callback: CallbackQuery):
@@ -211,9 +211,9 @@ async def handle_pack_link_msg(message: types.Message, bot: Bot):
         )
         kb = InlineKeyboardMarkup(inline_keyboard=[[
             InlineKeyboardButton(text=texts.get_text("pack_confirm", lang),    callback_data=f"pack:{set_name}",
-                                 icon_custom_emoji_id=config.PREMIUM_EMOJIS["CHECK"]),
+                                 icon_custom_emoji_id=config.EMOJI_TO_ID["✅"]),
             InlineKeyboardButton(text=texts.get_text("pack_cancel_btn", lang), callback_data="pack_cancel",
-                                 icon_custom_emoji_id=config.PREMIUM_EMOJIS["ERROR"]),
+                                 icon_custom_emoji_id=config.EMOJI_TO_ID["❌"]),
         ]])
         await message.answer(text, reply_markup=kb, parse_mode="HTML")
     except Exception as e:
@@ -784,9 +784,9 @@ async def handle_pack_preview(callback: CallbackQuery, bot: Bot):
         )
         kb = InlineKeyboardMarkup(inline_keyboard=[[
             InlineKeyboardButton(text=texts.get_text("pack_confirm", lang),    callback_data=f"pack:{set_name}",
-                                 icon_custom_emoji_id=config.PREMIUM_EMOJIS["CHECK"]),
+                                 icon_custom_emoji_id=config.EMOJI_TO_ID["✅"]),
             InlineKeyboardButton(text=texts.get_text("pack_cancel_btn", lang), callback_data="pack_cancel",
-                                 icon_custom_emoji_id=config.PREMIUM_EMOJIS["ERROR"]),
+                                 icon_custom_emoji_id=config.EMOJI_TO_ID["❌"]),
         ]])
         await callback.message.answer(text, reply_markup=kb, parse_mode="HTML")
     except Exception as e:

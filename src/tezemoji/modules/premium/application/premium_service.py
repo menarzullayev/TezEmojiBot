@@ -32,7 +32,7 @@ def promo_keyboard(lang: str) -> InlineKeyboardMarkup:
     promo_btn = InlineKeyboardButton(
         text=texts.get_text("promo_btn", lang),
         callback_data="enter_promo",
-        icon_custom_emoji_id=config.PREMIUM_EMOJIS.get("GIFT", ""),
+        icon_custom_emoji_id=config.EMOJI_TO_ID.get("📦", ""),
     )
     return InlineKeyboardMarkup(inline_keyboard=[*kb.inline_keyboard, [promo_btn]])
 

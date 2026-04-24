@@ -134,12 +134,12 @@ def language_keyboard() -> InlineKeyboardMarkup:
     """Returning-user lang selector — callback: setlang:XX."""
     return InlineKeyboardMarkup(inline_keyboard=[
         [
-            InlineKeyboardButton(text="O'zbekcha", callback_data="setlang:uz", icon_custom_emoji_id=config.PREMIUM_EMOJIS["UZ"]),
-            InlineKeyboardButton(text="Русский", callback_data="setlang:ru", icon_custom_emoji_id=config.PREMIUM_EMOJIS["RU"]),
+            InlineKeyboardButton(text="O'zbekcha", callback_data="setlang:uz", icon_custom_emoji_id=config.EMOJI_TO_ID["🇺🇿"]),
+            InlineKeyboardButton(text="Русский", callback_data="setlang:ru", icon_custom_emoji_id=config.EMOJI_TO_ID["🇷🇺"]),
         ],
         [
-            InlineKeyboardButton(text="English", callback_data="setlang:en", icon_custom_emoji_id=config.PREMIUM_EMOJIS["US"]),
-            InlineKeyboardButton(text="Türkçe", callback_data="setlang:tr", icon_custom_emoji_id=config.PREMIUM_EMOJIS["TR"]),
+            InlineKeyboardButton(text="English", callback_data="setlang:en", icon_custom_emoji_id=config.EMOJI_TO_ID["🇺🇸"]),
+            InlineKeyboardButton(text="Türkçe", callback_data="setlang:tr", icon_custom_emoji_id=config.EMOJI_TO_ID["🇹🇷"]),
         ],
     ])
 
@@ -148,12 +148,12 @@ def onboarding_keyboard() -> InlineKeyboardMarkup:
     """New-user onboarding — callback: onboard:XX. Step 1 of 2."""
     return InlineKeyboardMarkup(inline_keyboard=[
         [
-            InlineKeyboardButton(text="🇺🇿 O'zbekcha", callback_data="onboard:uz"),
-            InlineKeyboardButton(text="🇬🇧 English", callback_data="onboard:en"),
+            InlineKeyboardButton(text="O'zbekcha", callback_data="onboard:uz", icon_custom_emoji_id=config.EMOJI_TO_ID["🇺🇿"]),
+            InlineKeyboardButton(text="English", callback_data="onboard:en", icon_custom_emoji_id=config.EMOJI_TO_ID["🇺🇸"]),
         ],
         [
-            InlineKeyboardButton(text="🇷🇺 Русский", callback_data="onboard:ru"),
-            InlineKeyboardButton(text="🇹🇷 Türkçe", callback_data="onboard:tr"),
+            InlineKeyboardButton(text="Русский", callback_data="onboard:ru", icon_custom_emoji_id=config.EMOJI_TO_ID["🇷🇺"]),
+            InlineKeyboardButton(text="Türkçe", callback_data="onboard:tr", icon_custom_emoji_id=config.EMOJI_TO_ID["🇹🇷"]),
         ],
     ])
 
@@ -165,7 +165,7 @@ async def build_welcome_view(user_id: int, is_new: bool) -> dict:
         # Step 1: lang not yet chosen — show selector regardless of is_new
         return {
             "lang": lang,
-            "text": texts.get_text("lang_select_prompt", "uz"),
+            "text": _build_lang_selection_text("uz"),
             "reply_markup": onboarding_keyboard(),
         }
     # Onboarding complete: full welcome
@@ -180,7 +180,7 @@ async def build_language_selector_view(user_id: int) -> dict:
     lang = await user_repository.get_user_lang(user_id)
     return {
         "lang": lang,
-        "text": texts.get_text("select_lang", lang),
+        "text": _build_lang_selection_text(lang),
         "reply_markup": language_keyboard(),
     }
 
@@ -203,7 +203,7 @@ async def build_format_view(user_id: int) -> dict:
         [InlineKeyboardButton(
             text=texts.get_text("format_none_btn", lang),
             callback_data="set_fmt:none",
-            icon_custom_emoji_id=config.PREMIUM_EMOJIS["ERROR"],
+            icon_custom_emoji_id=config.EMOJI_TO_ID["❌"],
         )],
     ])
     return {"lang": lang, "text": prompt, "reply_markup": kb}
@@ -286,3 +286,21 @@ def build_format_selection_view(lang: str, sticker_id: str, sticker_type: str, s
         "text": prompt,
         "reply_markup": build_format_keyboard(sticker_id, lang, sticker_type, set_name, preferred_fmt),
     }
+
+def _build_lang_selection_text(active_lang: str) -> str:
+    """Helper to build multi-language prompt with dynamic bolding for active lang."""
+    # Ensure active_lang is supported, fallback to uz if not
+    if active_lang not in ["en", "uz", "ru", "tr"]:
+        active_lang = "uz"
+
+    kwargs = {
+        "en_b": "<b>" if active_lang == "en" else "",
+        "en_e": "</b>" if active_lang == "en" else "",
+        "uz_b": "<b>" if active_lang == "uz" else "",
+        "uz_e": "</b>" if active_lang == "uz" else "",
+        "ru_b": "<b>" if active_lang == "ru" else "",
+        "ru_e": "</b>" if active_lang == "ru" else "",
+        "tr_b": "<b>" if active_lang == "tr" else "",
+        "tr_e": "</b>" if active_lang == "tr" else "",
+    }
+    return texts.get_text("lang_select_prompt", "uz", **kwargs)

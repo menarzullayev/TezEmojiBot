@@ -48,7 +48,7 @@ async def check_limit(user_id: int) -> Tuple[bool, int, int]:
 
 
 def build_premium_keyboard(lang: str) -> InlineKeyboardMarkup:
-    _star = config.PREMIUM_EMOJIS["STAR"]
+    _star = config.EMOJI_TO_ID["⭐"]
     return InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="99 Stars · 1 oy",   callback_data="buy:monthly",  icon_custom_emoji_id=_star)],
         [InlineKeyboardButton(text="499 Stars · 6 oy",  callback_data="buy:halfyear", icon_custom_emoji_id=_star)],
