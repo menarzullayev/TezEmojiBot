@@ -8,18 +8,54 @@ rule_files:
   - /etc/prometheus/alerts.yml
 
 scrape_configs:
-  - job_name: tezemojibot-bot
-    metrics_path: /metrics
+  - job_name: prometheus
     static_configs:
       - targets:
-          - 127.0.0.1:9091
-        labels:
-          service_name: tezemojibot-bot
+          - localhost:9090
 
-  - job_name: tezemojibot-worker
+  - job_name: docker
+    metrics_path: /metrics
+    metric_relabel_configs:
+      - source_labels: [name]
+        target_label: container
+        action: replace
+    static_configs:
+      - targets:
+          - tezbots_cadvisor:8080
+        labels:
+          host: tezbots_server
+          instance: tezbots_server
+
+  - job_name: node-exporter
+    static_configs:
+      - targets:
+          - tezbots_node_exporter:9100
+        labels:
+          host: tezbots_server
+          instance: tezbots_server
+
+  - job_name: redis
+    static_configs:
+      - targets:
+          - tezbots_redis_exporter:9121
+
+  - job_name: postgres
+    static_configs:
+      - targets:
+          - tezbots_postgres_exporter:9187
+
+  - job_name: tezemojibot
     metrics_path: /metrics
     static_configs:
       - targets:
-          - 127.0.0.1:9093
+          - 172.18.0.1:9091
         labels:
-          service_name: tezemojibot-worker
+          service: tezemojibot
+
+  - job_name: tezemojibot_worker
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - 172.18.0.1:9093
+        labels:
+          service: tezemojibot-worker
