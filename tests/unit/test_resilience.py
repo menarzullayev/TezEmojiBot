@@ -7,7 +7,7 @@ import pytest
 from tezemoji.infrastructure.resilience import (
     BreakerState,
     CircuitBreaker,
-    RetryExhausted,
+    RetryExhaustedError,
     TransientError,
     get_breaker,
     with_circuit_breaker,
@@ -88,7 +88,7 @@ class TestRetryDecorator:
         async def always_fail():
             raise TransientError("permanent")
 
-        with pytest.raises(RetryExhausted):
+        with pytest.raises(RetryExhaustedError):
             await always_fail()
 
     @pytest.mark.asyncio

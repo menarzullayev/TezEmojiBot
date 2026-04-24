@@ -78,6 +78,9 @@ select = [
     "B",    # flake8-bugbear
     "ASYNC",# flake8-async
     "RUF",  # ruff-specific
+    "N",    # pep8 naming conventions
+    "ERA",  # eradicate commented-out code
+    "ANN",  # type annotations (enforced on new code; existing files exempted below)
 ]
 ignore = [
     "E501",    # line too long (100 chars is enough, some bot messages are long)
@@ -91,11 +94,18 @@ ignore = [
     "RUF059",  # allow intentionally ignored unpacked values in tests
     "UP",      # keep broad pyupgrade modernization out of CI for now
     "ASYNC240", # os.path in async — we use asyncio not trio/anyio
+    "ANN401",  # dynamically typed Any allowed in infrastructure adapters
 ]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**/*.py" = ["ANN", "S101"]
 "alembic/**/*.py" = ["ANN", "I"]
+"src/tezemoji/infrastructure/**/*.py" = ["ANN"]
+"src/tezemoji/modules/**/*.py" = ["ANN"]
+"src/tezemoji/presentation/**/*.py" = ["ANN"]
+"src/tezemoji/runtime/**/*.py" = ["ANN"]
+"src/tezemoji/config/**/*.py" = ["ANN"]
+"src/tezemoji/domain/**/*.py" = ["ANN"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["config", "db", "handlers", "middleware", "utils", "tasks", "celery_app", "tezemoji"]

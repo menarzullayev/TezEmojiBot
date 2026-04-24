@@ -11,7 +11,7 @@ from functools import wraps
 
 from loguru import logger
 
-from .exceptions import CircuitBreakerOpen, RetryExhausted, TransientError
+from .exceptions import CircuitBreakerOpenError, RetryExhaustedError, TransientError
 
 
 class BreakerState(Enum):
@@ -120,7 +120,7 @@ def with_circuit_breaker(
         @wraps(func)
         async def async_wrapper(*args, **kwargs):
             if not breaker.can_execute():
-                raise CircuitBreakerOpen(name, breaker.retry_after())
+                raise CircuitBreakerOpenError(name, breaker.retry_after())
 
             last_error = None
             for attempt in range(1, retries + 1):
@@ -140,12 +140,12 @@ def with_circuit_breaker(
                     raise
 
             breaker.record_failure()
-            raise RetryExhausted(name, retries, last_error)
+            raise RetryExhaustedError(name, retries, last_error)
 
         @wraps(func)
         def sync_wrapper(*args, **kwargs):
             if not breaker.can_execute():
-                raise CircuitBreakerOpen(name, breaker.retry_after())
+                raise CircuitBreakerOpenError(name, breaker.retry_after())
 
             last_error = None
             for attempt in range(1, retries + 1):
@@ -165,7 +165,7 @@ def with_circuit_breaker(
                     raise
 
             breaker.record_failure()
-            raise RetryExhausted(name, retries, last_error)
+            raise RetryExhaustedError(name, retries, last_error)
 
         return async_wrapper if asyncio.iscoroutinefunction(func) else sync_wrapper
 

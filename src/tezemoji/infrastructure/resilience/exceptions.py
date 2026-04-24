@@ -7,7 +7,7 @@ class ResilienceError(Exception):
     """Base for resilience failures."""
 
 
-class CircuitBreakerOpen(ResilienceError):
+class CircuitBreakerOpenError(ResilienceError):
     """Circuit breaker open — service unavailable, skip call."""
     def __init__(self, service: str, retry_after: float | None = None):
         self.service = service
@@ -15,7 +15,7 @@ class CircuitBreakerOpen(ResilienceError):
         super().__init__(f"Circuit breaker open for {service}. Retry after {retry_after}s")
 
 
-class RetryExhausted(ResilienceError):
+class RetryExhaustedError(ResilienceError):
     """All retries exhausted."""
     def __init__(self, operation: str, attempts: int, last_error: Exception | None = None):
         self.operation = operation

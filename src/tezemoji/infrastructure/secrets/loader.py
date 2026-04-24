@@ -74,12 +74,12 @@ class SecretLoader:
         try:
             import tezemoji.config.settings as cfg
 
-            _APPLY_MAP = {
+            _apply_map = {
                 "BOT_TOKEN": "BOT_TOKEN",
                 "POSTGRES_DSN": "POSTGRES_DSN",
                 "REDIS_PASSWORD": "REDIS_PASSWORD",
             }
-            for vault_key, cfg_attr in _APPLY_MAP.items():
+            for vault_key, cfg_attr in _apply_map.items():
                 if vault_key in secrets:
                     new_val = secrets[vault_key]
                     old_val = getattr(cfg, cfg_attr, None)
