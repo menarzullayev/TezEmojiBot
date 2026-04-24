@@ -1,7 +1,10 @@
-import pytest
 from unittest.mock import AsyncMock
+
+import pytest
 from aiogram import Bot
+
 from tezemoji.modules.admin.application.admin_service import execute_segmented_broadcast
+
 
 @pytest.mark.asyncio
 async def test_execute_segmented_broadcast_success():

@@ -23,7 +23,7 @@ def _failing_db(exc: Exception):
     @asynccontextmanager
     async def _cm():
         raise exc
-        yield  # noqa: unreachable — required by asynccontextmanager
+        yield  # unreachable — required by asynccontextmanager
     return _cm
 
 
