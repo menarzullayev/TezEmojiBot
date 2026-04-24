@@ -60,6 +60,8 @@ async def test_start_new_user_calls_upsert_and_shows_lang_keyboard():
                AsyncMock()) as mock_upsert, \
          patch("tezemoji.modules.users.application.user_service.user_repository.get_user_lang",
                AsyncMock(return_value="uz")), \
+         patch("tezemoji.modules.users.application.user_service.user_repository.get_lang_confirmed",
+               AsyncMock(return_value=False)), \
          patch("tezemoji.modules.users.application.user_service.user_repository.add_referral",
                AsyncMock(return_value=False)):
         await cmd_start(msg, bot)
@@ -82,7 +84,9 @@ async def test_start_existing_user_no_lang_keyboard():
          patch("tezemoji.modules.users.application.user_service.user_repository.upsert_user",
                AsyncMock()), \
          patch("tezemoji.modules.users.application.user_service.user_repository.get_user_lang",
-               AsyncMock(return_value="uz")):
+               AsyncMock(return_value="uz")), \
+         patch("tezemoji.modules.users.application.user_service.user_repository.get_lang_confirmed",
+               AsyncMock(return_value=True)):
         await cmd_start(msg, bot)
 
     msg.answer.assert_called_once()

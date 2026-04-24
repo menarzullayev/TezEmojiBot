@@ -160,14 +160,15 @@ def onboarding_keyboard() -> InlineKeyboardMarkup:
 
 async def build_welcome_view(user_id: int, is_new: bool) -> dict:
     lang = await user_repository.get_user_lang(user_id)
-    if is_new:
-        # Step 1: lang isolation — no content, just multilingual selector
+    lang_confirmed = await user_repository.get_lang_confirmed(user_id)
+    if not lang_confirmed:
+        # Step 1: lang not yet chosen — show selector regardless of is_new
         return {
             "lang": lang,
             "text": texts.get_text("lang_select_prompt", "uz"),
             "reply_markup": onboarding_keyboard(),
         }
-    # Returning user: full welcome
+    # Onboarding complete: full welcome
     return {
         "lang": lang,
         "text": texts.get_text("welcome", lang, bot_username=config.BOT_USERNAME),

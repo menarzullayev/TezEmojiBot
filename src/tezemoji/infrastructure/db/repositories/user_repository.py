@@ -44,6 +44,21 @@ async def set_user_lang(user_id: int, lang: str) -> None:
         await conn.execute("UPDATE users SET language = $1 WHERE user_id = $2", lang, user_id)
 
 
+async def get_lang_confirmed(user_id: int) -> bool:
+    async with db_session() as conn:
+        row = await conn.fetchrow(
+            "SELECT lang_confirmed FROM users WHERE user_id = $1", user_id
+        )
+        return bool(row["lang_confirmed"]) if row else False
+
+
+async def set_lang_confirmed(user_id: int) -> None:
+    async with db_session() as conn:
+        await conn.execute(
+            "UPDATE users SET lang_confirmed = TRUE WHERE user_id = $1", user_id
+        )
+
+
 async def get_preferred_format(user_id: int) -> str | None:
     async with db_session() as conn:
         row = await conn.fetchrow("SELECT preferred_format FROM users WHERE user_id = $1", user_id)

@@ -94,13 +94,15 @@ async def handle_onboard_lang(callback: CallbackQuery):
     if not callback.data or not isinstance(callback.message, types.Message):
         return
     new_lang = callback.data.split(":")[1]
-    await user_repository.set_user_lang(callback.from_user.id, new_lang)
+    uid = callback.from_user.id
+    await user_repository.set_user_lang(uid, new_lang)
+    await user_repository.set_lang_confirmed(uid)
     await callback.answer()
     await callback.message.edit_text(
         texts.get_text("welcome_after_lang", new_lang),
         parse_mode="HTML",
     )
-    logger.info("🌐 Onboarding til: user_id={}, lang={}", callback.from_user.id, new_lang)
+    logger.info("🌐 Onboarding til: user_id={}, lang={}", uid, new_lang)
 
 
 @router.callback_query(F.data.startswith("setlang:"))
