@@ -23,6 +23,7 @@ from tezemoji.config import settings as config
 from tezemoji.infrastructure.db.repositories.adapters import (
     AdRepositoryAdapter,
     AnalyticsRepositoryAdapter,
+    AuditRepositoryAdapter,
     CacheRepositoryAdapter,
     PremiumRepositoryAdapter,
     UserRepositoryAdapter,
@@ -74,6 +75,7 @@ class Container(containers.DeclarativeContainer):
     cache_repo: providers.Singleton[CacheRepositoryAdapter] = providers.Singleton(CacheRepositoryAdapter)
     analytics_repo: providers.Singleton[AnalyticsRepositoryAdapter] = providers.Singleton(AnalyticsRepositoryAdapter)
     ad_repo: providers.Singleton[AdRepositoryAdapter] = providers.Singleton(AdRepositoryAdapter)
+    audit_repo: providers.Singleton[AuditRepositoryAdapter] = providers.Singleton(AuditRepositoryAdapter)
 
 
 # Module-level singleton — import and use everywhere

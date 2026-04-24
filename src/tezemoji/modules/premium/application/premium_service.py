@@ -5,7 +5,11 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 from tezemoji.config import settings as config
 from tezemoji.domain.exceptions import InvalidPromoCodeError, InvalidSubscriptionPlanError
 from tezemoji.domain.value_objects import PromoCode, SubscriptionPlan
-from tezemoji.infrastructure.db.repositories import premium_repository, user_repository
+from tezemoji.infrastructure.db.repositories import (
+    audit_repository,
+    premium_repository,
+    user_repository,
+)
 from tezemoji.modules.premium.application.limits import MONTHS_MAP, build_premium_keyboard
 from tezemoji.modules.shared import texts
 
@@ -74,6 +78,13 @@ async def activate_successful_payment(user_id: int, payload: str, charge_id: str
         return None
 
     await premium_repository.activate_premium(user_id, plan.days, plan.stars, charge_id)
+    await audit_repository.log_action(
+        actor_id=user_id,
+        action="activate_premium",
+        target_type="user",
+        target_id=str(user_id),
+        new_value={"plan_key": plan.key, "days": plan.days, "stars": plan.stars, "charge_id": charge_id},
+    )
     lang = await user_repository.get_user_lang(user_id)
     return {
         "plan_key": plan.key,
@@ -103,6 +114,13 @@ async def redeem_promo(user_id: int, code: str) -> dict:
     days = MONTHS_MAP.get(months, months * 30)
     source = f"promo:{promo}"
     await premium_repository.activate_premium(user_id, days, stars=0, charge_id=source)
+    await audit_repository.log_action(
+        actor_id=user_id,
+        action="redeem_promo",
+        target_type="promo_code",
+        target_id=str(promo),
+        new_value={"months": months, "days": days},
+    )
     return {
         "ok": True,
         "lang": lang,

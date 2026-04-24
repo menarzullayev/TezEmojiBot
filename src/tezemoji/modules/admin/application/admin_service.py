@@ -16,6 +16,7 @@ from loguru import logger
 from tezemoji.config import settings as config
 from tezemoji.infrastructure.db.repositories import (
     analytics_repository,
+    audit_repository,
     premium_repository,
     user_repository,
 )
@@ -190,11 +191,18 @@ def parse_give_premium(text: str | None) -> dict:
     return {"ok": True, "user_id": uid, "months": months, "days": MONTHS_MAP[months]}
 
 
-async def grant_premium_from_command(text: str | None) -> dict:
+async def grant_premium_from_command(text: str | None, admin_id: int = 0) -> dict:
     parsed = parse_give_premium(text)
     if not parsed["ok"]:
         return parsed
     await premium_repository.activate_premium(parsed["user_id"], parsed["days"], stars=0, charge_id="admin_gift")
+    await audit_repository.log_action(
+        actor_id=admin_id,
+        action="activate_premium",
+        target_type="user",
+        target_id=str(parsed["user_id"]),
+        new_value={"months": parsed["months"], "days": parsed["days"], "source": "admin_gift"},
+    )
     return {
         **parsed,
         "text": (
@@ -243,6 +251,13 @@ async def create_promo_from_command(text: str | None, created_by: int) -> dict:
         return parsed
     code = generate_promo_code()
     await premium_repository.create_promo_code(code, parsed["months"], parsed["max_uses"], parsed["valid_days"], created_by)
+    await audit_repository.log_action(
+        actor_id=created_by,
+        action="create_promo",
+        target_type="promo_code",
+        target_id=code,
+        new_value={"months": parsed["months"], "max_uses": parsed["max_uses"], "valid_days": parsed["valid_days"]},
+    )
     expire_info = f"{parsed['valid_days']} kun" if parsed["valid_days"] else "muddatsiz"
     return {
         **parsed,
@@ -272,12 +287,19 @@ async def list_promos_view() -> str:
     return "\n".join(lines)
 
 
-async def deactivate_promo_from_command(text: str | None) -> dict:
+async def deactivate_promo_from_command(text: str | None, admin_id: int = 0) -> dict:
     args = (text or "").split()[1:]
     if not args:
         return {"ok": False, "text": "❌ Foydalanish: <code>/delpromo &lt;CODE&gt;</code>"}
     code = args[0].strip().upper()
     ok = await premium_repository.deactivate_promo(code)
+    if ok:
+        await audit_repository.log_action(
+            actor_id=admin_id,
+            action="deactivate_promo",
+            target_type="promo_code",
+            target_id=code,
+        )
     return {
         "ok": ok,
         "code": code,
@@ -289,7 +311,7 @@ async def deactivate_promo_from_command(text: str | None) -> dict:
     }
 
 
-async def revoke_premium_from_command(text: str | None) -> dict:
+async def revoke_premium_from_command(text: str | None, admin_id: int = 0) -> dict:
     args = (text or "").split()[1:]
     if not args:
         return {"ok": False, "text": "❌ Foydalanish: <code>/revokepremium &lt;user_id&gt;</code>"}
@@ -298,6 +320,12 @@ async def revoke_premium_from_command(text: str | None) -> dict:
     except ValueError:
         return {"ok": False, "text": "❌ user_id butun son bo'lishi kerak."}
     await premium_repository.revoke_premium(uid)
+    await audit_repository.log_action(
+        actor_id=admin_id,
+        action="revoke_premium",
+        target_type="user",
+        target_id=str(uid),
+    )
     return {"ok": True, "user_id": uid, "text": f"✅ User <code>{uid}</code> premiumdan chiqarildi."}
 
 
@@ -317,10 +345,17 @@ async def ban_user_from_command(text: str | None, admin_id: int) -> dict:
     ok = await user_repository.ban_user(uid, reason, admin_id)
     if not ok:
         return {"ok": False, "user_id": uid, "text": f"❌ User <code>{uid}</code> topilmadi yoki allaqachon bloklangan."}
+    await audit_repository.log_action(
+        actor_id=admin_id,
+        action="ban_user",
+        target_type="user",
+        target_id=str(uid),
+        new_value={"reason": reason},
+    )
     return {"ok": True, "user_id": uid, "text": f"🚫 User <code>{uid}</code> bloklandi.\n📝 Sabab: {reason}"}
 
 
-async def unban_user_from_command(text: str | None) -> dict:
+async def unban_user_from_command(text: str | None, admin_id: int = 0) -> dict:
     args = (text or "").split()[1:]
     if not args:
         return {"ok": False, "text": "❌ Foydalanish: <code>/unban &lt;user_id&gt;</code>"}
@@ -331,6 +366,12 @@ async def unban_user_from_command(text: str | None) -> dict:
     ok = await user_repository.unban_user(uid)
     if not ok:
         return {"ok": False, "user_id": uid, "text": f"❌ User <code>{uid}</code> topilmadi yoki bloklangan emas."}
+    await audit_repository.log_action(
+        actor_id=admin_id,
+        action="unban_user",
+        target_type="user",
+        target_id=str(uid),
+    )
     return {"ok": True, "user_id": uid, "text": f"✅ User <code>{uid}</code> blokdan chiqarildi."}
 
 

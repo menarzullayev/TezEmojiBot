@@ -46,6 +46,23 @@ HOOK
 chmod +x "$HOOKS_DIR/pre-push"
 
 echo "✓ pre-push hook installed: $HOOKS_DIR/pre-push"
+
+# ─── pre-commit (ruff + legacy imports) ──────────────────────────────────────
+PRECOMMIT_BIN=pre-commit
+if [[ -x "$ROOT_DIR/venv/bin/pre-commit" ]]; then
+    PRECOMMIT_BIN="$ROOT_DIR/venv/bin/pre-commit"
+fi
+
+if command -v "$PRECOMMIT_BIN" &>/dev/null; then
+    cd "$ROOT_DIR"
+    "$PRECOMMIT_BIN" install
+    echo "✓ pre-commit hooks installed (ruff lint + format + legacy import guard)"
+else
+    echo "⚠  pre-commit not found — skipping pre-commit hook install."
+    echo "   Install it with: pip install pre-commit && pre-commit install"
+fi
+
 echo ""
-echo "The hook will run the full test suite before each 'git push'."
-echo "To bypass (emergency only): git push --no-verify"
+echo "The pre-push hook runs the full test suite before each 'git push'."
+echo "The pre-commit hook runs ruff lint/format on every commit."
+echo "To bypass (emergency only): git push --no-verify / git commit --no-verify"

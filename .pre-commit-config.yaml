@@ -1,0 +1,15 @@
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.9.0
+    hooks:
+      - id: ruff
+        args: [--fix]
+      - id: ruff-format
+
+  - repo: local
+    hooks:
+      - id: no-legacy-imports
+        name: No legacy imports
+        entry: bash scripts/check_no_legacy_imports.sh
+        language: system
+        pass_filenames: false

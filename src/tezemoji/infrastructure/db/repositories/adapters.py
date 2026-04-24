@@ -9,6 +9,7 @@ provide real implementations or swappable mocks in tests.
 from tezemoji.infrastructure.db.repositories import (
     ad_repository,
     analytics_repository,
+    audit_repository,
     cache_repository,
     premium_repository,
     user_repository,
@@ -66,3 +67,10 @@ class AdRepositoryAdapter:
     async def set_ad_payload(self, payload): return await ad_repository.set_ad_payload(payload)
     async def get_ad_interval(self): return await ad_repository.get_ad_interval()
     async def set_ad_interval(self, interval): return await ad_repository.set_ad_interval(interval)
+
+
+class AuditRepositoryAdapter:
+    async def log_action(self, actor_id, action, target_type=None, target_id=None, old_value=None, new_value=None):
+        return await audit_repository.log_action(actor_id, action, target_type, target_id, old_value, new_value)
+    async def get_recent_actions(self, limit=50): return await audit_repository.get_recent_actions(limit)
+    async def get_actor_actions(self, actor_id, limit=20): return await audit_repository.get_actor_actions(actor_id, limit)

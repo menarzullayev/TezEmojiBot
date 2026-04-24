@@ -93,6 +93,10 @@ ignore = [
     "ASYNC240", # os.path in async — we use asyncio not trio/anyio
 ]
 
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = ["ANN", "S101"]
+"alembic/**/*.py" = ["ANN", "I"]
+
 [tool.ruff.lint.isort]
 known-first-party = ["config", "db", "handlers", "middleware", "utils", "tasks", "celery_app", "tezemoji"]
 
