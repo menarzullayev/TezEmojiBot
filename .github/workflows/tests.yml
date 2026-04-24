@@ -7,6 +7,12 @@ on:
     branches: ["main"]
   workflow_dispatch:
 
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  PIP_NO_PYTHON_VERSION_WARNING: "1"
+  PIP_PROGRESS_BAR: "off"
+
 permissions:
   contents: read
 
@@ -19,6 +25,7 @@ jobs:
   quality:
     name: Lint & Unit Tests
     runs-on: [self-hosted, linux, x64, tezemojibot]
+    timeout-minutes: 20
     env:
       BOT_TOKEN: "test-token"
       ADMIN_IDS: "123456789"
@@ -34,18 +41,17 @@ jobs:
       API_GATEWAY_PORT: "8080"
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-          cache: "pip"
 
       - name: Runner preflight
         run: ./scripts/assert_self_hosted_runner.sh
 
       - name: Install Python dependencies
-        run: pip install -e ".[dev]"
+        run: pip install --no-compile -e ".[dev]"
 
       - name: Lint (Ruff)
         run: ruff check src/tezemoji tests
@@ -63,7 +69,7 @@ jobs:
             -q
 
       - name: Upload coverage report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always()
         with:
           name: coverage-report
@@ -73,6 +79,7 @@ jobs:
   integration:
     name: Integration & Migration Tests
     runs-on: [self-hosted, linux, x64, tezemojibot]
+    timeout-minutes: 20
     env:
       BOT_TOKEN: "test-token"
       ADMIN_IDS: "123456789"
@@ -113,18 +120,17 @@ jobs:
           --health-retries 5
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-          cache: "pip"
 
       - name: Runner preflight
         run: ./scripts/assert_self_hosted_runner.sh
 
       - name: Install Python dependencies
-        run: pip install -e ".[dev]"
+        run: pip install --no-compile -e ".[dev]"
 
       - name: Migration smoke test
         run: alembic upgrade head
@@ -139,24 +145,24 @@ jobs:
   typecheck:
     name: Type Check (advisory)
     runs-on: [self-hosted, linux, x64, tezemojibot]
+    timeout-minutes: 15
     continue-on-error: true
     env:
       BOT_TOKEN: "test-token"
       MYPYPATH: "src"
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-          cache: "pip"
 
       - name: Runner preflight
         run: ./scripts/assert_self_hosted_runner.sh
 
       - name: Install dependencies
-        run: pip install -e ".[dev]" mypy
+        run: pip install --no-compile -e ".[dev]" mypy
 
       - name: Typecheck (advisory)
         run: mypy src/tezemoji --explicit-package-bases --ignore-missing-imports
