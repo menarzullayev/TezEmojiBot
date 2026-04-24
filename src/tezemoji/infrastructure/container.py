@@ -29,6 +29,8 @@ from tezemoji.infrastructure.db.repositories.adapters import (
     UserRepositoryAdapter,
 )
 from tezemoji.infrastructure.queue.adapters import CeleryTaskQueueAdapter
+from tezemoji.modules.admin.application.commands.ban_user import BanUserHandler
+from tezemoji.modules.users.application.queries.get_user_stats import GetUserStatsQueryHandler
 
 
 async def _init_pool() -> AsyncGenerator[asyncpg.Pool, None]:
@@ -82,6 +84,18 @@ class Container(containers.DeclarativeContainer):
     ad_repo: providers.Singleton[AdRepositoryAdapter] = providers.Singleton(AdRepositoryAdapter)
     audit_repo: providers.Singleton[AuditRepositoryAdapter] = providers.Singleton(AuditRepositoryAdapter)
     task_queue: providers.Singleton[CeleryTaskQueueAdapter] = providers.Singleton(CeleryTaskQueueAdapter)
+
+    # ── CQRS command / query handlers ──────────────────────────────────────────
+    ban_user_handler: providers.Singleton[BanUserHandler] = providers.Singleton(
+        BanUserHandler,
+        user_repo=user_repo,
+        audit_repo=audit_repo,
+    )
+    get_user_stats_handler: providers.Singleton[GetUserStatsQueryHandler] = providers.Singleton(
+        GetUserStatsQueryHandler,
+        user_repo=user_repo,
+        premium_repo=premium_repo,
+    )
 
 
 # Module-level singleton — import and use everywhere
