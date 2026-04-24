@@ -242,7 +242,11 @@ async def main() -> None:
     logger.info("Bot {} polling rejimida ishga tushdi", config.BOT_USERNAME)
 
     try:
-        await dp.start_polling(bot, allowed_updates=dp.resolve_used_update_types())
+        await dp.start_polling(
+            bot,
+            allowed_updates=dp.resolve_used_update_types(),
+            polling_timeout=30,  # long-poll window: fewer empty round-trips
+        )
     finally:
         logger.info("Bot to'xtatilmoqda")
         if secret_loader is not None:

@@ -1,0 +1,85 @@
+version: "3.9"
+
+# ─── Shared build config ──────────────────────────────────────────────────────
+x-bot-base: &bot-base
+  build:
+    context: .
+    dockerfile: Dockerfile
+  env_file: .env
+  restart: unless-stopped
+  volumes:
+    - ./downloads:/app/downloads
+    - ./temp:/app/temp
+    - ./logs:/app/logs
+    - ./db:/app/db
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
+# ─── Services ─────────────────────────────────────────────────────────────────
+services:
+
+  # ── Bot polling (scale=1 always) ────────────────────────────────────────────
+  bot:
+    <<: *bot-base
+    command: ["python3", "-m", "tezemoji.runtime.bot_entrypoint"]
+    ports:
+      - "9091:9091"   # Prometheus metrics + /ready healthcheck
+    deploy:
+      replicas: 1
+
+  # ── Celery worker (scale freely: make docker-scale-worker N=4) ──────────────
+  worker:
+    <<: *bot-base
+    command: ["python3", "-m", "tezemoji.runtime.worker_entrypoint"]
+    ports: []
+    deploy:
+      replicas: 2
+
+  # ── Celery beat scheduler (always exactly 1) ─────────────────────────────────
+  beat:
+    <<: *bot-base
+    command: ["python3", "-m", "tezemoji.runtime.beat_entrypoint"]
+    ports: []
+    deploy:
+      replicas: 1
+
+  # ── PostgreSQL ───────────────────────────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB:       ${POSTGRES_DB:-tezemoji}
+      POSTGRES_USER:     ${POSTGRES_USER:-tezemoji}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5433:5432"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-tezemoji}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # ── Redis ────────────────────────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "60", "1", "--loglevel", "warning"]
+    volumes:
+      - redis_data:/data
+    ports:
+      - "6379:6379"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+# ─── Named volumes ────────────────────────────────────────────────────────────
+volumes:
+  postgres_data:
+  redis_data:

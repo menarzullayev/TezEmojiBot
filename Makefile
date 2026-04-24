@@ -73,13 +73,22 @@ fmt: ## Format code with ruff
 check: lint test ## Lint + full test suite
 
 # ─── Deploy / Ops ─────────────────────────────────────────────────────────────
-.PHONY: deploy restart stop logs preflight services
+.PHONY: deploy restart restart-bot restart-worker restart-beat stop logs preflight services
 
 deploy: ## First-time server setup (install deps, migrate, install services)
 	@bash deploy/deploy.sh
 
 restart: ## Run migrations then restart all systemd services
 	@bash deploy/restart.sh
+
+restart-bot: ## Restart bot service only (no migration)
+	@bash deploy/restart.sh bot
+
+restart-worker: ## Restart Celery worker service only
+	@bash deploy/restart.sh worker
+
+restart-beat: ## Restart Celery beat service only
+	@bash deploy/restart.sh beat
 
 stop: ## Stop all systemd services gracefully
 	@bash deploy/stop.sh
@@ -92,6 +101,21 @@ preflight: ## Run pre-launch checks (DB, Redis, env vars)
 
 services: ## Install / update systemd unit files
 	@bash scripts/install_services.sh
+
+# ─── Docker ───────────────────────────────────────────────────────────────────
+.PHONY: docker-up docker-down docker-logs docker-scale-worker
+
+docker-up: ## Start all services via docker-compose (builds images)
+	docker compose up -d --build
+
+docker-down: ## Stop and remove all docker-compose containers
+	docker compose down
+
+docker-logs: ## Tail docker-compose logs (usage: make docker-logs [bot|worker|beat])
+	docker compose logs -f $(filter-out $@,$(MAKECMDGOALS))
+
+docker-scale-worker: ## Scale Celery workers (usage: make docker-scale-worker N=4)
+	docker compose up -d --scale worker=$(N)
 
 # ─── Maintenance ──────────────────────────────────────────────────────────────
 .PHONY: clean hooks release-check
