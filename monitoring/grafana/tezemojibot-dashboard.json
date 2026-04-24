@@ -79,7 +79,7 @@
       },
       "targets": [
         {
-          "expr": "tezemojibot_readiness_status{job=\"tezemojibot-bot\"}",
+          "expr": "max(tezemojibot_readiness_status{job=\"tezemojibot\"})",
           "legendFormat": "readiness",
           "refId": "A"
         }
@@ -145,7 +145,7 @@
       },
       "targets": [
         {
-          "expr": "sum(up{job=~\"tezemojibot-(bot|worker)\"})",
+          "expr": "sum(up{job=~\"tezemojibot|tezemojibot_worker\"})",
           "legendFormat": "targets_up",
           "refId": "A"
         }
@@ -186,7 +186,7 @@
       },
       "targets": [
         {
-          "expr": "tezemojibot_uptime_seconds{job=\"tezemojibot-bot\"}",
+          "expr": "max(tezemojibot_uptime_seconds{job=\"tezemojibot\"})",
           "legendFormat": "uptime",
           "refId": "A"
         }
@@ -227,7 +227,7 @@
       },
       "targets": [
         {
-          "expr": "tezemojibot_users_total{job=\"tezemojibot-bot\"}",
+          "expr": "sum(tezemojibot_users_total)",
           "legendFormat": "users",
           "refId": "A"
         }
@@ -282,7 +282,7 @@
       "id": 5,
       "targets": [
         {
-          "expr": "tezemojibot_component_status{job=\"tezemojibot-bot\"}",
+          "expr": "tezemojibot_component_status{job=\"tezemojibot\"}",
           "legendFormat": "{{component}}",
           "refId": "A"
         }
@@ -336,7 +336,7 @@
       "id": 6,
       "targets": [
         {
-          "expr": "sum by (type) (rate(tezemojibot_updates_total{job=\"tezemojibot-bot\"}[5m])) * 60",
+          "expr": "(sum by (type) (rate(tezemojibot_updates_total{job=\"tezemojibot\"}[5m])) * 60) or on() vector(0)",
           "legendFormat": "{{type}}",
           "refId": "A"
         }
@@ -390,12 +390,12 @@
       "id": 7,
       "targets": [
         {
-          "expr": "sum by (task_type, status) (rate(tezemojibot_tasks_total{job=\"tezemojibot-worker\"}[5m]))",
-          "legendFormat": "{{task_type}} / {{status}}",
+          "expr": "up{job=~\"tezemojibot|tezemojibot_worker\"}",
+          "legendFormat": "{{job}}",
           "refId": "A"
         }
       ],
-      "title": "Task Throughput",
+      "title": "Scrape Health Timeline",
       "type": "timeseries"
     },
     {
@@ -445,12 +445,12 @@
       "id": 8,
       "targets": [
         {
-          "expr": "histogram_quantile(0.95, sum by (le, task_type) (rate(tezemojibot_task_duration_seconds_bucket{job=\"tezemojibot-worker\"}[5m])))",
-          "legendFormat": "{{task_type}} p95",
+          "expr": "histogram_quantile(0.95, sum by (le, handler, status) (rate(tezemojibot_handler_duration_seconds_bucket{job=\"tezemojibot\"}[5m]))) or on() vector(0)",
+          "legendFormat": "{{handler}} / {{status}} p95",
           "refId": "A"
         }
       ],
-      "title": "Task Duration P95",
+      "title": "Handler Duration P95",
       "type": "timeseries"
     },
     {
@@ -500,12 +500,12 @@
       "id": 9,
       "targets": [
         {
-          "expr": "histogram_quantile(0.95, sum by (le, handler, status) (rate(tezemojibot_handler_duration_seconds_bucket{job=\"tezemojibot-bot\"}[5m])))",
+          "expr": "(sum by (handler, status) (rate(tezemojibot_handler_duration_seconds_count{job=\"tezemojibot\"}[5m]))) or on() vector(0)",
           "legendFormat": "{{handler}} / {{status}}",
           "refId": "A"
         }
       ],
-      "title": "Handler Duration P95",
+      "title": "Handler Throughput",
       "type": "timeseries"
     },
     {
@@ -557,12 +557,12 @@
       "id": 10,
       "targets": [
         {
-          "expr": "sum(rate(tezemojibot_cache_ops_total{job=\"tezemojibot-bot\",result=\"hit\"}[5m])) / clamp_min(sum(rate(tezemojibot_cache_ops_total{job=\"tezemojibot-bot\"}[5m])), 1)",
-          "legendFormat": "cache hit ratio",
+          "expr": "sum by (type) (increase(tezemojibot_updates_total{job=\"tezemojibot\"}[$__range]))",
+          "legendFormat": "{{type}}",
           "refId": "A"
         }
       ],
-      "title": "Cache Hit Ratio",
+      "title": "Updates Total By Type",
       "type": "timeseries"
     },
     {
@@ -611,13 +611,15 @@
       "id": 11,
       "targets": [
         {
-          "expr": "sum by (handler, error_type) (rate(tezemojibot_handler_errors_total{job=\"tezemojibot-bot\"}[5m]))",
-          "legendFormat": "{{handler}} / {{error_type}}",
+          "expr": "tezemojibot_component_status{job=\"tezemojibot\"}",
+          "format": "table",
+          "instant": true,
+          "legendFormat": "{{component}}",
           "refId": "A"
         }
       ],
-      "title": "Handler Errors",
-      "type": "timeseries"
+      "title": "Component Snapshot",
+      "type": "table"
     },
     {
       "fieldConfig": {
@@ -640,7 +642,7 @@
       },
       "targets": [
         {
-          "expr": "tezemojibot_release_info{job=\"tezemojibot-bot\"}",
+          "expr": "tezemojibot_release_info{job=\"tezemojibot\"}",
           "format": "table",
           "instant": true,
           "legendFormat": "{{version}}",
@@ -661,55 +663,15 @@
     "observability"
   ],
   "templating": {
-    "list": [
-      {
-        "current": {
-          "selected": true,
-          "text": "Prometheus",
-          "value": "tezemojibot-prometheus"
-        },
-        "hide": 2,
-        "includeAll": false,
-        "label": "datasource",
-        "name": "datasource",
-        "options": [],
-        "query": "prometheus",
-        "refresh": 1,
-        "type": "datasource"
-      },
-      {
-        "current": {
-          "selected": true,
-          "text": "All",
-          "value": "$__all"
-        },
-        "datasource": {
-          "type": "prometheus",
-          "uid": "tezemojibot-prometheus"
-        },
-        "definition": "label_values(up{job=~\"tezemojibot-(bot|worker)\"}, job)",
-        "hide": 0,
-        "includeAll": true,
-        "label": "job",
-        "multi": true,
-        "name": "job",
-        "options": [],
-        "query": {
-          "query": "label_values(up{job=~\"tezemojibot-(bot|worker)\"}, job)",
-          "refId": "Prometheus-job-Variable-Query"
-        },
-        "refresh": 1,
-        "type": "query"
-      }
-    ]
+    "list": []
   },
   "time": {
     "from": "now-6h",
     "to": "now"
   },
   "timezone": "browser",
-  "title": "TezEmojiBot Production Overview",
-  "uid": "tezemojibot-overview",
-  "version": 2,
+  "title": "TezEmojiBot",
+  "uid": "89d639ac-cd6c-4ca6-801f-4720c8fe9dd7",
+  "version": 3,
   "weekStart": ""
 }

@@ -5,6 +5,6 @@ datasources:
     uid: tezemojibot-prometheus
     type: prometheus
     access: proxy
-    url: ${PROMETHEUS_URL}
+    url: http://tezbots_prometheus:9090
     isDefault: true
     editable: false
