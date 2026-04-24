@@ -49,4 +49,4 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
     CMD python3 -c "import urllib.request; urllib.request.urlopen('http://localhost:9091/ready')"
 
 # Botni ishga tushirish
-CMD ["python3", "main_bot.py"]
+CMD ["python3", "-m", "tezemoji.cli", "run-bot"]

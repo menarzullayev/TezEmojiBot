@@ -1,6 +1,8 @@
-"""Compatibility shim so local scripts can import the src-based package."""
+"""Compatibility shim for repo-root ``python -m tezemoji.cli`` usage."""
+
+from __future__ import annotations
 
 from pathlib import Path
 
-_ROOT = Path(__file__).resolve().parent.parent
-__path__ = [str(_ROOT / "src" / "tezemoji")]
+ROOT = Path(__file__).resolve().parent.parent
+__path__ = [str(ROOT / "src" / "tezemoji")]

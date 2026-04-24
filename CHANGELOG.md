@@ -26,13 +26,13 @@ Enterprise-grade architecture upgrade across 7 major pillars.
 - `src/tezemoji/presentation/bot/middleware/tracing_middleware.py` — Per-handler OTel spans with user_id, event_type, duration metrics
 - `src/tezemoji/infrastructure/observability/metrics.py` — Added: `handler_duration_seconds`, `db_query_duration_seconds`, `handler_errors_total`, `circuit_breaker_state`, `retries_total`
 - `docker-compose.jaeger.yml` — Jaeger all-in-one container (ports 16686 UI, 4317 OTLP gRPC)
-- `OBSERVABILITY.md`, `JAEGER_SETUP.md` — Setup and usage docs
+- `docs/OBSERVABILITY_RUNBOOK.md`, `docs/JAEGER_SETUP.md` — Setup and usage docs
 
 ### Added — #4 Resilience (Circuit Breaker + Retry)
 
 - `src/tezemoji/infrastructure/resilience/circuit_breaker.py` — `CircuitBreaker` (CLOSED/OPEN/HALF_OPEN state machine) + `with_circuit_breaker` decorator with exponential backoff
 - `src/tezemoji/infrastructure/resilience/adapters.py` — Pre-configured breakers: `telegram_breaker`, `db_breaker`, `conversion_breaker`
-- `RESILIENCE.md` — Architecture and tuning docs
+- `docs/RESILIENCE.md` — Architecture and tuning docs
 - Tests: `tests/unit/test_resilience.py`
 
 ### Added — #5 Event-Driven Architecture (EDA)
@@ -99,7 +99,7 @@ New test files: `test_domain.py`, `test_event_bus.py`, `test_resilience.py`, `te
 - Introduced `src/tezemoji` package with layered architecture: `config`, `infrastructure`, `modules`, `presentation`, and `runtime`.
 - Added `Makefile` for standardized task automation (install, test, deploy, logs, etc.).
 - Added `locales/` directory with JSON-based internationalization (i18n) support for multiple languages.
-- Added explicit entrypoints: `main_bot.py`, `main_worker.py`, and `main_internal.py`.
+- Added unified CLI entrypoints for bot, worker, beat, and internal API processes.
 - Added Alembic migration support with initial schema migration and migration scripts.
 - Added operational scripts in `scripts/` and `deploy/` for better project organization.
 - Added CI workflow for lint, type-check, and test execution.

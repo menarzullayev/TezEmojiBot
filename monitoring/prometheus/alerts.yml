@@ -14,7 +14,7 @@ groups:
           description: "The bot is not ready for more than 2 minutes."
           impact: "Bot may not be processing user requests or may be in an unstable state."
           action: "Check /ready endpoint, Redis, DB connection, and systemd service logs."
-          runbook_url: "https://github.com/menarzullayev/TezEmojiBot/blob/main/MONITORING_RUNBOOK.md#tezemojibotreadinessfailing"
+          runbook_url: "https://github.com/menarzullayev/TezEmojiBot/blob/main/docs/MONITORING_RUNBOOK.md#tezemojibotreadinessfailing"
 
       - alert: TezEmojiBotRedisDown
         expr: tezemojibot_component_status{job="tezemojibot",component="redis"} == 0
@@ -28,7 +28,7 @@ groups:
           description: "Redis component health has been unhealthy for 2 minutes."
           impact: "Caching, session management, and rate limiting are broken."
           action: "Check Redis container/service status and connectivity from the bot."
-          runbook_url: "https://github.com/menarzullayev/TezEmojiBot/blob/main/MONITORING_RUNBOOK.md#tezemojibotredisdown"
+          runbook_url: "https://github.com/menarzullayev/TezEmojiBot/blob/main/docs/MONITORING_RUNBOOK.md#tezemojibotredisdown"
 
       - alert: TezEmojiBotDbDown
         expr: tezemojibot_component_status{job="tezemojibot",component="db"} == 0
@@ -42,7 +42,7 @@ groups:
           description: "Database component health has been unhealthy for 2 minutes."
           impact: "User data, subscriptions, and broadcast features are non-functional."
           action: "Check PostgreSQL container/service status and connectivity from the bot."
-          runbook_url: "https://github.com/menarzullayev/TezEmojiBot/blob/main/MONITORING_RUNBOOK.md#tezemojibotdbdown"
+          runbook_url: "https://github.com/menarzullayev/TezEmojiBot/blob/main/docs/MONITORING_RUNBOOK.md#tezemojibotdbdown"
 
       - alert: TezEmojiBotTaskErrorsHigh
         expr: sum(rate(tezemojibot_tasks_total{job="tezemojibot_worker",status="error"}[10m])) / clamp_min(sum(rate(tezemojibot_tasks_total{job="tezemojibot_worker"}[10m])), 1) > 0.05
@@ -56,7 +56,7 @@ groups:
           description: "Celery task error ratio has exceeded 5% over the last 10 minutes."
           impact: "Media processing (stickers/video) is failing for many users."
           action: "Check worker logs for common exceptions and Celery broker connectivity."
-          runbook_url: "https://github.com/menarzullayev/TezEmojiBot/blob/main/MONITORING_RUNBOOK.md#tezemojibottaskerrorshigh"
+          runbook_url: "https://github.com/menarzullayev/TezEmojiBot/blob/main/docs/MONITORING_RUNBOOK.md#tezemojibottaskerrorshigh"
 
       - alert: TezEmojiBotNoUpdates
         expr: increase(tezemojibot_updates_total{job="tezemojibot"}[15m]) == 0
@@ -70,7 +70,7 @@ groups:
           description: "No Telegram updates have been observed for 15 minutes."
           impact: "Bot appears unresponsive to user interactions."
           action: "Check internet connectivity, Telegram API status, and bot token validity."
-          runbook_url: "https://github.com/menarzullayev/TezEmojiBot/blob/main/MONITORING_RUNBOOK.md#tezemojibotnoupdates"
+          runbook_url: "https://github.com/menarzullayev/TezEmojiBot/blob/main/docs/MONITORING_RUNBOOK.md#tezemojibotnoupdates"
 
       - alert: TezEmojiBotTaskLatencyHigh
         expr: histogram_quantile(0.95, sum by (le, task_type) (rate(tezemojibot_task_duration_seconds_bucket{job="tezemojibot_worker"}[10m]))) > 60
@@ -84,4 +84,4 @@ groups:
           description: "Celery task p95 latency has exceeded 60 seconds for the last 10 minutes."
           impact: "Users are experiencing long delays in media processing."
           action: "Check server CPU/Memory usage and FFmpeg performance."
-          runbook_url: "https://github.com/menarzullayev/TezEmojiBot/blob/main/MONITORING_RUNBOOK.md#tezemojibottasklatencyhigh"
+          runbook_url: "https://github.com/menarzullayev/TezEmojiBot/blob/main/docs/MONITORING_RUNBOOK.md#tezemojibottasklatencyhigh"

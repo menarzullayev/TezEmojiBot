@@ -43,5 +43,5 @@ OTEL_INTERNAL_SERVICE_NAME=tezemojibot-internal
 ## Troubleshooting
 
 - Jaeger UI bo‘sh bo‘lsa, avval `4317` port ochilganini tekshiring.
-- Worker trace chiqmasa, worker `main_worker.py` orqali ishga tushayotganini tekshiring.
+- Worker trace chiqmasa, worker `python -m tezemoji.cli run-worker` orqali ishga tushayotganini tekshiring.
 - OTLP exporter import xatosi bo‘lsa, `pip install -e ".[dev]"` bilan dependency’larni yangilang.

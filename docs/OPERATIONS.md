@@ -1,9 +1,11 @@
 # Operations Guide
 
 ## Runtime
-- Bot entrypoint: `python main_bot.py`
-- Worker entrypoint: `python main_worker.py`
-- Internal API: `python main_internal.py`
+- Preferred CLI: `python -m tezemoji.cli <command>`
+- Bot entrypoint: `python -m tezemoji.cli run-bot`
+- Worker entrypoint: `python -m tezemoji.cli run-worker`
+- Beat entrypoint: `python -m tezemoji.cli run-beat`
+- Internal API: `python -m tezemoji.cli run-api`
 - Full readiness gate: `./scripts/release_readiness.sh`
 
 ## Endpoints
@@ -32,7 +34,7 @@
 - Grafana provisioning: `monitoring/grafana/provisioning/`
 - Prometheus scrape config: `monitoring/prometheus/prometheus.yml`
 - Alert rules: `monitoring/prometheus/alerts.yml`
-- Reference guide: [OBSERVABILITY.md](./OBSERVABILITY.md)
+- Reference guide: [OBSERVABILITY_RUNBOOK.md](./OBSERVABILITY_RUNBOOK.md)
 
 ## Error budget
 - Target availability: `99.5%` monthly for bot and worker combined.

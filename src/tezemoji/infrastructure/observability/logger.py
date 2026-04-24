@@ -54,7 +54,7 @@ class InterceptHandler(logging.Handler):
 
 
 def setup_logger():
-    """Loguru ni sozlash. main.py da chaqiriladi."""
+    """Loguru ni sozlash. CLI startup jarayonida chaqiriladi."""
     # Standart loguru handlerini o'chirish
     logger.remove()
 

@@ -97,7 +97,7 @@ Telegram ID ni bilish uchun: [@userinfobot](https://t.me/userinfobot)
 
 ### Oddiy (test uchun)
 ```bash
-/home/faceid/.projects/bots/.venv/bin/python main_bot.py
+/home/faceid/.projects/bots/.venv/bin/python -m tezemoji.cli run-bot
 ```
 
 ### Systemd servisi orqali (production — tavsiya)
@@ -118,7 +118,7 @@ Type=simple
 User=faceid
 Group=faceid
 WorkingDirectory=/home/faceid/.projects/bots/TezEmojiBot
-ExecStart=/home/faceid/.projects/bots/.venv/bin/python main_bot.py
+ExecStart=/home/faceid/.projects/bots/.venv/bin/python -m tezemoji.cli run-bot
 Restart=always
 RestartSec=5
 StandardOutput=journal
@@ -176,15 +176,22 @@ TezEmojiBot/
 ├── tests/               # Unit / integration / e2e testlar
 ├── monitoring/          # Prometheus + Grafana assets
 ├── scripts/             # Ops va validation scriptlar
-├── main_bot.py          # Bot entrypoint
-├── main_worker.py       # Worker entrypoint
-└── main_internal.py     # Internal API entrypoint
+├── src/tezemoji/cli.py  # Unified process CLI
+└── tezemoji/__init__.py # Minimal shim for repo-root CLI imports
 ```
 
 `src/tezemoji/` yagona canonical source hisoblanadi. Root-level flat modullar
 (`handlers/`, `middleware/`, `utils/`, `db/`) hamda vaqtinchalik `tezemoji.legacy.*`
 compatibility qatlami olib tashlangan. Yangi kod faqat canonical modul yo'llaridan
 foydalanishi kerak.
+
+Asosiy ishga tushirish interfeysi:
+```bash
+python -m tezemoji.cli run-bot
+python -m tezemoji.cli run-worker
+python -m tezemoji.cli run-beat
+python -m tezemoji.cli run-api
+```
 
 ---
 

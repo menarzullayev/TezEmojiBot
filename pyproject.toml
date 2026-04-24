@@ -58,6 +58,9 @@ dev = [
     "pytest-cov==7.1.0",
 ]
 
+[project.scripts]
+tezemoji = "tezemoji.cli:main"
+
 [tool.setuptools.packages.find]
 where = ["src"]
 

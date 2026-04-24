@@ -29,7 +29,7 @@ install-dev: venv ## Install all dependencies including dev/test tools
 .PHONY: dev worker beat
 
 dev: ## Run the bot locally (foreground)
-	PYTHONPATH=src:. $(PYTHON) main_bot.py
+	PYTHONPATH=src:. $(PYTHON) -m tezemoji.cli run-bot
 
 worker: ## Run Celery worker locally (foreground)
 	PYTHONPATH=src:. $(CELERY) -A tezemoji.infrastructure.queue.celery_app worker --loglevel=info

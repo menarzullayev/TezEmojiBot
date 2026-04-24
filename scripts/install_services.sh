@@ -25,7 +25,7 @@ Type=simple
 User=$USER_NAME
 Group=$USER_NAME
 WorkingDirectory=$ROOT_DIR
-ExecStart=$VENV/bin/python main_bot.py
+ExecStart=$VENV/bin/python -m tezemoji.cli run-bot
 Restart=always
 RestartSec=5
 StandardOutput=journal
@@ -47,7 +47,7 @@ User=$USER_NAME
 Group=$USER_NAME
 WorkingDirectory=$ROOT_DIR
 Environment=PYTHONPATH=src:.
-ExecStart=$VENV/bin/celery -A tezemoji.infrastructure.queue.celery_app worker --loglevel=info
+ExecStart=$VENV/bin/python -m tezemoji.cli run-worker --loglevel=info
 Restart=always
 RestartSec=10
 StandardOutput=journal
@@ -68,7 +68,7 @@ User=$USER_NAME
 Group=$USER_NAME
 WorkingDirectory=$ROOT_DIR
 Environment=PYTHONPATH=src:.
-ExecStart=$VENV/bin/celery -A tezemoji.infrastructure.queue.celery_app beat --loglevel=info
+ExecStart=$VENV/bin/python -m tezemoji.cli run-beat --loglevel=info
 Restart=always
 RestartSec=15
 StandardOutput=journal
