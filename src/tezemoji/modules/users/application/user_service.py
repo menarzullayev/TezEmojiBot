@@ -130,43 +130,54 @@ async def get_history_view(user_id: int, limit: int = 10) -> dict:
     }
 
 
-def language_keyboard() -> InlineKeyboardMarkup:
+def language_keyboard(active_lang: str = "uz") -> InlineKeyboardMarkup:
     """Returning-user lang selector — callback: setlang:XX."""
+    keys = ["uz", "ru", "en", "tr"]
+    if active_lang in keys:
+        keys.remove(active_lang)
+        keys.insert(0, active_lang)
+
+    buttons = {
+        "uz": InlineKeyboardButton(text="O'zbekcha", callback_data="setlang:uz", icon_custom_emoji_id=config.EMOJI_TO_ID["🇺🇿"]),
+        "ru": InlineKeyboardButton(text="Русский", callback_data="setlang:ru", icon_custom_emoji_id=config.EMOJI_TO_ID["🇷🇺"]),
+        "en": InlineKeyboardButton(text="English", callback_data="setlang:en", icon_custom_emoji_id=config.EMOJI_TO_ID["🇺🇸"]),
+        "tr": InlineKeyboardButton(text="Türkçe", callback_data="setlang:tr", icon_custom_emoji_id=config.EMOJI_TO_ID["🇹🇷"]),
+    }
     return InlineKeyboardMarkup(inline_keyboard=[
-        [
-            InlineKeyboardButton(text="O'zbekcha", callback_data="setlang:uz", icon_custom_emoji_id=config.EMOJI_TO_ID["🇺🇿"]),
-            InlineKeyboardButton(text="Русский", callback_data="setlang:ru", icon_custom_emoji_id=config.EMOJI_TO_ID["🇷🇺"]),
-        ],
-        [
-            InlineKeyboardButton(text="English", callback_data="setlang:en", icon_custom_emoji_id=config.EMOJI_TO_ID["🇺🇸"]),
-            InlineKeyboardButton(text="Türkçe", callback_data="setlang:tr", icon_custom_emoji_id=config.EMOJI_TO_ID["🇹🇷"]),
-        ],
+        [buttons[keys[0]], buttons[keys[1]]],
+        [buttons[keys[2]], buttons[keys[3]]],
     ])
 
 
-def onboarding_keyboard() -> InlineKeyboardMarkup:
+def onboarding_keyboard(active_lang: str = "uz") -> InlineKeyboardMarkup:
     """New-user onboarding — callback: onboard:XX. Step 1 of 2."""
+    keys = ["uz", "en", "ru", "tr"]
+    if active_lang in keys:
+        keys.remove(active_lang)
+        keys.insert(0, active_lang)
+
+    buttons = {
+        "uz": InlineKeyboardButton(text="O'zbekcha", callback_data="onboard:uz", icon_custom_emoji_id=config.EMOJI_TO_ID["🇺🇿"]),
+        "en": InlineKeyboardButton(text="English", callback_data="onboard:en", icon_custom_emoji_id=config.EMOJI_TO_ID["🇺🇸"]),
+        "ru": InlineKeyboardButton(text="Русский", callback_data="onboard:ru", icon_custom_emoji_id=config.EMOJI_TO_ID["🇷🇺"]),
+        "tr": InlineKeyboardButton(text="Türkçe", callback_data="onboard:tr", icon_custom_emoji_id=config.EMOJI_TO_ID["🇹🇷"]),
+    }
     return InlineKeyboardMarkup(inline_keyboard=[
-        [
-            InlineKeyboardButton(text="O'zbekcha", callback_data="onboard:uz", icon_custom_emoji_id=config.EMOJI_TO_ID["🇺🇿"]),
-            InlineKeyboardButton(text="English", callback_data="onboard:en", icon_custom_emoji_id=config.EMOJI_TO_ID["🇺🇸"]),
-        ],
-        [
-            InlineKeyboardButton(text="Русский", callback_data="onboard:ru", icon_custom_emoji_id=config.EMOJI_TO_ID["🇷🇺"]),
-            InlineKeyboardButton(text="Türkçe", callback_data="onboard:tr", icon_custom_emoji_id=config.EMOJI_TO_ID["🇹🇷"]),
-        ],
+        [buttons[keys[0]], buttons[keys[1]]],
+        [buttons[keys[2]], buttons[keys[3]]],
     ])
 
 
-async def build_welcome_view(user_id: int, is_new: bool) -> dict:
+async def build_welcome_view(user_id: int, is_new: bool, tg_lang: str | None = None) -> dict:
     lang = await user_repository.get_user_lang(user_id)
     lang_confirmed = await user_repository.get_lang_confirmed(user_id)
     if not lang_confirmed:
         # Step 1: lang not yet chosen — show selector regardless of is_new
+        target_lang = tg_lang if tg_lang in ["en", "uz", "ru", "tr"] else "uz"
         return {
             "lang": lang,
-            "text": _build_lang_selection_text("uz"),
-            "reply_markup": onboarding_keyboard(),
+            "text": _build_lang_selection_text(target_lang),
+            "reply_markup": onboarding_keyboard(target_lang),
         }
     # Onboarding complete: full welcome
     return {
@@ -181,7 +192,7 @@ async def build_language_selector_view(user_id: int) -> dict:
     return {
         "lang": lang,
         "text": _build_lang_selection_text(lang),
-        "reply_markup": language_keyboard(),
+        "reply_markup": language_keyboard(lang),
     }
 
 
