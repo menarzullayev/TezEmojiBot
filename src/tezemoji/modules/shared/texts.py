@@ -45,9 +45,16 @@ def apply_premium_emojis(text: str) -> str:
 
 def get_text(key: str, lang: str = _DEFAULT_LANG, **kwargs: object) -> str:
     lang_texts = TEXTS.get(lang, TEXTS[_DEFAULT_LANG])
-    text: str = lang_texts.get(key, TEXTS[_DEFAULT_LANG].get(key, key)) or key
+    # Fallback cascade: Target Lang -> Default Lang -> Slug
+    text: str = lang_texts.get(key) or TEXTS[_DEFAULT_LANG].get(key) or key
+    
     if kwargs:
-        text = text.format(**kwargs)
+        try:
+            text = text.format(**kwargs)
+        except Exception:
+            # If formatting fails (e.g. missing placeholder in translation), fallback to slug
+            text = key
+            
     return apply_premium_emojis(text)
 
 
