@@ -10,6 +10,7 @@ Usage inside a command handler:
 """
 
 import asyncpg
+from asyncpg.transaction import Transaction
 
 from .core import get_pool
 
@@ -19,7 +20,7 @@ class UnitOfWork:
 
     def __init__(self) -> None:
         self._conn: asyncpg.Connection | None = None
-        self._tx = None
+        self._tx: Transaction | None = None
 
     @property
     def conn(self) -> asyncpg.Connection:
@@ -31,16 +32,18 @@ class UnitOfWork:
         assert pool is not None, "Database pool not initialized"
         self._conn = await pool.acquire()
         self._tx = self._conn.transaction()
-        await self._tx.start()
+        if self._tx is not None:
+            await self._tx.start()
         return self
 
     async def __aexit__(self, exc_type, exc, tb) -> None:
         pool = get_pool()
         try:
-            if exc_type:
-                await self._tx.rollback()
-            else:
-                await self._tx.commit()
+            if self._tx is not None:
+                if exc_type:
+                    await self._tx.rollback()
+                else:
+                    await self._tx.commit()
         finally:
             if pool and self._conn:
                 await pool.release(self._conn)
