@@ -78,9 +78,9 @@ select = [
 ]
 ignore = [
     "E501",    # line too long (100 chars is enough, some bot messages are long)
-    "E402",    # legacy module layout keeps docstrings/comments before some imports
+    "E402",    # module-level startup/import layout is intentionally explicit
     "B008",    # do not perform function calls in default arguments
-    "B904",    # not enforcing exception chaining across legacy code
+    "B904",    # not enforcing exception chaining across the whole codebase
     "E731",    # small decorator aliases are acceptable here
     "RUF001",  # ambiguous unicode characters (we use emojis in strings)
     "RUF002",  # ambiguous unicode in docstring

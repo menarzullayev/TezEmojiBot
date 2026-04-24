@@ -1,2 +1,0 @@
-"""Deprecated middleware compatibility package."""
-

@@ -172,8 +172,7 @@ TezEmojiBot/
 │   ├── infrastructure/  # DB, observability, queue, API, secrets
 │   ├── modules/         # Premium, processing, admin, users, shared logic
 │   ├── presentation/    # Telegram handler va middleware qatlamlari
-│   ├── runtime/         # Bot, worker va internal API entrypoint logic
-│   └── legacy/          # Deprecated compatibility imports
+│   └── runtime/         # Bot, worker va internal API entrypoint logic
 ├── tests/               # Unit / integration / e2e testlar
 ├── monitoring/          # Prometheus + Grafana assets
 ├── scripts/             # Ops va validation scriptlar
@@ -183,8 +182,9 @@ TezEmojiBot/
 ```
 
 `src/tezemoji/` yagona canonical source hisoblanadi. Root-level flat modullar
-(`handlers/`, `middleware/`, `utils/`, `db/`) endi ishlatilmaydi; eski importlar
-uchun vaqtinchalik compatibility qatlam `tezemoji.legacy.*` ostida saqlanadi.
+(`handlers/`, `middleware/`, `utils/`, `db/`) hamda vaqtinchalik `tezemoji.legacy.*`
+compatibility qatlami olib tashlangan. Yangi kod faqat canonical modul yo'llaridan
+foydalanishi kerak.
 
 ---
 

@@ -1,2 +1,0 @@
-"""Deprecated utils compatibility package."""
-

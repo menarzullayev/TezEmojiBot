@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Changed
+- Removed the transitional `tezemoji.legacy` compatibility layer after migrating all in-repo imports to canonical `src/tezemoji/*` modules.
+- Added CI guard `scripts/check_no_legacy_imports.sh` so legacy imports cannot re-enter the codebase.
+
 ## [3.0.0] - 2026-04-22
 
 Enterprise-grade architecture upgrade across 7 major pillars.
