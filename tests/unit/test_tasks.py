@@ -42,7 +42,7 @@ async def test_async_dispatch_broadcasts():
          patch("tezemoji.infrastructure.db.repositories.broadcast_repository.get_pending_broadcasts", AsyncMock(return_value=mock_pending)) as mock_get_pending, \
          patch("tezemoji.infrastructure.db.repositories.broadcast_repository.mark_broadcast_running", AsyncMock()) as mock_mark_running, \
          patch("tezemoji.infrastructure.db.repositories.broadcast_repository.mark_broadcast_done", AsyncMock()) as mock_mark_done, \
-         patch("tezemoji.infrastructure.db.repositories.user_repository.get_all_active_user_ids", AsyncMock(return_value=[1, 2, 3])) as mock_get_users, \
+         patch("tezemoji.infrastructure.db.repositories.user_repository.get_all_active_user_ids", AsyncMock(return_value=[1, 2, 3])), \
          patch("tezemoji.infrastructure.container.container.admin_service", return_value=mock_admin_service):
 
         mock_bot = MagicMock()

@@ -307,6 +307,7 @@ class AdminService:
 
     async def execute_broadcast(self, bot: Bot, payload: dict, user_ids: List[int]) -> dict:
         import asyncio
+
         from aiogram.exceptions import TelegramRetryAfter
 
         success = failed = 0
