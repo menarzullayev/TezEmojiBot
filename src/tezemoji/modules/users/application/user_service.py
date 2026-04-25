@@ -165,7 +165,7 @@ class UserService:
 
         buttons = {
             "uz": InlineKeyboardButton(text="O'zbekcha", callback_data="onboard:uz", icon_custom_emoji_id=config.EMOJI_TO_ID.get("🇺🇿")),
-            "en": InlineKeyboardButton(text="English", callback_data="onboard:en", icon_custom_emoji_id=config.EMOJI_TO_ID.get("🇺🇸")),
+            "en": InlineKeyboardButton(text="English", callback_data="onboard:en", icon_custom_emoji_id=config.EMOJI_TO_ID.get("🇬🇧")),
             "ru": InlineKeyboardButton(text="Русский", callback_data="onboard:ru", icon_custom_emoji_id=config.EMOJI_TO_ID.get("🇷🇺")),
             "tr": InlineKeyboardButton(text="Türkçe", callback_data="onboard:tr", icon_custom_emoji_id=config.EMOJI_TO_ID.get("🇹🇷")),
         }

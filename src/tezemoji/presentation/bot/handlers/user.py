@@ -13,7 +13,6 @@ from aiogram import Bot, F, Router, types
 from aiogram.enums import ChatAction
 from aiogram.filters import Command, or_f
 from aiogram.fsm.context import FSMContext
-from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import (
     Animation,
     CallbackQuery,
@@ -54,11 +53,8 @@ from tezemoji.modules.processing.infrastructure.processor import (
     create_workspace,
 )
 from tezemoji.modules.shared import manager, texts
-
-
-class Onboarding(StatesGroup):
-    pending_lang = State()
-    ready = State()
+from tezemoji.modules.users.application.commands.register_user import RegisterUserCommand
+from tezemoji.presentation.bot.states import Onboarding, ToStickerStates
 
 router = Router()
 
@@ -70,16 +66,19 @@ async def get_lang(user_id):
 
 @router.message(Command("start"))
 async def cmd_start(message: types.Message, bot: Bot, state: FSMContext):
+    await state.clear()
     if not message.from_user:
         return
 
-    result = await container.user_service().register_user_and_handle_referral(
-        message.from_user,
-        message.text,
-        bot,
-    )
-    is_new = result["is_new"]
-    deep_link = result["deep_link"]
+    result = await container.command_bus().dispatch(RegisterUserCommand(
+        user_id=message.from_user.id,
+        username=message.from_user.username,
+        first_name=message.from_user.first_name,
+        raw_start_text=message.text,
+        tg_lang=getattr(message.from_user, "language_code", None),
+    ))
+    is_new = result.is_new
+    deep_link = result.deep_link
 
     view = await container.user_service().build_welcome_view(
         message.from_user.id, 
@@ -151,6 +150,8 @@ async def handle_pending_lang_lock(message: types.Message):
         pass
 
 
+
+
 @router.callback_query(F.data.startswith("ghost:"))
 async def handle_ghost_btn(callback: CallbackQuery):
     """Secondary nav ghost buttons under the welcome message."""
@@ -169,17 +170,30 @@ async def handle_ghost_btn(callback: CallbackQuery):
 
 
 @router.callback_query(F.data.startswith("setlang:"))
-async def handle_set_lang(callback: CallbackQuery, bot: Bot):
+async def handle_set_lang(callback: CallbackQuery, bot: Bot, state: FSMContext):
     if not callback.data or not isinstance(callback.message, types.Message):
         return
     new_lang = callback.data.split(":")[1]
-    await user_repository.set_user_lang(callback.from_user.id, new_lang)
+    uid = callback.from_user.id
+    await user_repository.set_user_lang(uid, new_lang)
+    await user_repository.set_lang_confirmed(uid)
     await callback.answer(texts.strip_html(texts.get_text("lang_updated", new_lang)))
+    
     # UX: "typing" delay — gives a premium, human-like feel
     await bot.send_chat_action(chat_id=callback.message.chat.id, action=ChatAction.TYPING)
     await asyncio.sleep(random.uniform(0.3, 0.5))
-    await callback.message.edit_text(texts.get_text("help", new_lang), parse_mode="HTML")
-    logger.info("🌐 Til o'zgartirildi: user_id={}, lang={}", callback.from_user.id, new_lang)
+    
+    # Sync: Use build_welcome_view to keep UI consistent with onboarding
+    view = await container.user_service().build_welcome_view(
+        uid, is_new=False, first_name=callback.from_user.first_name
+    )
+    await callback.message.edit_text(
+        view["text"],
+        reply_markup=container.user_service().ghost_keyboard(new_lang),
+        parse_mode="HTML"
+    )
+    await state.set_state(Onboarding.ready)
+    logger.info("🌐 Til o'zgartirildi va tasdiqlandi: user_id={}, lang={}", uid, new_lang)
 
 
 # ─── /help Command ──────────────────────────────────────────────────────────
@@ -550,8 +564,6 @@ async def _get_quality(user_id: int) -> str:
 
 # ─── /tosticker — Rasm → Stiker ──────────────────────────────────────────────
 
-class ToStickerStates(StatesGroup):
-    waiting_image = State()
 
 
 @router.message(Command("tosticker"))

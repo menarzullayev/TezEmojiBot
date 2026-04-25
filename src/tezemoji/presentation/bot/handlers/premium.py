@@ -5,7 +5,6 @@ from typing import Optional
 from aiogram import Bot, F, Router, types
 from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
-from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import (
     CallbackQuery,
     LabeledPrice,
@@ -14,13 +13,12 @@ from loguru import logger
 
 from tezemoji.infrastructure.container import container
 from tezemoji.modules.shared import texts
+from tezemoji.presentation.bot.states import Onboarding, PromoStates
 
 router = Router()
 
 # Plans now live in domain SubscriptionPlan.all_plans() — no local dict needed.
 
-class PromoStates(StatesGroup):
-    waiting_code = State()
 
 
 def _is_command_text(text: Optional[str]) -> bool:
@@ -29,7 +27,7 @@ def _is_command_text(text: Optional[str]) -> bool:
 
 # ─── /premium ────────────────────────────────────────────────────────────────
 
-@router.message(Command("premium"))
+@router.message(Command("premium"), Onboarding.ready)
 async def cmd_premium(message: types.Message, state: FSMContext):
     if not message.from_user:
         return
@@ -51,7 +49,7 @@ async def cmd_premium(message: types.Message, state: FSMContext):
 
 # ─── /promo — Promo kod (to'g'ridan-to'g'ri buyruq) ─────────────────────────
 
-@router.message(Command("promo"))
+@router.message(Command("promo"), Onboarding.ready)
 async def cmd_promo(message: types.Message, state: FSMContext):
     if not message.from_user:
         return

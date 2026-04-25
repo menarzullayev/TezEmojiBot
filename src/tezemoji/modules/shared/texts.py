@@ -16,7 +16,7 @@ _EMOJI_TO_ID: Dict[str, str] = {}
 def configure_emoji_map(emoji_map: Dict[str, str]) -> None:
     """Inject Premium emoji ID mapping at startup. Call once from bot_app.py:main()."""
     global _EMOJI_TO_ID
-    _EMOJI_TO_ID = emoji_map
+    _EMOJI_TO_ID = {k.replace("\ufe0f", ""): v for k, v in emoji_map.items()}
 
 
 def _load_locales() -> Dict[str, Dict[str, str]]:

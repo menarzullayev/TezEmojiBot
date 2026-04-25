@@ -24,6 +24,10 @@ def _patch_user():
     mock_service = MagicMock()
     return patch("tezemoji.presentation.bot.handlers.user.container.user_service", return_value=mock_service)
 
+def _patch_bus():
+    mock_bus = MagicMock()
+    return patch("tezemoji.presentation.bot.handlers.user.container.command_bus", return_value=mock_bus)
+
 @pytest.mark.asyncio
 async def test_cmd_start_basic():
     message = AsyncMock(spec=Message)
@@ -37,9 +41,11 @@ async def test_cmd_start_basic():
     state = AsyncMock()
     bot = MagicMock()
     
-    with _patch_user() as mock_method:
-        mock_service = mock_method.return_value
-        mock_service.register_user_and_handle_referral = AsyncMock(return_value={"is_new": True, "deep_link": {"type": None}})
+    with _patch_user() as mock_user_method, _patch_bus() as mock_bus_method:
+        mock_service = mock_user_method.return_value
+        mock_bus = mock_bus_method.return_value
+        
+        mock_bus.dispatch = AsyncMock(return_value=MagicMock(is_new=True, deep_link={"type": None}))
         mock_service.build_welcome_view = AsyncMock(return_value={"lang": "uz", "text": "Welcome", "reply_markup": MagicMock()})
         
         with patch("tezemoji.presentation.bot.handlers.user.user_repository.get_lang_confirmed", AsyncMock(return_value=False)):

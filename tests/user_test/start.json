@@ -4,12 +4,12 @@
  "id": 8678767309,
  "messages": [
   {
-   "id": 29199,
+   "id": 573684,
    "type": "message",
-   "date": "2026-04-25T02:47:34",
-   "date_unixtime": "1777067254",
+   "date": "2026-04-26T00:05:11",
+   "date_unixtime": "1777143911",
    "from": "narzullayev.me",
-   "from_id": "user7334856708",
+   "from_id": "user1396503733",
    "text": [
     {
      "type": "bot_command",
@@ -24,10 +24,486 @@
    ]
   },
   {
-   "id": 29200,
+   "id": 573685,
    "type": "message",
-   "date": "2026-04-25T02:47:35",
-   "date_unixtime": "1777067255",
+   "date": "2026-04-26T00:05:12",
+   "date_unixtime": "1777143912",
+   "from": "Emoji downloader",
+   "from_id": "user8678767309",
+   "text": [
+    {
+     "type": "bold",
+     "text": "🇬🇧"
+    },
+    {
+     "type": "bold",
+     "text": " Please select your language"
+    },
+    "\n",
+    {
+     "type": "custom_emoji",
+     "text": "🇺🇿",
+     "document_id": "stickers/AnimatedSticker.tgs"
+    },
+    " Iltimos, tilni tanlang\n",
+    {
+     "type": "custom_emoji",
+     "text": "🇷🇺",
+     "document_id": "stickers/AnimatedSticker (1).tgs"
+    },
+    " Пожалуйста, выберите язык\n",
+    {
+     "type": "custom_emoji",
+     "text": "🇹🇷",
+     "document_id": "stickers/AnimatedSticker (2).tgs"
+    },
+    " Lütfen dilinizi seçin"
+   ],
+   "text_entities": [
+    {
+     "type": "bold",
+     "text": "🇬🇧"
+    },
+    {
+     "type": "bold",
+     "text": " Please select your language"
+    },
+    {
+     "type": "plain",
+     "text": "\n"
+    },
+    {
+     "type": "custom_emoji",
+     "text": "🇺🇿",
+     "document_id": "stickers/AnimatedSticker.tgs"
+    },
+    {
+     "type": "plain",
+     "text": " Iltimos, tilni tanlang\n"
+    },
+    {
+     "type": "custom_emoji",
+     "text": "🇷🇺",
+     "document_id": "stickers/AnimatedSticker (1).tgs"
+    },
+    {
+     "type": "plain",
+     "text": " Пожалуйста, выберите язык\n"
+    },
+    {
+     "type": "custom_emoji",
+     "text": "🇹🇷",
+     "document_id": "stickers/AnimatedSticker (2).tgs"
+    },
+    {
+     "type": "plain",
+     "text": " Lütfen dilinizi seçin"
+    }
+   ],
+   "inline_bot_buttons": [
+    [
+     {
+      "type": "callback",
+      "text": "English",
+      "dataBase64": "b25ib2FyZDplbg",
+      "data": ""
+     },
+     {
+      "type": "callback",
+      "text": "O'zbekcha",
+      "dataBase64": "b25ib2FyZDp1eg",
+      "data": ""
+     }
+    ],
+    [
+     {
+      "type": "callback",
+      "text": "Русский",
+      "dataBase64": "b25ib2FyZDpydQ",
+      "data": ""
+     },
+     {
+      "type": "callback",
+      "text": "Türkçe",
+      "dataBase64": "b25ib2FyZDp0cg",
+      "data": ""
+     }
+    ]
+   ]
+  },
+  {
+   "id": 573690,
+   "type": "message",
+   "date": "2026-04-26T00:06:00",
+   "date_unixtime": "1777143960",
+   "from": "narzullayev.me",
+   "from_id": "user1396503733",
+   "text": [
+    {
+     "type": "bot_command",
+     "text": "/start"
+    }
+   ],
+   "text_entities": [
+    {
+     "type": "bot_command",
+     "text": "/start"
+    }
+   ]
+  },
+  {
+   "id": 573691,
+   "type": "message",
+   "date": "2026-04-26T00:06:01",
+   "date_unixtime": "1777143961",
+   "from": "Emoji downloader",
+   "from_id": "user8678767309",
+   "text": [
+    {
+     "type": "bold",
+     "text": "🇬🇧"
+    },
+    {
+     "type": "bold",
+     "text": " Please select your language"
+    },
+    "\n",
+    {
+     "type": "custom_emoji",
+     "text": "🇺🇿",
+     "document_id": "stickers/AnimatedSticker.tgs"
+    },
+    " Iltimos, tilni tanlang\n",
+    {
+     "type": "custom_emoji",
+     "text": "🇷🇺",
+     "document_id": "stickers/AnimatedSticker (1).tgs"
+    },
+    " Пожалуйста, выберите язык\n",
+    {
+     "type": "custom_emoji",
+     "text": "🇹🇷",
+     "document_id": "stickers/AnimatedSticker (2).tgs"
+    },
+    " Lütfen dilinizi seçin"
+   ],
+   "text_entities": [
+    {
+     "type": "bold",
+     "text": "🇬🇧"
+    },
+    {
+     "type": "bold",
+     "text": " Please select your language"
+    },
+    {
+     "type": "plain",
+     "text": "\n"
+    },
+    {
+     "type": "custom_emoji",
+     "text": "🇺🇿",
+     "document_id": "stickers/AnimatedSticker.tgs"
+    },
+    {
+     "type": "plain",
+     "text": " Iltimos, tilni tanlang\n"
+    },
+    {
+     "type": "custom_emoji",
+     "text": "🇷🇺",
+     "document_id": "stickers/AnimatedSticker (1).tgs"
+    },
+    {
+     "type": "plain",
+     "text": " Пожалуйста, выберите язык\n"
+    },
+    {
+     "type": "custom_emoji",
+     "text": "🇹🇷",
+     "document_id": "stickers/AnimatedSticker (2).tgs"
+    },
+    {
+     "type": "plain",
+     "text": " Lütfen dilinizi seçin"
+    }
+   ],
+   "inline_bot_buttons": [
+    [
+     {
+      "type": "callback",
+      "text": "English",
+      "dataBase64": "b25ib2FyZDplbg",
+      "data": ""
+     },
+     {
+      "type": "callback",
+      "text": "O'zbekcha",
+      "dataBase64": "b25ib2FyZDp1eg",
+      "data": ""
+     }
+    ],
+    [
+     {
+      "type": "callback",
+      "text": "Русский",
+      "dataBase64": "b25ib2FyZDpydQ",
+      "data": ""
+     },
+     {
+      "type": "callback",
+      "text": "Türkçe",
+      "dataBase64": "b25ib2FyZDp0cg",
+      "data": ""
+     }
+    ]
+   ]
+  },
+  {
+   "id": 573694,
+   "type": "message",
+   "date": "2026-04-26T00:06:34",
+   "date_unixtime": "1777143994",
+   "from": "narzullayev.me",
+   "from_id": "user1396503733",
+   "text": [
+    {
+     "type": "bot_command",
+     "text": "/promo"
+    }
+   ],
+   "text_entities": [
+    {
+     "type": "bot_command",
+     "text": "/promo"
+    }
+   ]
+  },
+  {
+   "id": 573695,
+   "type": "message",
+   "date": "2026-04-26T00:06:34",
+   "date_unixtime": "1777143994",
+   "from": "Emoji downloader",
+   "from_id": "user8678767309",
+   "text": [
+    {
+     "type": "custom_emoji",
+     "text": "📦",
+     "document_id": "stickers/AnimatedSticker (3).tgs"
+    },
+    " ",
+    {
+     "type": "bold",
+     "text": "Promo kodingizni kiriting:"
+    },
+    "\n\nFormat: ",
+    {
+     "type": "code",
+     "text": "TEZ-XXXXXX"
+    },
+    ""
+   ],
+   "text_entities": [
+    {
+     "type": "custom_emoji",
+     "text": "📦",
+     "document_id": "stickers/AnimatedSticker (3).tgs"
+    },
+    {
+     "type": "plain",
+     "text": " "
+    },
+    {
+     "type": "bold",
+     "text": "Promo kodingizni kiriting:"
+    },
+    {
+     "type": "plain",
+     "text": "\n\nFormat: "
+    },
+    {
+     "type": "code",
+     "text": "TEZ-XXXXXX"
+    },
+    {
+     "type": "plain",
+     "text": ""
+    }
+   ],
+   "inline_bot_buttons": [
+    [
+     {
+      "type": "callback",
+      "text": "Bekor qilish",
+      "dataBase64": "Y2FuY2VsX3Byb21v",
+      "data": ""
+     }
+    ]
+   ]
+  },
+  {
+   "id": 573696,
+   "type": "message",
+   "date": "2026-04-26T00:06:39",
+   "date_unixtime": "1777143999",
+   "from": "narzullayev.me",
+   "from_id": "user1396503733",
+   "text": [
+    {
+     "type": "bot_command",
+     "text": "/premium"
+    }
+   ],
+   "text_entities": [
+    {
+     "type": "bot_command",
+     "text": "/premium"
+    }
+   ]
+  },
+  {
+   "id": 573697,
+   "type": "message",
+   "date": "2026-04-26T00:06:39",
+   "date_unixtime": "1777143999",
+   "from": "Emoji downloader",
+   "from_id": "user8678767309",
+   "text": [
+    {
+     "type": "custom_emoji",
+     "text": "💎",
+     "document_id": "stickers/AnimatedSticker (4).tgs"
+    },
+    " ",
+    {
+     "type": "bold",
+     "text": "TezEmoji Premium"
+    },
+    "\n\n",
+    {
+     "type": "custom_emoji",
+     "text": "✅",
+     "document_id": "stickers/AnimatedSticker (5).tgs"
+    },
+    " Kunlik limit yo'q\n",
+    {
+     "type": "custom_emoji",
+     "text": "✅",
+     "document_id": "stickers/AnimatedSticker (5).tgs"
+    },
+    " Cheksiz konvertatsiya\n\n",
+    {
+     "type": "bold",
+     "text": "Narxlar:"
+    },
+    ""
+   ],
+   "text_entities": [
+    {
+     "type": "custom_emoji",
+     "text": "💎",
+     "document_id": "stickers/AnimatedSticker (4).tgs"
+    },
+    {
+     "type": "plain",
+     "text": " "
+    },
+    {
+     "type": "bold",
+     "text": "TezEmoji Premium"
+    },
+    {
+     "type": "plain",
+     "text": "\n\n"
+    },
+    {
+     "type": "custom_emoji",
+     "text": "✅",
+     "document_id": "stickers/AnimatedSticker (5).tgs"
+    },
+    {
+     "type": "plain",
+     "text": " Kunlik limit yo'q\n"
+    },
+    {
+     "type": "custom_emoji",
+     "text": "✅",
+     "document_id": "stickers/AnimatedSticker (5).tgs"
+    },
+    {
+     "type": "plain",
+     "text": " Cheksiz konvertatsiya\n\n"
+    },
+    {
+     "type": "bold",
+     "text": "Narxlar:"
+    },
+    {
+     "type": "plain",
+     "text": ""
+    }
+   ],
+   "inline_bot_buttons": [
+    [
+     {
+      "type": "callback",
+      "text": "99 Stars · 1 oy",
+      "dataBase64": "YnV5Om1vbnRobHk",
+      "data": ""
+     }
+    ],
+    [
+     {
+      "type": "callback",
+      "text": "499 Stars · 6 oy",
+      "dataBase64": "YnV5OmhhbGZ5ZWFy",
+      "data": ""
+     }
+    ],
+    [
+     {
+      "type": "callback",
+      "text": "899 Stars · 1 yil",
+      "dataBase64": "YnV5OnllYXJseQ",
+      "data": ""
+     }
+    ],
+    [
+     {
+      "type": "callback",
+      "text": "Promo kod",
+      "dataBase64": "ZW50ZXJfcHJvbW8",
+      "data": ""
+     }
+    ]
+   ]
+  },
+  {
+   "id": 573698,
+   "type": "message",
+   "date": "2026-04-26T00:06:43",
+   "date_unixtime": "1777144003",
+   "from": "narzullayev.me",
+   "from_id": "user1396503733",
+   "text": [
+    {
+     "type": "bot_command",
+     "text": "/invite"
+    }
+   ],
+   "text_entities": [
+    {
+     "type": "bot_command",
+     "text": "/invite"
+    }
+   ]
+  },
+  {
+   "id": 573699,
+   "type": "message",
+   "date": "2026-04-26T00:06:43",
+   "date_unixtime": "1777144003",
    "from": "Emoji downloader",
    "from_id": "user8678767309",
    "text": [
@@ -36,72 +512,22 @@
      "text": "👋",
      "document_id": "stickers/sticker.webp"
     },
-    " Salom! Men ",
-    {
-     "type": "mention",
-     "text": "@TezEmojiBot"
-    },
-    " man.\n\nMenga premium emoji yoki stiker yuboring, men sizga barcha formatlarda taqdim etaman:\n",
-    {
-     "type": "custom_emoji",
-     "text": "✅",
-     "document_id": "stickers/AnimatedSticker.tgs"
-    },
     " ",
     {
-     "type": "custom_emoji",
-     "text": "📦",
-     "document_id": "stickers/AnimatedSticker (1).tgs"
+     "type": "bold",
+     "text": "Do'stlaringizni taklif qiling!"
     },
-    " .zip (Arxiv)\n",
+    "\n\nQuyidagi havolani ulashing:\n",
     {
-     "type": "custom_emoji",
-     "text": "✅",
-     "document_id": "stickers/AnimatedSticker.tgs"
+     "type": "code",
+     "text": "https://t.me/TezEmojiBot?start=ref_1396503733"
     },
-    " ",
+    "\n\nSiz orqali ro'yxatdan o'tganlar: ",
     {
-     "type": "custom_emoji",
-     "text": "🎞",
-     "document_id": "stickers/AnimatedSticker (2).tgs"
+     "type": "code",
+     "text": "1"
     },
-    " .tgs (Lottie)\n",
-    {
-     "type": "custom_emoji",
-     "text": "✅",
-     "document_id": "stickers/AnimatedSticker.tgs"
-    },
-    " ",
-    {
-     "type": "custom_emoji",
-     "text": "🖼",
-     "document_id": "stickers/AnimatedSticker (3).tgs"
-    },
-    " .webp (Rasm)\n",
-    {
-     "type": "custom_emoji",
-     "text": "✅",
-     "document_id": "stickers/AnimatedSticker.tgs"
-    },
-    " ",
-    {
-     "type": "custom_emoji",
-     "text": "🎞",
-     "document_id": "stickers/AnimatedSticker (2).tgs"
-    },
-    " .gif (Animatsiya)\n",
-    {
-     "type": "custom_emoji",
-     "text": "✅",
-     "document_id": "stickers/AnimatedSticker.tgs"
-    },
-    " ",
-    {
-     "type": "custom_emoji",
-     "text": "📹",
-     "document_id": "stickers/AnimatedSticker (4).tgs"
-    },
-    " .mp4 (Video)\n\nShuningdek, butun packni yuklab olishim ham mumkin!"
+    " kishi"
    ],
    "text_entities": [
     {
@@ -111,105 +537,523 @@
     },
     {
      "type": "plain",
-     "text": " Salom! Men "
+     "text": " "
     },
     {
-     "type": "mention",
-     "text": "@TezEmojiBot"
+     "type": "bold",
+     "text": "Do'stlaringizni taklif qiling!"
     },
     {
      "type": "plain",
-     "text": " man.\n\nMenga premium emoji yoki stiker yuboring, men sizga barcha formatlarda taqdim etaman:\n"
+     "text": "\n\nQuyidagi havolani ulashing:\n"
     },
     {
+     "type": "code",
+     "text": "https://t.me/TezEmojiBot?start=ref_1396503733"
+    },
+    {
+     "type": "plain",
+     "text": "\n\nSiz orqali ro'yxatdan o'tganlar: "
+    },
+    {
+     "type": "code",
+     "text": "1"
+    },
+    {
+     "type": "plain",
+     "text": " kishi"
+    }
+   ]
+  },
+  {
+   "id": 573700,
+   "type": "message",
+   "date": "2026-04-26T00:06:46",
+   "date_unixtime": "1777144006",
+   "from": "narzullayev.me",
+   "from_id": "user1396503733",
+   "text": [
+    {
+     "type": "bot_command",
+     "text": "/history"
+    }
+   ],
+   "text_entities": [
+    {
+     "type": "bot_command",
+     "text": "/history"
+    }
+   ]
+  },
+  {
+   "id": 573701,
+   "type": "message",
+   "date": "2026-04-26T00:06:47",
+   "date_unixtime": "1777144007",
+   "from": "Emoji downloader",
+   "from_id": "user8678767309",
+   "text": [
+    {
      "type": "custom_emoji",
-     "text": "✅",
-     "document_id": "stickers/AnimatedSticker.tgs"
+     "text": "📖",
+     "document_id": "stickers/AnimatedSticker (6).tgs"
+    },
+    " ",
+    {
+     "type": "bold",
+     "text": "Oxirgi 4 ta yuklash:"
+    },
+    "\n\n1. ",
+    {
+     "type": "bold",
+     "text": "ZIP"
+    },
+    " — ",
+    {
+     "type": "code",
+     "text": "StatusPackNe…"
+    },
+    " — 22.04 14:32\n2. ",
+    {
+     "type": "bold",
+     "text": "ZIP"
+    },
+    " — ",
+    {
+     "type": "code",
+     "text": "emojiuktamov…"
+    },
+    " — 21.04 18:38\n3. ",
+    {
+     "type": "bold",
+     "text": "PNG"
+    },
+    " — ",
+    {
+     "type": "code",
+     "text": "528767744949…"
+    },
+    " — 21.04 18:37\n4. ",
+    {
+     "type": "bold",
+     "text": "ZIP"
+    },
+    " — ",
+    {
+     "type": "code",
+     "text": "islam_new_em…"
+    },
+    " — 21.04 13:51"
+   ],
+   "text_entities": [
+    {
+     "type": "custom_emoji",
+     "text": "📖",
+     "document_id": "stickers/AnimatedSticker (6).tgs"
     },
     {
      "type": "plain",
      "text": " "
     },
     {
+     "type": "bold",
+     "text": "Oxirgi 4 ta yuklash:"
+    },
+    {
+     "type": "plain",
+     "text": "\n\n1. "
+    },
+    {
+     "type": "bold",
+     "text": "ZIP"
+    },
+    {
+     "type": "plain",
+     "text": " — "
+    },
+    {
+     "type": "code",
+     "text": "StatusPackNe…"
+    },
+    {
+     "type": "plain",
+     "text": " — 22.04 14:32\n2. "
+    },
+    {
+     "type": "bold",
+     "text": "ZIP"
+    },
+    {
+     "type": "plain",
+     "text": " — "
+    },
+    {
+     "type": "code",
+     "text": "emojiuktamov…"
+    },
+    {
+     "type": "plain",
+     "text": " — 21.04 18:38\n3. "
+    },
+    {
+     "type": "bold",
+     "text": "PNG"
+    },
+    {
+     "type": "plain",
+     "text": " — "
+    },
+    {
+     "type": "code",
+     "text": "528767744949…"
+    },
+    {
+     "type": "plain",
+     "text": " — 21.04 18:37\n4. "
+    },
+    {
+     "type": "bold",
+     "text": "ZIP"
+    },
+    {
+     "type": "plain",
+     "text": " — "
+    },
+    {
+     "type": "code",
+     "text": "islam_new_em…"
+    },
+    {
+     "type": "plain",
+     "text": " — 21.04 13:51"
+    }
+   ]
+  },
+  {
+   "id": 573702,
+   "type": "message",
+   "date": "2026-04-26T00:06:51",
+   "date_unixtime": "1777144011",
+   "from": "narzullayev.me",
+   "from_id": "user1396503733",
+   "text": [
+    {
+     "type": "bot_command",
+     "text": "/stats"
+    }
+   ],
+   "text_entities": [
+    {
+     "type": "bot_command",
+     "text": "/stats"
+    }
+   ]
+  },
+  {
+   "id": 573703,
+   "type": "message",
+   "date": "2026-04-26T00:06:51",
+   "date_unixtime": "1777144011",
+   "from": "Emoji downloader",
+   "from_id": "user8678767309",
+   "text": [
+    {
      "type": "custom_emoji",
-     "text": "📦",
+     "text": "📊",
+     "document_id": "stickers/AnimatedSticker (7).tgs"
+    },
+    " ",
+    {
+     "type": "bold",
+     "text": "Sizning statistikangiz:"
+    },
+    "\n\n",
+    {
+     "type": "custom_emoji",
+     "text": "📥",
+     "document_id": "stickers/AnimatedSticker (8).tgs"
+    },
+    " Jami yuklashlar: ",
+    {
+     "type": "code",
+     "text": "0"
+    },
+    "\n",
+    {
+     "type": "custom_emoji",
+     "text": "📅",
+     "document_id": "stickers/AnimatedSticker (9).tgs"
+    },
+    " Ro'yxatdan o'tgan: 25.04.2026\n",
+    {
+     "type": "custom_emoji",
+     "text": "🎯",
+     "document_id": "stickers/AnimatedSticker (10).tgs"
+    },
+    " Sevimli format: ",
+    {
+     "type": "bold",
+     "text": "ZIP"
+    },
+    "\n",
+    {
+     "type": "custom_emoji",
+     "text": "🔧",
+     "document_id": "stickers/AnimatedSticker (11).tgs"
+    },
+    " Default format: ",
+    {
+     "type": "bold",
+     "text": "—"
+    },
+    "\n",
+    {
+     "type": "custom_emoji",
+     "text": "👥",
+     "document_id": "stickers/sticker (1).webp"
+    },
+    " Taklif qilinganlar: ",
+    {
+     "type": "code",
+     "text": "0"
+    },
+    "\n",
+    {
+     "type": "custom_emoji",
+     "text": "🔖",
+     "document_id": "stickers/AnimatedSticker (12).tgs"
+    },
+    " Obuna: ",
+    {
+     "type": "custom_emoji",
+     "text": "🆓",
+     "document_id": "stickers/AnimatedSticker (13).tgs"
+    },
+    " Bepul (0/10 bugun)\n\n",
+    {
+     "type": "bold",
+     "text": "Formatlarga ko'ra:"
+    },
+    "\n  • ZIP: 3 ta\n  • PNG: 1 ta"
+   ],
+   "text_entities": [
+    {
+     "type": "custom_emoji",
+     "text": "📊",
+     "document_id": "stickers/AnimatedSticker (7).tgs"
+    },
+    {
+     "type": "plain",
+     "text": " "
+    },
+    {
+     "type": "bold",
+     "text": "Sizning statistikangiz:"
+    },
+    {
+     "type": "plain",
+     "text": "\n\n"
+    },
+    {
+     "type": "custom_emoji",
+     "text": "📥",
+     "document_id": "stickers/AnimatedSticker (8).tgs"
+    },
+    {
+     "type": "plain",
+     "text": " Jami yuklashlar: "
+    },
+    {
+     "type": "code",
+     "text": "0"
+    },
+    {
+     "type": "plain",
+     "text": "\n"
+    },
+    {
+     "type": "custom_emoji",
+     "text": "📅",
+     "document_id": "stickers/AnimatedSticker (9).tgs"
+    },
+    {
+     "type": "plain",
+     "text": " Ro'yxatdan o'tgan: 25.04.2026\n"
+    },
+    {
+     "type": "custom_emoji",
+     "text": "🎯",
+     "document_id": "stickers/AnimatedSticker (10).tgs"
+    },
+    {
+     "type": "plain",
+     "text": " Sevimli format: "
+    },
+    {
+     "type": "bold",
+     "text": "ZIP"
+    },
+    {
+     "type": "plain",
+     "text": "\n"
+    },
+    {
+     "type": "custom_emoji",
+     "text": "🔧",
+     "document_id": "stickers/AnimatedSticker (11).tgs"
+    },
+    {
+     "type": "plain",
+     "text": " Default format: "
+    },
+    {
+     "type": "bold",
+     "text": "—"
+    },
+    {
+     "type": "plain",
+     "text": "\n"
+    },
+    {
+     "type": "custom_emoji",
+     "text": "👥",
+     "document_id": "stickers/sticker (1).webp"
+    },
+    {
+     "type": "plain",
+     "text": " Taklif qilinganlar: "
+    },
+    {
+     "type": "code",
+     "text": "0"
+    },
+    {
+     "type": "plain",
+     "text": "\n"
+    },
+    {
+     "type": "custom_emoji",
+     "text": "🔖",
+     "document_id": "stickers/AnimatedSticker (12).tgs"
+    },
+    {
+     "type": "plain",
+     "text": " Obuna: "
+    },
+    {
+     "type": "custom_emoji",
+     "text": "🆓",
+     "document_id": "stickers/AnimatedSticker (13).tgs"
+    },
+    {
+     "type": "plain",
+     "text": " Bepul (0/10 bugun)\n\n"
+    },
+    {
+     "type": "bold",
+     "text": "Formatlarga ko'ra:"
+    },
+    {
+     "type": "plain",
+     "text": "\n  • ZIP: 3 ta\n  • PNG: 1 ta"
+    }
+   ]
+  },
+  {
+   "id": 573704,
+   "type": "message",
+   "date": "2026-04-26T00:06:55",
+   "date_unixtime": "1777144015",
+   "from": "narzullayev.me",
+   "from_id": "user1396503733",
+   "text": [
+    {
+     "type": "bot_command",
+     "text": "/lang"
+    }
+   ],
+   "text_entities": [
+    {
+     "type": "bot_command",
+     "text": "/lang"
+    }
+   ]
+  },
+  {
+   "id": 573705,
+   "type": "message",
+   "date": "2026-04-26T00:06:55",
+   "date_unixtime": "1777144015",
+   "from": "Emoji downloader",
+   "from_id": "user8678767309",
+   "text": [
+    {
+     "type": "custom_emoji",
+     "text": "🇬🇧",
+     "document_id": "stickers/AnimatedSticker (14).tgs"
+    },
+    " Please select your language\n",
+    {
+     "type": "bold",
+     "text": "🇺🇿"
+    },
+    {
+     "type": "bold",
+     "text": " Iltimos, tilni tanlang"
+    },
+    "\n",
+    {
+     "type": "custom_emoji",
+     "text": "🇷🇺",
+     "document_id": "stickers/AnimatedSticker (1).tgs"
+    },
+    " Пожалуйста, выберите язык\n",
+    {
+     "type": "custom_emoji",
+     "text": "🇹🇷",
+     "document_id": "stickers/AnimatedSticker (2).tgs"
+    },
+    " Lütfen dilinizi seçin"
+   ],
+   "text_entities": [
+    {
+     "type": "custom_emoji",
+     "text": "🇬🇧",
+     "document_id": "stickers/AnimatedSticker (14).tgs"
+    },
+    {
+     "type": "plain",
+     "text": " Please select your language\n"
+    },
+    {
+     "type": "bold",
+     "text": "🇺🇿"
+    },
+    {
+     "type": "bold",
+     "text": " Iltimos, tilni tanlang"
+    },
+    {
+     "type": "plain",
+     "text": "\n"
+    },
+    {
+     "type": "custom_emoji",
+     "text": "🇷🇺",
      "document_id": "stickers/AnimatedSticker (1).tgs"
     },
     {
      "type": "plain",
-     "text": " .zip (Arxiv)\n"
+     "text": " Пожалуйста, выберите язык\n"
     },
     {
      "type": "custom_emoji",
-     "text": "✅",
-     "document_id": "stickers/AnimatedSticker.tgs"
-    },
-    {
-     "type": "plain",
-     "text": " "
-    },
-    {
-     "type": "custom_emoji",
-     "text": "🎞",
+     "text": "🇹🇷",
      "document_id": "stickers/AnimatedSticker (2).tgs"
     },
     {
      "type": "plain",
-     "text": " .tgs (Lottie)\n"
-    },
-    {
-     "type": "custom_emoji",
-     "text": "✅",
-     "document_id": "stickers/AnimatedSticker.tgs"
-    },
-    {
-     "type": "plain",
-     "text": " "
-    },
-    {
-     "type": "custom_emoji",
-     "text": "🖼",
-     "document_id": "stickers/AnimatedSticker (3).tgs"
-    },
-    {
-     "type": "plain",
-     "text": " .webp (Rasm)\n"
-    },
-    {
-     "type": "custom_emoji",
-     "text": "✅",
-     "document_id": "stickers/AnimatedSticker.tgs"
-    },
-    {
-     "type": "plain",
-     "text": " "
-    },
-    {
-     "type": "custom_emoji",
-     "text": "🎞",
-     "document_id": "stickers/AnimatedSticker (2).tgs"
-    },
-    {
-     "type": "plain",
-     "text": " .gif (Animatsiya)\n"
-    },
-    {
-     "type": "custom_emoji",
-     "text": "✅",
-     "document_id": "stickers/AnimatedSticker.tgs"
-    },
-    {
-     "type": "plain",
-     "text": " "
-    },
-    {
-     "type": "custom_emoji",
-     "text": "📹",
-     "document_id": "stickers/AnimatedSticker (4).tgs"
-    },
-    {
-     "type": "plain",
-     "text": " .mp4 (Video)\n\nShuningdek, butun packni yuklab olishim ham mumkin!"
+     "text": " Lütfen dilinizi seçin"
     }
    ],
    "inline_bot_buttons": [
@@ -238,6 +1082,461 @@
       "type": "callback",
       "text": "Türkçe",
       "dataBase64": "c2V0bGFuZzp0cg",
+      "data": ""
+     }
+    ]
+   ]
+  },
+  {
+   "id": 573706,
+   "type": "message",
+   "date": "2026-04-26T00:07:02",
+   "date_unixtime": "1777144022",
+   "from": "narzullayev.me",
+   "from_id": "user1396503733",
+   "text": [
+    {
+     "type": "bot_command",
+     "text": "/format"
+    }
+   ],
+   "text_entities": [
+    {
+     "type": "bot_command",
+     "text": "/format"
+    }
+   ]
+  },
+  {
+   "id": 573707,
+   "type": "message",
+   "date": "2026-04-26T00:07:02",
+   "date_unixtime": "1777144022",
+   "from": "Emoji downloader",
+   "from_id": "user8678767309",
+   "text": "Default format o'rnatilmagan.\n\nTanlang (emoji yuborganda avtomatik shu formatda yuboriladi):",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Default format o'rnatilmagan.\n\nTanlang (emoji yuborganda avtomatik shu formatda yuboriladi):"
+    }
+   ],
+   "inline_bot_buttons": [
+    [
+     {
+      "type": "callback",
+      "text": "ZIP",
+      "dataBase64": "c2V0X2ZtdDp6aXA",
+      "data": ""
+     },
+     {
+      "type": "callback",
+      "text": "TGS",
+      "dataBase64": "c2V0X2ZtdDp0Z3M",
+      "data": ""
+     },
+     {
+      "type": "callback",
+      "text": "GIF",
+      "dataBase64": "c2V0X2ZtdDpnaWY",
+      "data": ""
+     }
+    ],
+    [
+     {
+      "type": "callback",
+      "text": "WebP",
+      "dataBase64": "c2V0X2ZtdDp3ZWJw",
+      "data": ""
+     },
+     {
+      "type": "callback",
+      "text": "PNG",
+      "dataBase64": "c2V0X2ZtdDpwbmc",
+      "data": ""
+     },
+     {
+      "type": "callback",
+      "text": "MP4",
+      "dataBase64": "c2V0X2ZtdDptcDQ",
+      "data": ""
+     }
+    ],
+    [
+     {
+      "type": "callback",
+      "text": "O'chirish",
+      "dataBase64": "c2V0X2ZtdDpub25l",
+      "data": ""
+     }
+    ]
+   ]
+  },
+  {
+   "id": 573708,
+   "type": "message",
+   "date": "2026-04-26T00:07:04",
+   "date_unixtime": "1777144024",
+   "from": "narzullayev.me",
+   "from_id": "user1396503733",
+   "text": [
+    {
+     "type": "bot_command",
+     "text": "/help"
+    }
+   ],
+   "text_entities": [
+    {
+     "type": "bot_command",
+     "text": "/help"
+    }
+   ]
+  },
+  {
+   "id": 573709,
+   "type": "message",
+   "date": "2026-04-26T00:07:05",
+   "date_unixtime": "1777144025",
+   "from": "Emoji downloader",
+   "from_id": "user8678767309",
+   "text": [
+    {
+     "type": "custom_emoji",
+     "text": "📖",
+     "document_id": "stickers/AnimatedSticker (6).tgs"
+    },
+    " ",
+    {
+     "type": "bold",
+     "text": "Yo'riqnoma:"
+    },
+    "\n\n1. Botga istalgan animatsiyali emoji yoki stiker yuboring.\n2. Kerakli formatni tanlang yoki 'Hammasi' tugmasini bosing.\n3. Bot faylni tayyorlab sizga yuboradi.\n\n",
+    {
+     "type": "bold",
+     "text": "Formatlar haqida:"
+    },
+    "\n• ",
+    {
+     "type": "bold",
+     "text": "TGS"
+    },
+    ": Telegram original Lottie animatsiya fayli.\n• ",
+    {
+     "type": "bold",
+     "text": "ZIP"
+    },
+    ": TGS va JSON fayllari arxivi.\n• ",
+    {
+     "type": "bold",
+     "text": "WebP"
+    },
+    ": Telegram uchun animatsiyali stiker formati.\n• ",
+    {
+     "type": "bold",
+     "text": "GIF"
+    },
+    ": Har qanday messenjerda ishlaydigan animatsiya.\n• ",
+    {
+     "type": "bold",
+     "text": "MP4"
+    },
+    ": Video formatida (shaffof bo'lmagan fonda).\n\nBuyruqlar:\n",
+    {
+     "type": "bot_command",
+     "text": "/lang"
+    },
+    " — Tilni o'zgartirish\n",
+    {
+     "type": "bot_command",
+     "text": "/format"
+    },
+    " — Default formatni o'rnatish\n",
+    {
+     "type": "bot_command",
+     "text": "/quality"
+    },
+    " — Sifat tanlash (Low/Medium/High)\n",
+    {
+     "type": "bot_command",
+     "text": "/tosticker"
+    },
+    " — Rasm → Stikerlash\n",
+    {
+     "type": "bot_command",
+     "text": "/history"
+    },
+    " — Oxirgi yuklashlar\n",
+    {
+     "type": "bot_command",
+     "text": "/stats"
+    },
+    " — Statistikangiz\n",
+    {
+     "type": "bot_command",
+     "text": "/invite"
+    },
+    " — Do'stlarni taklif qiling\n",
+    {
+     "type": "bot_command",
+     "text": "/help"
+    },
+    " — Ushbu yo'riqnoma"
+   ],
+   "text_entities": [
+    {
+     "type": "custom_emoji",
+     "text": "📖",
+     "document_id": "stickers/AnimatedSticker (6).tgs"
+    },
+    {
+     "type": "plain",
+     "text": " "
+    },
+    {
+     "type": "bold",
+     "text": "Yo'riqnoma:"
+    },
+    {
+     "type": "plain",
+     "text": "\n\n1. Botga istalgan animatsiyali emoji yoki stiker yuboring.\n2. Kerakli formatni tanlang yoki 'Hammasi' tugmasini bosing.\n3. Bot faylni tayyorlab sizga yuboradi.\n\n"
+    },
+    {
+     "type": "bold",
+     "text": "Formatlar haqida:"
+    },
+    {
+     "type": "plain",
+     "text": "\n• "
+    },
+    {
+     "type": "bold",
+     "text": "TGS"
+    },
+    {
+     "type": "plain",
+     "text": ": Telegram original Lottie animatsiya fayli.\n• "
+    },
+    {
+     "type": "bold",
+     "text": "ZIP"
+    },
+    {
+     "type": "plain",
+     "text": ": TGS va JSON fayllari arxivi.\n• "
+    },
+    {
+     "type": "bold",
+     "text": "WebP"
+    },
+    {
+     "type": "plain",
+     "text": ": Telegram uchun animatsiyali stiker formati.\n• "
+    },
+    {
+     "type": "bold",
+     "text": "GIF"
+    },
+    {
+     "type": "plain",
+     "text": ": Har qanday messenjerda ishlaydigan animatsiya.\n• "
+    },
+    {
+     "type": "bold",
+     "text": "MP4"
+    },
+    {
+     "type": "plain",
+     "text": ": Video formatida (shaffof bo'lmagan fonda).\n\nBuyruqlar:\n"
+    },
+    {
+     "type": "bot_command",
+     "text": "/lang"
+    },
+    {
+     "type": "plain",
+     "text": " — Tilni o'zgartirish\n"
+    },
+    {
+     "type": "bot_command",
+     "text": "/format"
+    },
+    {
+     "type": "plain",
+     "text": " — Default formatni o'rnatish\n"
+    },
+    {
+     "type": "bot_command",
+     "text": "/quality"
+    },
+    {
+     "type": "plain",
+     "text": " — Sifat tanlash (Low/Medium/High)\n"
+    },
+    {
+     "type": "bot_command",
+     "text": "/tosticker"
+    },
+    {
+     "type": "plain",
+     "text": " — Rasm → Stikerlash\n"
+    },
+    {
+     "type": "bot_command",
+     "text": "/history"
+    },
+    {
+     "type": "plain",
+     "text": " — Oxirgi yuklashlar\n"
+    },
+    {
+     "type": "bot_command",
+     "text": "/stats"
+    },
+    {
+     "type": "plain",
+     "text": " — Statistikangiz\n"
+    },
+    {
+     "type": "bot_command",
+     "text": "/invite"
+    },
+    {
+     "type": "plain",
+     "text": " — Do'stlarni taklif qiling\n"
+    },
+    {
+     "type": "bot_command",
+     "text": "/help"
+    },
+    {
+     "type": "plain",
+     "text": " — Ushbu yo'riqnoma"
+    }
+   ]
+  },
+  {
+   "id": 573710,
+   "type": "message",
+   "date": "2026-04-26T00:07:10",
+   "date_unixtime": "1777144030",
+   "from": "narzullayev.me",
+   "from_id": "user1396503733",
+   "text": [
+    {
+     "type": "bot_command",
+     "text": "/start"
+    }
+   ],
+   "text_entities": [
+    {
+     "type": "bot_command",
+     "text": "/start"
+    }
+   ]
+  },
+  {
+   "id": 573711,
+   "type": "message",
+   "date": "2026-04-26T00:07:10",
+   "date_unixtime": "1777144030",
+   "from": "Emoji downloader",
+   "from_id": "user8678767309",
+   "text": [
+    {
+     "type": "bold",
+     "text": "🇬🇧"
+    },
+    {
+     "type": "bold",
+     "text": " Please select your language"
+    },
+    "\n",
+    {
+     "type": "custom_emoji",
+     "text": "🇺🇿",
+     "document_id": "stickers/AnimatedSticker.tgs"
+    },
+    " Iltimos, tilni tanlang\n",
+    {
+     "type": "custom_emoji",
+     "text": "🇷🇺",
+     "document_id": "stickers/AnimatedSticker (1).tgs"
+    },
+    " Пожалуйста, выберите язык\n",
+    {
+     "type": "custom_emoji",
+     "text": "🇹🇷",
+     "document_id": "stickers/AnimatedSticker (2).tgs"
+    },
+    " Lütfen dilinizi seçin"
+   ],
+   "text_entities": [
+    {
+     "type": "bold",
+     "text": "🇬🇧"
+    },
+    {
+     "type": "bold",
+     "text": " Please select your language"
+    },
+    {
+     "type": "plain",
+     "text": "\n"
+    },
+    {
+     "type": "custom_emoji",
+     "text": "🇺🇿",
+     "document_id": "stickers/AnimatedSticker.tgs"
+    },
+    {
+     "type": "plain",
+     "text": " Iltimos, tilni tanlang\n"
+    },
+    {
+     "type": "custom_emoji",
+     "text": "🇷🇺",
+     "document_id": "stickers/AnimatedSticker (1).tgs"
+    },
+    {
+     "type": "plain",
+     "text": " Пожалуйста, выберите язык\n"
+    },
+    {
+     "type": "custom_emoji",
+     "text": "🇹🇷",
+     "document_id": "stickers/AnimatedSticker (2).tgs"
+    },
+    {
+     "type": "plain",
+     "text": " Lütfen dilinizi seçin"
+    }
+   ],
+   "inline_bot_buttons": [
+    [
+     {
+      "type": "callback",
+      "text": "English",
+      "dataBase64": "b25ib2FyZDplbg",
+      "data": ""
+     },
+     {
+      "type": "callback",
+      "text": "O'zbekcha",
+      "dataBase64": "b25ib2FyZDp1eg",
+      "data": ""
+     }
+    ],
+    [
+     {
+      "type": "callback",
+      "text": "Русский",
+      "dataBase64": "b25ib2FyZDpydQ",
+      "data": ""
+     },
+     {
+      "type": "callback",
+      "text": "Türkçe",
+      "dataBase64": "b25ib2FyZDp0cg",
       "data": ""
      }
     ]
