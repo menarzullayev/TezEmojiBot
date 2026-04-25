@@ -1,8 +1,14 @@
 from __future__ import annotations
 
 from unittest.mock import AsyncMock, MagicMock, patch
+
 import pytest
-from tezemoji.modules.users.application.user_service import parse_deep_link, register_user_and_handle_referral
+
+from tezemoji.modules.users.application.user_service import (
+    parse_deep_link,
+    register_user_and_handle_referral,
+)
+
 
 def test_parse_deep_link_empty():
     assert parse_deep_link(None) == {"type": None}

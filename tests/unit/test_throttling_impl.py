@@ -1,9 +1,12 @@
 from __future__ import annotations
 
 import time
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock
+
 import pytest
-from tezemoji.infrastructure.resilience.throttling import init_user_throttle, check_throttle
+
+from tezemoji.infrastructure.resilience.throttling import check_throttle, init_user_throttle
+
 
 @pytest.mark.asyncio
 async def test_init_user_throttle_success():
