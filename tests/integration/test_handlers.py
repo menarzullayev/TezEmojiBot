@@ -321,12 +321,16 @@ async def test_set_lang_updates_db_and_edits_message():
     """Language change must persist to DB and edit the message to help text."""
     cb = _make_callback(data="setlang:ru")
     cb.message = AsyncMock(spec=types.Message)
+    cb.message.chat = MagicMock()
+    cb.message.chat.id = 1
     cb.message.edit_text = AsyncMock()
+    bot = AsyncMock()
 
     mock_set_lang = AsyncMock()
     with patch("tezemoji.infrastructure.db.repositories.user_repository.set_user_lang",
-               mock_set_lang):
-        await handle_set_lang(cb)
+               mock_set_lang), \
+         patch("tezemoji.presentation.bot.handlers.user.asyncio.sleep", AsyncMock()):
+        await handle_set_lang(cb, bot)
 
     mock_set_lang.assert_called_once_with(1, "ru")
     cb.message.edit_text.assert_called_once()

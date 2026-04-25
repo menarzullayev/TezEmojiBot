@@ -3,12 +3,14 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import random
 import re
 import shutil
 import uuid
 import zipfile
 
 from aiogram import Bot, F, Router, types
+from aiogram.enums import ChatAction
 from aiogram.filters import Command, or_f
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
@@ -94,7 +96,7 @@ async def cmd_lang(message: types.Message):
     await message.answer(view["text"], reply_markup=view["reply_markup"], parse_mode="HTML")
 
 @router.callback_query(F.data.startswith("onboard:"))
-async def handle_onboard_lang(callback: CallbackQuery):
+async def handle_onboard_lang(callback: CallbackQuery, bot: Bot):
     """Step 2 of onboarding: lang selected → edit msg → short welcome + single CTA."""
     if not callback.data or not isinstance(callback.message, types.Message):
         return
@@ -103,6 +105,9 @@ async def handle_onboard_lang(callback: CallbackQuery):
     await user_repository.set_user_lang(uid, new_lang)
     await user_repository.set_lang_confirmed(uid)
     await callback.answer()
+    # UX: "typing" delay — gives a premium, human-like feel
+    await bot.send_chat_action(chat_id=callback.message.chat.id, action=ChatAction.TYPING)
+    await asyncio.sleep(random.uniform(0.3, 0.5))
     await callback.message.edit_text(
         texts.get_text("welcome_after_lang", new_lang, name=callback.from_user.first_name),
         parse_mode="HTML",
@@ -111,12 +116,15 @@ async def handle_onboard_lang(callback: CallbackQuery):
 
 
 @router.callback_query(F.data.startswith("setlang:"))
-async def handle_set_lang(callback: CallbackQuery):
+async def handle_set_lang(callback: CallbackQuery, bot: Bot):
     if not callback.data or not isinstance(callback.message, types.Message):
         return
     new_lang = callback.data.split(":")[1]
     await user_repository.set_user_lang(callback.from_user.id, new_lang)
     await callback.answer(texts.strip_html(texts.get_text("lang_updated", new_lang)))
+    # UX: "typing" delay — gives a premium, human-like feel
+    await bot.send_chat_action(chat_id=callback.message.chat.id, action=ChatAction.TYPING)
+    await asyncio.sleep(random.uniform(0.3, 0.5))
     await callback.message.edit_text(texts.get_text("help", new_lang), parse_mode="HTML")
     logger.info("🌐 Til o'zgartirildi: user_id={}, lang={}", callback.from_user.id, new_lang)
 
