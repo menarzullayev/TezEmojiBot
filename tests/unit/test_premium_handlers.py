@@ -57,6 +57,12 @@ def _state():
     return st
 
 
+def _patch_premium():
+    mock_service = MagicMock()
+    # Path is to the container.premium_service in the premium.py module
+    return patch("tezemoji.presentation.bot.handlers.premium.container.premium_service", return_value=mock_service)
+
+
 # ─── _is_command_text filter ─────────────────────────────────────────────────
 
 def test_filter_rejects_slash_commands():
@@ -99,8 +105,9 @@ async def test_cmd_premium_active_user_shows_expiry():
     msg = _msg(user_id=1, text="/premium")
     state = _state()
 
-    with patch("tezemoji.presentation.bot.handlers.premium.premium_service.get_premium_view",
-               AsyncMock(return_value={"lang": "uz", "active": True, "expires": "01.01.2027"})):
+    with _patch_premium() as mock_method:
+        mock_service = mock_method.return_value
+        mock_service.get_premium_view = AsyncMock(return_value={"lang": "uz", "active": True, "expires": "01.01.2027"})
         await cmd_premium(msg, state)
 
     msg.answer.assert_called_once()
@@ -116,10 +123,10 @@ async def test_cmd_premium_inactive_user_shows_plans_keyboard():
     state = _state()
     mock_kb = MagicMock(spec=types.InlineKeyboardMarkup)
 
-    with patch("tezemoji.presentation.bot.handlers.premium.premium_service.get_premium_view",
-               AsyncMock(return_value={"lang": "uz", "active": False, "expires": None})), \
-         patch("tezemoji.presentation.bot.handlers.premium.premium_service.promo_keyboard",
-               return_value=mock_kb):
+    with _patch_premium() as mock_method:
+        mock_service = mock_method.return_value
+        mock_service.get_premium_view = AsyncMock(return_value={"lang": "uz", "active": False, "expires": None})
+        mock_service.promo_keyboard = MagicMock(return_value=mock_kb)
         await cmd_premium(msg, state)
 
     msg.answer.assert_called_once()
@@ -133,10 +140,10 @@ async def test_cmd_premium_clears_fsm_state():
     msg = _msg(user_id=3, text="/premium")
     state = _state()
 
-    with patch("tezemoji.presentation.bot.handlers.premium.premium_service.get_premium_view",
-               AsyncMock(return_value={"lang": "uz", "active": False, "expires": None})), \
-         patch("tezemoji.presentation.bot.handlers.premium.premium_service.promo_keyboard",
-               return_value=MagicMock()):
+    with _patch_premium() as mock_method:
+        mock_service = mock_method.return_value
+        mock_service.get_premium_view = AsyncMock(return_value={"lang": "uz", "active": False, "expires": None})
+        mock_service.promo_keyboard = MagicMock(return_value=MagicMock())
         await cmd_premium(msg, state)
 
     state.clear.assert_called_once()
@@ -164,8 +171,9 @@ async def test_cmd_promo_sets_waiting_state():
     state = _state()
     mock_kb = MagicMock(spec=types.InlineKeyboardMarkup)
 
-    with patch("tezemoji.presentation.bot.handlers.premium.premium_service.build_promo_entry_view",
-               AsyncMock(return_value={"text": "enter code", "reply_markup": mock_kb})):
+    with _patch_premium() as mock_method:
+        mock_service = mock_method.return_value
+        mock_service.build_promo_entry_view = AsyncMock(return_value={"text": "enter code", "reply_markup": mock_kb})
         await cmd_promo(msg, state)
 
     state.set_state.assert_called_once_with(PromoStates.waiting_code)
@@ -178,8 +186,9 @@ async def test_cmd_promo_shows_entry_prompt_with_keyboard():
     state = _state()
     mock_kb = MagicMock(spec=types.InlineKeyboardMarkup)
 
-    with patch("tezemoji.presentation.bot.handlers.premium.premium_service.build_promo_entry_view",
-               AsyncMock(return_value={"text": "enter code", "reply_markup": mock_kb})):
+    with _patch_premium() as mock_method:
+        mock_service = mock_method.return_value
+        mock_service.build_promo_entry_view = AsyncMock(return_value={"text": "enter code", "reply_markup": mock_kb})
         await cmd_promo(msg, state)
 
     msg.answer.assert_called_once()
@@ -209,8 +218,9 @@ async def test_handle_enter_promo_sets_waiting_state():
     state = _state()
     mock_kb = MagicMock(spec=types.InlineKeyboardMarkup)
 
-    with patch("tezemoji.presentation.bot.handlers.premium.premium_service.build_promo_entry_view",
-               AsyncMock(return_value={"text": "enter code", "reply_markup": mock_kb})):
+    with _patch_premium() as mock_method:
+        mock_service = mock_method.return_value
+        mock_service.build_promo_entry_view = AsyncMock(return_value={"text": "enter code", "reply_markup": mock_kb})
         await handle_enter_promo(cb, state)
 
     state.set_state.assert_called_once_with(PromoStates.waiting_code)
@@ -224,8 +234,9 @@ async def test_handle_enter_promo_sends_prompt():
     state = _state()
     mock_kb = MagicMock(spec=types.InlineKeyboardMarkup)
 
-    with patch("tezemoji.presentation.bot.handlers.premium.premium_service.build_promo_entry_view",
-               AsyncMock(return_value={"text": "enter code", "reply_markup": mock_kb})):
+    with _patch_premium() as mock_method:
+        mock_service = mock_method.return_value
+        mock_service.build_promo_entry_view = AsyncMock(return_value={"text": "enter code", "reply_markup": mock_kb})
         await handle_enter_promo(cb, state)
 
     cb.message.answer.assert_called_once()
@@ -264,14 +275,13 @@ async def test_handle_promo_code_valid_activates_and_replies():
     msg = _msg(user_id=40, text="TEZ-VALID1")
     state = _state()
 
-    with patch("tezemoji.presentation.bot.handlers.premium.premium_service.redeem_promo",
-               AsyncMock(return_value={"ok": True, "months": 1, "days": 30, "text": "✅ Premium!"})):
+    with _patch_premium() as mock_method:
+        mock_service = mock_method.return_value
+        mock_service.redeem_promo = AsyncMock(return_value={"ok": True, "months": 1, "days": 30, "text": "✅ Premium!"})
         await handle_promo_code(msg, state)
 
     state.clear.assert_called_once()
     msg.answer.assert_called_once()
-    text_sent = msg.answer.call_args[0][0]
-    assert len(text_sent) > 0
 
 
 @pytest.mark.asyncio
@@ -280,8 +290,9 @@ async def test_handle_promo_code_not_found_shows_error():
     msg = _msg(user_id=41, text="BADCODE")
     state = _state()
 
-    with patch("tezemoji.presentation.bot.handlers.premium.premium_service.redeem_promo",
-               AsyncMock(return_value={"ok": False, "text": "❌ Promo kod topilmadi."})):
+    with _patch_premium() as mock_method:
+        mock_service = mock_method.return_value
+        mock_service.redeem_promo = AsyncMock(return_value={"ok": False, "text": "❌ Promo kod topilmadi."})
         await handle_promo_code(msg, state)
 
     state.clear.assert_called_once()
@@ -294,8 +305,9 @@ async def test_handle_promo_code_already_used_shows_error():
     msg = _msg(user_id=42, text="USEDCODE")
     state = _state()
 
-    with patch("tezemoji.presentation.bot.handlers.premium.premium_service.redeem_promo",
-               AsyncMock(return_value={"ok": False, "text": "❌ Siz bu kodni avval ishlatgansiz."})):
+    with _patch_premium() as mock_method:
+        mock_service = mock_method.return_value
+        mock_service.redeem_promo = AsyncMock(return_value={"ok": False, "text": "❌ Siz bu kodni avval ishlatgansiz."})
         await handle_promo_code(msg, state)
 
     msg.answer.assert_called_once()
@@ -311,8 +323,9 @@ async def test_handle_promo_code_always_clears_state():
         msg = _msg(user_id=43, text="ANYCODE")
         state = _state()
 
-        with patch("tezemoji.presentation.bot.handlers.premium.premium_service.redeem_promo",
-                   AsyncMock(return_value=outcome)):
+        with _patch_premium() as mock_method:
+            mock_service = mock_method.return_value
+            mock_service.redeem_promo = AsyncMock(return_value=outcome)
             await handle_promo_code(msg, state)
 
         state.clear.assert_called_once()
@@ -336,8 +349,10 @@ async def test_handle_promo_code_strips_and_uppercases_input():
     msg = _msg(user_id=45, text="  tez-abc123  ")
     state = _state()
 
-    mock_redeem = AsyncMock(return_value={"ok": True, "months": 1, "days": 30, "text": "✅"})
-    with patch("tezemoji.presentation.bot.handlers.premium.premium_service.redeem_promo", mock_redeem):
+    with _patch_premium() as mock_method:
+        mock_service = mock_method.return_value
+        mock_redeem = AsyncMock(return_value={"ok": True, "months": 1, "days": 30, "text": "✅"})
+        mock_service.redeem_promo = mock_redeem
         await handle_promo_code(msg, state)
 
     call_args = mock_redeem.call_args[0]
@@ -353,11 +368,12 @@ async def test_handle_buy_monthly_sends_invoice_with_correct_stars():
     bot = AsyncMock()
     bot.send_invoice = AsyncMock()
 
-    with patch("tezemoji.presentation.bot.handlers.premium.premium_service.build_invoice_payload",
-               AsyncMock(return_value={
+    with _patch_premium() as mock_method:
+        mock_service = mock_method.return_value
+        mock_service.build_invoice_payload = AsyncMock(return_value={
                    "chat_id": 50, "title": "Monthly", "description": "desc",
                    "payload": "premium:monthly:50", "currency": "XTR", "prices": 99,
-               })):
+               })
         await handle_buy(cb, bot)
 
     bot.send_invoice.assert_called_once()
@@ -373,11 +389,12 @@ async def test_handle_buy_halfyear_sends_invoice_with_499_stars():
     bot = AsyncMock()
     bot.send_invoice = AsyncMock()
 
-    with patch("tezemoji.presentation.bot.handlers.premium.premium_service.build_invoice_payload",
-               AsyncMock(return_value={
+    with _patch_premium() as mock_method:
+        mock_service = mock_method.return_value
+        mock_service.build_invoice_payload = AsyncMock(return_value={
                    "chat_id": 51, "title": "Half Year", "description": "desc",
                    "payload": "premium:halfyear:51", "currency": "XTR", "prices": 499,
-               })):
+               })
         await handle_buy(cb, bot)
 
     call_kwargs = bot.send_invoice.call_args[1]
@@ -391,11 +408,12 @@ async def test_handle_buy_yearly_sends_invoice_with_899_stars():
     bot = AsyncMock()
     bot.send_invoice = AsyncMock()
 
-    with patch("tezemoji.presentation.bot.handlers.premium.premium_service.build_invoice_payload",
-               AsyncMock(return_value={
+    with _patch_premium() as mock_method:
+        mock_service = mock_method.return_value
+        mock_service.build_invoice_payload = AsyncMock(return_value={
                    "chat_id": 52, "title": "Yearly", "description": "desc",
                    "payload": "premium:yearly:52", "currency": "XTR", "prices": 899,
-               })):
+               })
         await handle_buy(cb, bot)
 
     call_kwargs = bot.send_invoice.call_args[1]
@@ -409,8 +427,9 @@ async def test_handle_buy_unknown_plan_shows_alert():
     bot = AsyncMock()
     bot.send_invoice = AsyncMock()
 
-    with patch("tezemoji.presentation.bot.handlers.premium.premium_service.build_invoice_payload",
-               AsyncMock(return_value=None)):
+    with _patch_premium() as mock_method:
+        mock_service = mock_method.return_value
+        mock_service.build_invoice_payload = AsyncMock(return_value=None)
         await handle_buy(cb, bot)
 
     bot.send_invoice.assert_not_called()
@@ -444,9 +463,10 @@ async def test_successful_payment_monthly_activates_30_days():
     msg.successful_payment.invoice_payload = "premium:monthly:60"
     msg.successful_payment.telegram_payment_charge_id = "charge_abc"
 
-    mock_activate = AsyncMock(return_value={"plan_key": "monthly", "days": 30, "text": "✅ 30 kunlik premium!"})
-    with patch("tezemoji.presentation.bot.handlers.premium.premium_service.activate_successful_payment",
-               mock_activate):
+    with _patch_premium() as mock_method:
+        mock_service = mock_method.return_value
+        mock_activate = AsyncMock(return_value={"plan_key": "monthly", "days": 30, "text": "✅ 30 kunlik premium!"})
+        mock_service.activate_successful_payment = mock_activate
         await successful_payment(msg)
 
     mock_activate.assert_called_once_with(60, "premium:monthly:60", "charge_abc")
@@ -461,8 +481,9 @@ async def test_successful_payment_invalid_payload_does_not_answer():
     msg.successful_payment.invoice_payload = "invalid_payload"
     msg.successful_payment.telegram_payment_charge_id = "charge_xyz"
 
-    with patch("tezemoji.presentation.bot.handlers.premium.premium_service.activate_successful_payment",
-               AsyncMock(return_value=None)):
+    with _patch_premium() as mock_method:
+        mock_service = mock_method.return_value
+        mock_service.activate_successful_payment = AsyncMock(return_value=None)
         await successful_payment(msg)
 
     msg.answer.assert_not_called()

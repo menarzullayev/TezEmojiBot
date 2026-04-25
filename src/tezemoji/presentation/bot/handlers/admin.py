@@ -1,4 +1,5 @@
 from __future__ import annotations
+from typing import Tuple, List, Optional, Union
 
 import asyncio
 import json
@@ -33,7 +34,7 @@ class BroadcastStates(StatesGroup):
 
 AVAILABLE_LANGS = [("🇺🇿 UZ", "uz"), ("🇷🇺 RU", "ru"), ("🇬🇧 EN", "en"), ("🇹🇷 TR", "tr")]
 
-def build_lang_selection_kb(selected_langs: list[str]) -> types.InlineKeyboardMarkup:
+def build_lang_selection_kb(selected_langs: List[str]) -> types.InlineKeyboardMarkup:
     rows = []
     row = []
     for text, code in AVAILABLE_LANGS:
@@ -55,20 +56,20 @@ class SetAdStates(StatesGroup):
 
 # ─── helpers ─────────────────────────────────────────────────────────────────
 
-_BUTTON_RE = re.compile(r'\[([^\]|]+)\|([^\]]+)\]')
+_BUTTON_RE = re.compile(r'\[([^|\[\], ]+)\|([^\]]+)\]')
 
 
-def _parse_button_lines(text: str) -> tuple[str, list[dict]]:
+def _parse_button_lines(text: str) -> Tuple[str, List[dict]]:
     buttons = [{"text": m.group(1).strip(), "url": m.group(2).strip()} for m in _BUTTON_RE.finditer(text)]
     clean = _BUTTON_RE.sub("", text).strip()
     return clean, buttons
 
 
-def _serialize_entities(entities) -> list[dict]:
+def _serialize_entities(entities) -> List[dict]:
     return [e.model_dump() for e in entities] if entities else []
 
 
-def _parse_message_as_payload(message: types.Message) -> dict | None:
+def _parse_message_as_payload(message: types.Message) -> Optional[dict]:
     if message.text:
         clean, buttons = _parse_button_lines(message.text)
         return {
@@ -236,7 +237,7 @@ async def handle_bclang_toggle(callback: types.CallbackQuery, state: FSMContext)
                 f"📢 <b>Broadcast Pro</b>\n\n"
                 f"Hozirgi navbat: <b>{first_lang.upper()}</b> tili uchun.\n"
                 f"Matn, rasm yoki video yuboring.\n"
-                f"Inline tugmalar: <code>[Matn|https://url.com]</code>\n\n"
+                f"Inline tugmalar: <code>[Matn | https://url.com]</code>\n\n"
                 f"Bekor qilish: <code>/cancel</code>",
                 parse_mode="HTML"
             )

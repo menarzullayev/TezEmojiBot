@@ -1,6 +1,7 @@
+from __future__ import annotations
+from typing import Dict, List, Optional, Union
 """HashiCorp Vault client wrapper."""
 
-from __future__ import annotations
 
 import hvac  # type: ignore[import-untyped]
 from loguru import logger
@@ -12,9 +13,9 @@ class VaultClient:
     def __init__(
         self,
         url: str,
-        token: str | None = None,
-        role_id: str | None = None,
-        secret_id: str | None = None,
+        token: Optional[str] = None,
+        role_id: Optional[str] = None,
+        secret_id: Optional[str] = None,
         mount_point: str = "secret",
     ) -> None:
         self._client = hvac.Client(url=url)
@@ -36,14 +37,14 @@ class VaultClient:
         except Exception:
             return False
 
-    def read_secret(self, path: str) -> dict[str, str]:
+    def read_secret(self, path: str) -> Dict[str, str]:
         """Read all key-value pairs at KV v2 path. Returns {} on error."""
         try:
             resp = self._client.secrets.kv.v2.read_secret_version(
                 path=path,
                 mount_point=self._mount,
             )
-            data: dict[str, str] = resp["data"]["data"]
+            data: Dict[str, str] = resp["data"]["data"]
             return data
         except Exception as exc:
             logger.warning("Vault read failed (path={}): {}", path, exc)
@@ -60,7 +61,7 @@ class VaultClient:
             logger.error("Vault write failed (path={}): {}", path, exc)
             raise
 
-    def list_secrets(self, path: str) -> list[str]:
+    def list_secrets(self, path: str) -> List[str]:
         try:
             resp = self._client.secrets.kv.v2.list_secrets(
                 path=path,

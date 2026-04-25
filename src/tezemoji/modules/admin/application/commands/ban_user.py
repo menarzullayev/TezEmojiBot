@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Callable
+from typing import Optional, Callable
 
 from tezemoji.config import settings as config
 from tezemoji.domain.exceptions import DomainError
@@ -30,7 +30,7 @@ class UnbanUserCommand(Command):
 class BanUserHandler(CommandHandler[BanUserCommand]):
     """Atomically bans a user and writes an audit entry in one transaction."""
 
-    def __init__(self, uow_factory: Callable[[], UnitOfWork] | None = None) -> None:
+    def __init__(self, uow_factory: Callable[[], Optional[UnitOfWork]] = None) -> None:
         self._uow_factory = uow_factory or UnitOfWork
 
     async def handle(self, command: BanUserCommand) -> None:
@@ -54,7 +54,7 @@ class BanUserHandler(CommandHandler[BanUserCommand]):
 class UnbanUserHandler(CommandHandler[UnbanUserCommand]):
     """Atomically unbans a user and writes an audit entry in one transaction."""
 
-    def __init__(self, uow_factory: Callable[[], UnitOfWork] | None = None) -> None:
+    def __init__(self, uow_factory: Callable[[], Optional[UnitOfWork]] = None) -> None:
         self._uow_factory = uow_factory or UnitOfWork
 
     async def handle(self, command: UnbanUserCommand) -> None:

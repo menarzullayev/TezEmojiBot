@@ -1,3 +1,4 @@
+from typing import Optional, Union
 """Admin module — domain slice.
 
 Re-exports the domain objects this module owns or depends on.

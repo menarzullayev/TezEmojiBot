@@ -1,4 +1,5 @@
 from __future__ import annotations
+from typing import Optional, Union
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
@@ -56,7 +57,7 @@ class PremiumService:
             "reply_markup": cancel_kb,
         }
 
-    async def build_invoice_payload(self, user_id: int, plan_key: str) -> dict | None:
+    async def build_invoice_payload(self, user_id: int, plan_key: str) -> Optional[dict]:
         """Build Telegram invoice params using SubscriptionPlan domain VO."""
         try:
             plan = SubscriptionPlan.from_key(plan_key)
@@ -73,7 +74,7 @@ class PremiumService:
             "plan_key": plan_key,
         }
 
-    async def activate_successful_payment(self, user_id: int, payload: str, charge_id: str) -> dict | None:
+    async def activate_successful_payment(self, user_id: int, payload: str, charge_id: str) -> Optional[dict]:
         """Parse payload via domain VO, activate premium, emit no side effects."""
         try:
             plan, _ = SubscriptionPlan.parse_payload(payload)

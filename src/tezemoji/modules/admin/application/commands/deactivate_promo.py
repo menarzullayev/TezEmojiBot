@@ -1,4 +1,5 @@
 from __future__ import annotations
+from typing import Optional, Union
 
 from dataclasses import dataclass
 
@@ -9,7 +10,7 @@ from tezemoji.modules.shared.dto.admin_dtos import AdminActionResponseDTO
 @dataclass(frozen=True)
 class DeactivatePromoCommand(Command):
     actor_id: int
-    raw_text: str | None
+    raw_text: Optional[str]
 
 
 class DeactivatePromoHandler(CommandHandler[DeactivatePromoCommand]):

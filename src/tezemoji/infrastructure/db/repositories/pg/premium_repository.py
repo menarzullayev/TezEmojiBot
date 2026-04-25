@@ -1,4 +1,5 @@
 from __future__ import annotations
+from typing import List, Optional, Union
 
 from datetime import datetime, timedelta
 from tezemoji.domain.interfaces import IPremiumRepository
@@ -15,7 +16,7 @@ class PostgresPremiumRepository(IPremiumRepository):
                 return False
             return True
 
-    async def activate_premium(self, user_id: int, days: int, stars: int, charge_id: str | None = None) -> None:
+    async def activate_premium(self, user_id: int, days: int, stars: int, charge_id: Optional[str] = None) -> None:
         now = datetime.now()
         async with db_session() as conn:
             row = await conn.fetchrow("SELECT premium_until FROM users WHERE user_id = $1 AND is_premium = TRUE", user_id)
@@ -32,14 +33,14 @@ class PostgresPremiumRepository(IPremiumRepository):
             result = await conn.execute("UPDATE users SET is_premium = FALSE, premium_until = NULL WHERE user_id = $1", user_id)
             return result == "UPDATE 1"
 
-    async def get_premium_info(self, user_id: int) -> dict | None:
+    async def get_premium_info(self, user_id: int) -> Optional[dict]:
         async with read_session() as conn:
             row = await conn.fetchrow("SELECT is_premium, premium_until FROM users WHERE user_id = $1", user_id)
             if not row or not row["is_premium"]: return None
             if row["premium_until"] and row["premium_until"] < datetime.now(): return None
             return {"expires_at": row["premium_until"]}
 
-    async def create_promo_code(self, code: str, months: int, max_uses: int, valid_days: int | None, created_by: int) -> None:
+    async def create_promo_code(self, code: str, months: int, max_uses: int, valid_days: Optional[int], created_by: int) -> None:
         expires_at = datetime.now() + timedelta(days=valid_days) if valid_days else None
         async with db_session() as conn:
             await conn.execute(
@@ -61,7 +62,7 @@ class PostgresPremiumRepository(IPremiumRepository):
             await conn.execute("UPDATE promo_codes SET used_count = used_count + 1 WHERE code = $1", code)
             return {"ok": True, "months": row["months"]}
 
-    async def get_active_promos(self) -> list[dict]:
+    async def get_active_promos(self) -> List[dict]:
         async with read_session() as conn:
             rows = await conn.fetch("SELECT code, months, max_uses, used_count, created_at, expires_at, is_active FROM promo_codes ORDER BY created_at DESC LIMIT 50")
             return [dict(row) for row in rows]

@@ -4,7 +4,7 @@ import asyncio
 import contextvars
 import time
 from collections.abc import Callable, Coroutine
-from typing import Any
+from typing import Optional, Any
 
 from loguru import logger
 from redis.asyncio import Redis
@@ -13,7 +13,7 @@ from redis.asyncio import Redis
 _worker_redis_cv: contextvars.ContextVar[Redis] = contextvars.ContextVar("_worker_redis_cv")
 
 
-def get_current_worker_redis() -> Redis | None:
+def get_current_worker_redis() -> Optional[Redis]:
     """Return the Redis client for the current worker task, if any."""
     try:
         return _worker_redis_cv.get()

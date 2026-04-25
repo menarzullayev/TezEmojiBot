@@ -1,4 +1,5 @@
 from __future__ import annotations
+from typing import Optional, Union
 
 from dataclasses import dataclass
 
@@ -31,7 +32,7 @@ class ActivatePremiumHandler(CommandHandler[ActivatePremiumCommand]):
         self._user_repo = user_repo
         self._audit_repo = audit_repo
 
-    async def handle(self, command: ActivatePremiumCommand) -> ActivatePremiumResult | None:
+    async def handle(self, command: ActivatePremiumCommand) -> Optional[ActivatePremiumResult]:
         from tezemoji.modules.premium.application import premium_service
 
         result = await premium_service.activate_successful_payment(

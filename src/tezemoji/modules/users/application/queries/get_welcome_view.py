@@ -1,4 +1,5 @@
 from __future__ import annotations
+from typing import Optional, Union
 
 from dataclasses import dataclass
 
@@ -12,8 +13,8 @@ class GetWelcomeViewQuery(Query[WelcomeViewDTO]):
     user_id: int
     is_new: bool
     first_name: str
-    tg_lang: str | None = None
-    deep_link: dict | None = None
+    tg_lang: Optional[str] = None
+    deep_link: Optional[dict] = None
 
 
 class GetWelcomeViewHandler(QueryHandler[GetWelcomeViewQuery, WelcomeViewDTO]):

@@ -1,4 +1,5 @@
 from __future__ import annotations
+from typing import Dict, Optional, Union
 
 """Circuit breaker + exponential backoff retry pattern."""
 
@@ -83,7 +84,7 @@ class CircuitBreaker:
             self.state = BreakerState.OPEN
             logger.warning(f"Circuit breaker {self.name}: CLOSED → OPEN ({self.failure_count} failures)")
 
-    def retry_after(self) -> float | None:
+    def retry_after(self) -> Optional[float]:
         if self.state == BreakerState.OPEN:
             elapsed = time.time() - self.last_failure_time
             remaining = self.config.recovery_timeout - elapsed
@@ -92,10 +93,10 @@ class CircuitBreaker:
 
 
 # Global breakers registry
-_breakers: dict[str, CircuitBreaker] = {}
+_breakers: Dict[str, CircuitBreaker] = {}
 
 
-def get_breaker(name: str, config: BreakerConfig | None = None) -> CircuitBreaker:
+def get_breaker(name: str, config: Optional[BreakerConfig] = None) -> CircuitBreaker:
     if name not in _breakers:
         _breakers[name] = CircuitBreaker(name, config or BreakerConfig())
     return _breakers[name]

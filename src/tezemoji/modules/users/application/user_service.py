@@ -1,4 +1,5 @@
 from __future__ import annotations
+from typing import Optional, Union
 
 from aiogram import Bot
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
@@ -26,7 +27,7 @@ class UserService:
         self._user_repo = user_repo
         self._premium_repo = premium_repo
 
-    def parse_deep_link(self, raw_text: str | None) -> dict:
+    def parse_deep_link(self, raw_text: Optional[str]) -> dict:
         """Parse /start deep link parameter into structured context."""
         parts = (raw_text or "").split(maxsplit=1)
         if len(parts) != 2:
@@ -51,7 +52,7 @@ class UserService:
 
         return {"type": None}
 
-    async def register_user_and_handle_referral(self, user, raw_text: str | None, bot: Bot) -> dict:
+    async def register_user_and_handle_referral(self, user, raw_text: Optional[str], bot: Bot) -> dict:
         """Register user, handle referral/deep-link, return structured result."""
         is_new = not await self._user_repo.user_exists(user.id)
         await self._user_repo.upsert_user(
@@ -197,8 +198,8 @@ class UserService:
         user_id: int,
         is_new: bool,
         first_name: str,
-        tg_lang: str | None = None,
-        deep_link: dict | None = None,
+        tg_lang: Optional[str] = None,
+        deep_link: Optional[dict] = None,
     ) -> dict:
         lang = await self._user_repo.get_user_lang(user_id)
         lang_confirmed = await self._user_repo.get_lang_confirmed(user_id)
@@ -272,7 +273,7 @@ class UserService:
             [InlineKeyboardButton(text="ALL", callback_data=f"bfmt:all:{batch_uuid}", icon_custom_emoji_id=config.EMOJI_TO_ID.get("✅"))],
         ])
 
-    def build_format_keyboard(self, sticker_id: str, lang: str, sticker_type: str, set_name: str | None, preferred_fmt: str | None) -> InlineKeyboardMarkup:
+    def build_format_keyboard(self, sticker_id: str, lang: str, sticker_type: str, set_name: Optional[str], preferred_fmt: Optional[str]) -> InlineKeyboardMarkup:
         icons = {
             "png":   config.EMOJI_TO_ID.get("FMT_PNG"),
             "webp":  config.EMOJI_TO_ID.get("FMT_WEBP"),
@@ -302,7 +303,7 @@ class UserService:
             rows.append([InlineKeyboardButton(text=texts.get_text("pack_btn", lang), callback_data=f"pack_preview:{set_name}")])
         return InlineKeyboardMarkup(inline_keyboard=rows)
 
-    def build_format_selection_view(self, lang: str, sticker_id: str, sticker_type: str, set_name: str | None, preferred_fmt: str | None) -> dict:
+    def build_format_selection_view(self, lang: str, sticker_id: str, sticker_type: str, set_name: Optional[str], preferred_fmt: Optional[str]) -> dict:
         if preferred_fmt:
             prompt = texts.get_text("select_format_default", lang, fmt=preferred_fmt.upper())
         elif sticker_type == "static_webp":

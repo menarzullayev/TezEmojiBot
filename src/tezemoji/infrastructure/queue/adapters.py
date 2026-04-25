@@ -1,4 +1,5 @@
 from __future__ import annotations
+from typing import List, Optional, Union
 
 
 class CeleryTaskQueueAdapter:
@@ -14,10 +15,10 @@ class CeleryTaskQueueAdapter:
         msg_id: int,
         file_id: str,
         sticker_type: str,
-        formats: list[str],
+        formats: List[str],
         sticker_id: str,
         lang: str,
-        set_name: str | None,
+        set_name: Optional[str],
         show_reselect: bool,
         quality: str,
         idem_key: str,

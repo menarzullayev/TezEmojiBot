@@ -2,6 +2,7 @@ from __future__ import annotations
 
 """DI Container tests — shows how to swap real repos for mocks."""
 
+from typing import Dict, List
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -33,6 +34,9 @@ class MockUserRepo:
     async def ban_user(self, user_id, reason, banned_by): return True
     async def unban_user(self, user_id): return True
     async def get_full_user_profile(self, user_id): return None
+    async def get_lang_confirmed(self, user_id: int) -> bool: return False
+    async def set_lang_confirmed(self, user_id: int) -> None: pass
+    async def get_active_users_grouped_by_lang(self) -> Dict[str, List[int]]: return {}
     async def save_file_info(self, unique_id, file_id, set_name=None): pass
     async def get_file_info(self, unique_id): return (None, None)
 

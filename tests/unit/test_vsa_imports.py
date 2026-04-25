@@ -1,4 +1,5 @@
 from __future__ import annotations
+from typing import List, Tuple
 
 """Smoke tests — verify every VSA module slice can be imported cleanly.
 
@@ -11,7 +12,7 @@ import importlib
 
 import pytest
 
-_SLICE_SYMBOLS: list[tuple[str, list[str]]] = [
+_SLICE_SYMBOLS: List[Tuple[str, List[str]]] = [
     (
         "tezemoji.modules.admin.domain",
         ["User", "UserBanned", "UserUnbanned", "DomainError", "UserBannedError"],
@@ -51,7 +52,7 @@ _SLICE_SYMBOLS: list[tuple[str, list[str]]] = [
 
 
 @pytest.mark.parametrize("module_path,symbols", _SLICE_SYMBOLS)
-def test_slice_importable_and_exports_symbols(module_path: str, symbols: list[str]) -> None:
+def test_slice_importable_and_exports_symbols(module_path: str, symbols: List[str]) -> None:
     mod = importlib.import_module(module_path)
     missing = [s for s in symbols if not hasattr(mod, s)]
     assert not missing, f"{module_path} is missing exports: {missing}"

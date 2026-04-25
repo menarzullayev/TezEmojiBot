@@ -1,4 +1,5 @@
 from __future__ import annotations
+from typing import Optional, Union
 
 from aiogram import BaseMiddleware
 from aiogram.types import CallbackQuery, Message
@@ -45,7 +46,7 @@ class ErrorMiddleware(BaseMiddleware):
             await _reply(event, get_text("error_generic", lang) + error_detail)
 
 
-def _get_user_id(event: Message | CallbackQuery | object) -> int | None:
+def _get_user_id(event: Union[Message, Union[CallbackQuery], object]) -> Optional[int]:
     if isinstance(event, Message):
         return event.from_user.id if event.from_user else None
     if isinstance(event, CallbackQuery):
@@ -53,7 +54,7 @@ def _get_user_id(event: Message | CallbackQuery | object) -> int | None:
     return None
 
 
-async def _get_lang_safe(user_id: int | None) -> str:
+async def _get_lang_safe(user_id: Optional[int]) -> str:
     if user_id is None:
         return "uz"
     try:
@@ -62,7 +63,7 @@ async def _get_lang_safe(user_id: int | None) -> str:
         return "uz"
 
 
-async def _reply(event: Message | CallbackQuery | object, text: str) -> None:
+async def _reply(event: Union[Message, Union[CallbackQuery], object], text: str) -> None:
     try:
         if isinstance(event, Message):
             await event.answer(text, parse_mode="HTML")

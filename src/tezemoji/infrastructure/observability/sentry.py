@@ -1,4 +1,5 @@
 from __future__ import annotations
+from typing import Optional, Union
 
 import sentry_sdk
 from loguru import logger
@@ -19,7 +20,7 @@ def init_sentry() -> None:
     )
     logger.info("Sentry initialized for environment: {}", config.SENTRY_ENV)
 
-def set_user_context(user_id: int, username: str | None = None) -> None:
+def set_user_context(user_id: int, username: Optional[str] = None) -> None:
     """Set user context for the current Sentry scope."""
     sentry_sdk.set_user({
         "id": str(user_id),

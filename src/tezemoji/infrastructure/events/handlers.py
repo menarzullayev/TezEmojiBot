@@ -1,4 +1,5 @@
 from __future__ import annotations
+from typing import Optional, Union
 
 """Domain event handlers — react to events, no direct coupling to publishers.
 

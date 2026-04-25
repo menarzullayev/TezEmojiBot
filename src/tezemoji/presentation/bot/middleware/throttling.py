@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable
-from typing import Any, ClassVar
+from typing import Awaitable, Callable
+from typing import Set, Dict, Optional, Any, ClassVar
 
 from aiogram import BaseMiddleware
 from aiogram.types import Message, TelegramObject
@@ -61,16 +61,16 @@ class ThrottlingMiddleware(BaseMiddleware):
     so the defense layer is ready before the user sends their first sticker.
     """
 
-    EXEMPT_COMMANDS: ClassVar[set[str]] = {"/start", "/lang", "/help", "/settings"}
+    EXEMPT_COMMANDS: ClassVar[Set[str]] = {"/start", "/lang", "/help", "/settings"}
 
-    def __init__(self, rate_limit: float | None = None) -> None:
-        self._static_rate: float | None = rate_limit
+    def __init__(self, rate_limit: Optional[float] = None) -> None:
+        self._static_rate: Optional[float] = rate_limit
 
     async def __call__(
         self,
-        handler: Callable[[TelegramObject, dict[str, Any]], Awaitable[Any]],
+        handler: Callable[[TelegramObject, Dict[str, Any]], Awaitable[Any]],
         event: TelegramObject,
-        data: dict[str, Any],
+        data: Dict[str, Any],
     ) -> Any:
         if not isinstance(event, Message):
             return await handler(event, data)

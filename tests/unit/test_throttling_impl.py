@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import time
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, patch
 
 import pytest
 
@@ -32,68 +32,33 @@ async def test_init_user_throttle_error_logged():
     await init_user_throttle(456, redis=redis)
 
 @pytest.mark.asyncio
-async def test_check_throttle_not_initialized_init_it():
+async def test_check_throttle_calls_eval():
     redis = AsyncMock()
-    redis.get.return_value = None
+    redis.eval.return_value = 1
     user_id = 789
     
-    # Should call init_user_throttle internally
     allowed = await check_throttle(user_id, redis=redis)
     
     assert allowed is True
-    redis.setex.assert_called_once() # called by init_user_throttle
+    redis.eval.assert_awaited_once()
+    # Check if first arg is the script
+    assert "local key = KEYS[1]" in redis.eval.call_args[0][0]
 
 @pytest.mark.asyncio
-async def test_check_throttle_consume_token():
+async def test_check_throttle_fails_when_eval_returns_0():
     redis = AsyncMock()
+    redis.eval.return_value = 0
     user_id = 111
-    # 10 tokens, last refill was just now
-    now = time.time()
-    redis.get.return_value = f"10.0:{now}"
     
     allowed = await check_throttle(user_id, redis=redis)
-    
-    assert allowed is True
-    redis.setex.assert_called_once()
-    val = redis.setex.call_args[0][2]
-    tokens = float(val.split(":")[0])
-    assert tokens == 9.0
-
-@pytest.mark.asyncio
-async def test_check_throttle_refill_and_consume():
-    redis = AsyncMock()
-    user_id = 222
-    # 0 tokens, last refill was 10 seconds ago
-    # rate is 0.5 tokens/sec -> 5 new tokens
-    last_refill = time.time() - 10
-    redis.get.return_value = f"0.0:{last_refill}"
-    
-    allowed = await check_throttle(user_id, rate=0.5, redis=redis)
-    
-    assert allowed is True
-    redis.setex.assert_called_once()
-    val = redis.setex.call_args[0][2]
-    tokens = float(val.split(":")[0])
-    # 0 + 10*0.5 = 5. Consume 1 -> 4
-    assert 3.9 <= tokens <= 4.1
-
-@pytest.mark.asyncio
-async def test_check_throttle_no_tokens_fails():
-    redis = AsyncMock()
-    user_id = 333
-    # 0 tokens, last refill was just now
-    now = time.time()
-    redis.get.return_value = f"0.0:{now}"
-    
-    allowed = await check_throttle(user_id, rate=0.5, redis=redis)
     
     assert allowed is False
-    redis.setex.assert_not_called()
+    redis.eval.assert_awaited_once()
 
 @pytest.mark.asyncio
 async def test_check_throttle_redis_error_fails_open():
     redis = AsyncMock()
-    redis.get.side_effect = Exception("Redis connection lost")
+    redis.eval.side_effect = Exception("Redis connection lost")
     
     allowed = await check_throttle(444, redis=redis)
     

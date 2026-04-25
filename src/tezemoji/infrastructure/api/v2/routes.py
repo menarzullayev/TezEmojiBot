@@ -1,6 +1,7 @@
+from __future__ import annotations
+from typing import Optional, Union
 """API v2 route handlers — extended responses + new endpoints."""
 
-from __future__ import annotations
 
 import time
 
@@ -11,7 +12,7 @@ from tezemoji.infrastructure.db.core import get_pool
 from tezemoji.infrastructure.db.repositories import user_repository
 
 
-def _ok(data: object, request: web.Request, meta: dict | None = None) -> web.Response:
+def _ok(data: object, request: web.Request, meta: Optional[dict] = None) -> web.Response:
     payload: dict = {
         "api_version": "v2",
         "request_id": request.get("request_id", ""),

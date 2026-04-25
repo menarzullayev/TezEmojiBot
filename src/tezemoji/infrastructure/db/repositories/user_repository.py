@@ -1,4 +1,5 @@
 from __future__ import annotations
+from typing import Dict, List, Optional, Union
 
 from datetime import datetime
 
@@ -7,7 +8,7 @@ from tezemoji.config import settings as config
 from ..core import db_session
 
 
-async def upsert_user(user_id: int, username: str | None = None, first_name: str | None = None) -> None:
+async def upsert_user(user_id: int, username: Optional[str] = None, first_name: Optional[str] = None) -> None:
     now = datetime.now()
     async with db_session() as conn:
         await conn.execute(
@@ -77,13 +78,13 @@ async def set_lang_confirmed(user_id: int) -> None:
         )
 
 
-async def get_preferred_format(user_id: int) -> str | None:
+async def get_preferred_format(user_id: int) -> Optional[str]:
     async with db_session() as conn:
         row = await conn.fetchrow("SELECT preferred_format FROM users WHERE user_id = $1", user_id)
         return row["preferred_format"] if row else None
 
 
-async def set_preferred_format(user_id: int, fmt: str | None) -> None:
+async def set_preferred_format(user_id: int, fmt: Optional[str]) -> None:
     async with db_session() as conn:
         await conn.execute(
             "UPDATE users SET preferred_format = $1 WHERE user_id = $2",
@@ -92,7 +93,7 @@ async def set_preferred_format(user_id: int, fmt: str | None) -> None:
         )
 
 
-async def save_file_info(unique_id: str, file_id: str, set_name: str | None = None) -> None:
+async def save_file_info(unique_id: str, file_id: str, set_name: Optional[str] = None) -> None:
     async with db_session() as conn:
         await conn.execute(
             """
@@ -136,7 +137,7 @@ async def log_download(user_id: int, emoji_id: str, format_name: str, file_size:
         )
 
 
-async def get_user_history(user_id: int, limit: int = 10) -> list[dict]:
+async def get_user_history(user_id: int, limit: int = 10) -> List[dict]:
     async with db_session() as conn:
         rows = await conn.fetch(
             """
@@ -211,7 +212,7 @@ async def get_referral_count(user_id: int) -> int:
         return value or 0
 
 
-async def get_all_user_ids() -> list[int]:
+async def get_all_user_ids() -> List[int]:
     async with db_session() as conn:
         rows = await conn.fetch("SELECT user_id FROM users")
         return [row["user_id"] for row in rows]
@@ -257,7 +258,7 @@ async def is_banned(user_id: int) -> bool:
         return bool(row["is_banned"]) if row else False
 
 
-async def get_full_user_profile(user_id: int) -> dict | None:
+async def get_full_user_profile(user_id: int) -> Optional[dict]:
     async with db_session() as conn:
         row = await conn.fetchrow(
             """
@@ -271,17 +272,17 @@ async def get_full_user_profile(user_id: int) -> dict | None:
         return dict(row) if row else None
 
 
-async def get_all_active_user_ids() -> list[int]:
+async def get_all_active_user_ids() -> List[int]:
     async with db_session() as conn:
         rows = await conn.fetch("SELECT user_id FROM users WHERE is_banned = FALSE")
         return [row["user_id"] for row in rows]
 
 
-async def get_active_users_grouped_by_lang() -> dict[str, list[int]]:
+async def get_active_users_grouped_by_lang() -> Dict[str, List[int]]:
     async with db_session() as conn:
         rows = await conn.fetch("SELECT user_id, language FROM users WHERE is_banned = FALSE")
         
-        grouped: dict[str, list[int]] = {}
+        grouped: Dict[str, List[int]] = {}
         for row in rows:
             lang = row["language"] or config.DEFAULT_LANG
             if lang not in grouped:

@@ -1,4 +1,5 @@
 from __future__ import annotations
+from typing import Dict, Optional, Union
 
 import hashlib
 import json
@@ -9,17 +10,17 @@ _LOCALES_DIR = Path(__file__).resolve().parents[4] / "locales"
 _DEFAULT_LANG = "uz"
 
 # Injected at startup via configure_emoji_map() — zero config dependency in this module
-_EMOJI_TO_ID: dict[str, str] = {}
+_EMOJI_TO_ID: Dict[str, str] = {}
 
 
-def configure_emoji_map(emoji_map: dict[str, str]) -> None:
+def configure_emoji_map(emoji_map: Dict[str, str]) -> None:
     """Inject Premium emoji ID mapping at startup. Call once from bot_app.py:main()."""
     global _EMOJI_TO_ID
     _EMOJI_TO_ID = emoji_map
 
 
-def _load_locales() -> dict[str, dict[str, str]]:
-    locales: dict[str, dict[str, str]] = {}
+def _load_locales() -> Dict[str, Dict[str, str]]:
+    locales: Dict[str, Dict[str, str]] = {}
     for path in sorted(_LOCALES_DIR.glob("*.json")):
         lang = path.stem
         with path.open(encoding="utf-8") as f:
@@ -27,7 +28,7 @@ def _load_locales() -> dict[str, dict[str, str]]:
     return locales
 
 
-TEXTS: dict[str, dict[str, str]] = _load_locales()
+TEXTS: Dict[str, Dict[str, str]] = _load_locales()
 
 
 def apply_premium_emojis(text: str) -> str:

@@ -1,4 +1,5 @@
 from __future__ import annotations
+from typing import Optional, Union
 
 import json
 
@@ -9,7 +10,7 @@ _AD_INTERVAL_KEY = "ad_interval"
 _DEFAULT_INTERVAL = 5
 
 
-async def get_ad_payload() -> dict | None:
+async def get_ad_payload() -> Optional[dict]:
     async with db_session() as conn:
         row = await conn.fetchrow(
             "SELECT value FROM bot_settings WHERE key = $1", _AD_PAYLOAD_KEY
@@ -22,7 +23,7 @@ async def get_ad_payload() -> dict | None:
         return None
 
 
-async def set_ad_payload(payload: dict | None) -> None:
+async def set_ad_payload(payload: Optional[dict]) -> None:
     async with db_session() as conn:
         if payload is None:
             await conn.execute(

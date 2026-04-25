@@ -1,4 +1,5 @@
 from __future__ import annotations
+from typing import Optional, Union
 
 from tezemoji.domain.interfaces import IAnalyticsRepository
 from tezemoji.infrastructure.db.core import db_session, read_session

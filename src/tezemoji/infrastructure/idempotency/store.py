@@ -1,9 +1,9 @@
+from __future__ import annotations
 """Idempotency store — prevent duplicate Celery task dispatch via Redis."""
 
-from __future__ import annotations
 
 import hashlib
-from typing import Any
+from typing import Optional, Any
 
 from loguru import logger
 
@@ -41,7 +41,7 @@ async def mark_done(redis: Any, key: str) -> None:
         logger.warning("Idempotency mark_done failed (key={}): {}", key, exc)
 
 
-async def get_state(redis: Any, key: str) -> str | None:
+async def get_state(redis: Any, key: str) -> Optional[str]:
     """Return current state or None if key absent."""
     val = await redis.get(key)
     return val if isinstance(val, str) else (val.decode() if val else None)

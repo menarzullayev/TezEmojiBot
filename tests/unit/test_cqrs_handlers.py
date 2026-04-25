@@ -240,13 +240,14 @@ async def test_get_user_stats_delegates_to_service(stats_deps):
     expected = {"lang": "uz", "text": "stats text"}
 
     with patch(
-        "tezemoji.modules.users.application.user_service.get_stats_view",
-        AsyncMock(return_value=expected),
-    ) as mock_svc:
+        "tezemoji.infrastructure.container.container.user_service",
+    ) as mock_svc_getter:
+        mock_svc = mock_svc_getter.return_value
+        mock_svc.get_stats_view = AsyncMock(return_value=expected)
         result = await handler.handle(GetUserStatsQuery(user_id=42))
 
     assert result == expected
-    mock_svc.assert_awaited_once_with(42)
+    mock_svc.get_stats_view.assert_awaited_once_with(42)
 
 
 @pytest.mark.asyncio
@@ -254,9 +255,10 @@ async def test_get_user_stats_passes_user_id(stats_deps):
     handler, _, _ = stats_deps
 
     with patch(
-        "tezemoji.modules.users.application.user_service.get_stats_view",
-        AsyncMock(return_value={}),
-    ) as mock_svc:
+        "tezemoji.infrastructure.container.container.user_service",
+    ) as mock_svc_getter:
+        mock_svc = mock_svc_getter.return_value
+        mock_svc.get_stats_view = AsyncMock(return_value={})
         await handler.handle(GetUserStatsQuery(user_id=7777))
 
-    mock_svc.assert_awaited_once_with(7777)
+    mock_svc.get_stats_view.assert_awaited_once_with(7777)

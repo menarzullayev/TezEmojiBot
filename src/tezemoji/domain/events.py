@@ -1,13 +1,14 @@
+from __future__ import annotations
 """Domain Events — immutable facts about what happened in the domain.
 
 Events are raised by entities/aggregates and handled by application services
 or event bus subscribers. No infrastructure imports.
 """
 
-from __future__ import annotations
 
 import datetime
 from dataclasses import dataclass, field
+from typing import Optional, Union
 
 
 def _now() -> datetime.datetime:
@@ -23,7 +24,7 @@ class DomainEvent:
 @dataclass(frozen=True)
 class UserRegistered(DomainEvent):
     user_id: int
-    referrer_id: int | None = None
+    referrer_id: Optional[int] = None
     occurred_at: datetime.datetime = field(default_factory=_now, compare=False)
 
 

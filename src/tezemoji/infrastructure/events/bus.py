@@ -1,4 +1,5 @@
 from __future__ import annotations
+from typing import Optional, Union
 
 from .broker import Handler, IBroker, InMemoryBroker
 
@@ -6,7 +7,7 @@ from .broker import Handler, IBroker, InMemoryBroker
 # continue to work without any changes.
 EventBus = InMemoryBroker
 
-_bus: InMemoryBroker | None = None
+_bus: Optional[InMemoryBroker] = None
 
 
 def get_event_bus() -> InMemoryBroker:

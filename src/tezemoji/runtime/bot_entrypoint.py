@@ -1,3 +1,5 @@
+from __future__ import annotations
+from typing import Optional, Union
 """Bot polling process — standalone entrypoint.
 
 Usage:
@@ -6,7 +8,6 @@ Usage:
     CMD ["python3", "-m", "tezemoji.runtime.bot_entrypoint"]
 """
 
-from __future__ import annotations
 
 from tezemoji.runtime.bot_app import run
 

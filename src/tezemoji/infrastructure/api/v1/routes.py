@@ -1,6 +1,7 @@
+from __future__ import annotations
+from typing import Optional, Union
 """API v1 route handlers."""
 
-from __future__ import annotations
 
 from aiohttp import web
 

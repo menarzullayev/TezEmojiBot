@@ -1,4 +1,5 @@
 from __future__ import annotations
+from typing import Dict, List, Optional, Union
 
 import asyncio
 import os
@@ -16,7 +17,7 @@ class _Settings(BaseSettings):
     REDIS_HOST: str = "localhost"
     REDIS_PORT: int = 6379
     REDIS_DB: int = 0
-    REDIS_PASSWORD: str | None = None
+    REDIS_PASSWORD: Optional[str] = None
     POSTGRES_DSN: str = "postgresql://postgres:***REMOVED***@localhost:5433/tezemojibot"
     SERVICE_VERSION: str = "3.0.0"
     DEPLOYMENT_ENVIRONMENT: str = "production"
@@ -73,13 +74,13 @@ _s = _Settings()  # type: ignore[call-arg]
 # ─── Backwards-compatible module-level exports ───────────────────────────────
 
 BOT_TOKEN: str = _s.BOT_TOKEN
-ADMIN_IDS: list[int] = [int(i.strip()) for i in _s.ADMIN_IDS.split(",") if i.strip()]
+ADMIN_IDS: List[int] = [int(i.strip()) for i in _s.ADMIN_IDS.split(",") if i.strip()]
 BOT_USERNAME: str = "@TezEmojiBot"
 
 REDIS_HOST: str = _s.REDIS_HOST
 REDIS_PORT: int = _s.REDIS_PORT
 REDIS_DB: int = _s.REDIS_DB
-REDIS_PASSWORD: str | None = _s.REDIS_PASSWORD
+REDIS_PASSWORD: Optional[str] = _s.REDIS_PASSWORD
 CACHE_TTL: int = 60 * 60 * 24 * 7
 
 POSTGRES_DSN: str = _s.POSTGRES_DSN
@@ -186,7 +187,7 @@ BOT_START_TIME: float = time.time()
 # Unicode char → Premium emoji ID.
 # Used by texts.apply_premium_emojis() to auto-replace standard Unicode at render time.
 # Add new entries here; texts.py will pick them up automatically — no other changes needed.
-EMOJI_TO_ID: dict[str, str] = {
+EMOJI_TO_ID: Dict[str, str] = {
     # ── Locale-verified (29) ─────────────────────────────────────────────────
     "⏳": "5206356981094310220",
     "⚠️": "5377620300965888937",

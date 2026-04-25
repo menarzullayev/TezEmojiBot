@@ -1,11 +1,12 @@
 from __future__ import annotations
+from typing import Dict, List, Optional, Union
 
 import asyncio
 import json
 import os
 import shutil
 import time
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 
 from aiogram import Bot
 from aiogram.exceptions import TelegramRetryAfter
@@ -42,7 +43,7 @@ def process_sticker_task(
     set_name=None,
     show_reselect=True,
     quality="medium",
-    idem_key: str | None = None,
+    idem_key: Optional[str] = None,
 ):
     tracer = trace.get_tracer(__name__)
     t0 = time.monotonic()
@@ -71,7 +72,7 @@ def process_sticker_task(
         raise
 
 
-async def _edit_or_send(bot: Bot, chat_id: int, message_id: int | None, text: str) -> None:
+async def _edit_or_send(bot: Bot, chat_id: int, message_id: Optional[int], text: str) -> None:
     """Edit processing message to show error/result, falling back to a new message."""
     if message_id:
         try:
@@ -118,7 +119,7 @@ async def _async_process_sticker(
     set_name=None,
     show_reselect=True,
     quality="medium",
-    idem_key: str | None = None,
+    idem_key: Optional[str] = None,
 ):
     from tezemoji.modules.processing.infrastructure.processor import (
         create_workspace,
@@ -244,7 +245,7 @@ async def _async_dispatch_broadcasts(redis) -> None:
     from tezemoji.modules.admin.application.admin_service import execute_broadcast
     bot = Bot(token=config.BOT_TOKEN)
     try:
-        now = datetime.now(UTC).replace(tzinfo=None)  # DB stores naive UTC
+        now = datetime.now(timezone.utc).replace(tzinfo=None)  # DB stores naive UTC
         pending = await broadcast_repository.get_pending_broadcasts(now)
         for bc in pending:
             await broadcast_repository.mark_broadcast_running(bc["id"])
@@ -315,15 +316,15 @@ async def _async_process_video(redis, chat_id, message_id, file_id, lang):
         await bot.session.close()
 
 @app.task(bind=True)
-def execute_segmented_broadcast_task(self, payloads_by_lang: dict[str, dict], grouped_users: dict[str, list[int]], admin_id: int):
+def execute_segmented_broadcast_task(self, payloads_by_lang: Dict[str, dict], grouped_users: Dict[str, List[int]], admin_id: int):
     """Entry point for the segmented broadcast task."""
     run_async_task(_async_segmented_broadcast, payloads_by_lang, grouped_users, admin_id, self.request.id)
 
 
 async def _async_segmented_broadcast(
     redis: Redis,
-    payloads_by_lang: dict[str, dict],
-    grouped_users: dict[str, list[int]],
+    payloads_by_lang: Dict[str, dict],
+    grouped_users: Dict[str, List[int]],
     admin_id: int,
     task_id: str,
 ) -> None:

@@ -1,3 +1,5 @@
+from __future__ import annotations
+from typing import Optional, Union
 """Celery worker process — standalone entrypoint.
 
 Usage:
@@ -6,7 +8,6 @@ Usage:
     celery -A tezemoji.runtime.worker_entrypoint worker --loglevel=info
 """
 
-from __future__ import annotations
 
 from tezemoji.infrastructure.observability.logger import setup_logger
 from tezemoji.infrastructure.observability.sentry import init_sentry

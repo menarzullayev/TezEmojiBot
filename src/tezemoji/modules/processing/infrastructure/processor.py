@@ -1,4 +1,5 @@
 from __future__ import annotations
+from typing import Dict, List, Optional, Union
 
 import asyncio
 import gzip
@@ -344,7 +345,7 @@ def get_branded_filename(emoji_id, ext):
 
 # ─── Quality / Size constants ────────────────────────────────────────────────
 
-QUALITY_SIZES: dict[str, int] = {
+QUALITY_SIZES: Dict[str, int] = {
     "low":    256,
     "medium": 512,
     "high":  1024,
@@ -364,7 +365,7 @@ def export_tgs_to_apng(tgs_path: str, apng_path: str, size: int = 512) -> bool:
         fps = anim.lottie_animation_get_framerate() or 30
         duration_ms = max(20, int(1000 / min(fps, 50)))
 
-        frames: list[Image.Image] = []
+        frames: List[Image.Image] = []
         for i in range(total_frames):
             buf = anim.lottie_animation_render(frame_num=i, width=size, height=size)
             im = Image.frombuffer("RGBA", (size, size), buf, "raw", "BGRA")

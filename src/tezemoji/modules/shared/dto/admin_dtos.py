@@ -1,4 +1,5 @@
 from __future__ import annotations
+from typing import Optional, Union
 
 from dataclasses import dataclass, field
 
@@ -23,12 +24,12 @@ class BroadcastPayloadDTO:
     text: str
     entities: list = field(default_factory=list, compare=False, hash=False)
     buttons: list = field(default_factory=list, compare=False, hash=False)
-    file_id: str | None = None
-    lang: str | None = None
+    file_id: Optional[str] = None
+    lang: Optional[str] = None
 
 
 @dataclass(frozen=True)
 class AdminActionResponseDTO:
     ok: bool
     text: str
-    user_id: int | None = None
+    user_id: Optional[int] = None

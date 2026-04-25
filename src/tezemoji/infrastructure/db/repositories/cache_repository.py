@@ -1,4 +1,5 @@
 from __future__ import annotations
+from typing import Optional, Union
 
 from datetime import datetime
 
@@ -10,7 +11,7 @@ from tezemoji.config import settings as config
 from ..core import db_session
 
 
-async def get_cached_file(emoji_id: str, format_name: str, redis: Redis | None = None):
+async def get_cached_file(emoji_id: str, format_name: str, redis: Optional[Redis] = None):
     redis_client = redis or config.redis_client
     redis_key = f"cache:{emoji_id}:{format_name}"
 
@@ -37,7 +38,7 @@ async def get_cached_file(emoji_id: str, format_name: str, redis: Redis | None =
         return file_id, "db"
 
 
-async def save_cached_file(emoji_id: str, format_name: str, file_id: str, redis: Redis | None = None) -> None:
+async def save_cached_file(emoji_id: str, format_name: str, file_id: str, redis: Optional[Redis] = None) -> None:
     redis_client = redis or config.redis_client
     redis_key = f"cache:{emoji_id}:{format_name}"
     async with db_session() as conn:
@@ -60,7 +61,7 @@ async def save_cached_file(emoji_id: str, format_name: str, file_id: str, redis:
         logger.error("Redis save error: {}", exc)
 
 
-async def clear_cache(redis: Redis | None = None) -> None:
+async def clear_cache(redis: Optional[Redis] = None) -> None:
     redis_client = redis or config.redis_client
     async with db_session() as conn:
         await conn.execute("DELETE FROM cached_files")
@@ -72,7 +73,7 @@ async def clear_cache(redis: Redis | None = None) -> None:
         pass
 
 
-async def delete_cached_file(emoji_id: str, format_name: str, redis: Redis | None = None) -> None:
+async def delete_cached_file(emoji_id: str, format_name: str, redis: Optional[Redis] = None) -> None:
     redis_client = redis or config.redis_client
     async with db_session() as conn:
         await conn.execute(

@@ -1,4 +1,5 @@
 from __future__ import annotations
+from typing import Optional, Union
 
 from dataclasses import dataclass
 
@@ -21,6 +22,7 @@ class GetUserStatsQueryHandler(QueryHandler[GetUserStatsQuery, dict]):
         self._premium_repo = premium_repo
 
     async def handle(self, query: GetUserStatsQuery) -> dict:
-        from tezemoji.modules.users.application import user_service
+        from tezemoji.infrastructure.container import container
 
-        return await user_service.get_stats_view(query.user_id)
+        svc = container.user_service()
+        return await svc.get_stats_view(query.user_id)

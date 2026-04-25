@@ -1,4 +1,5 @@
 from __future__ import annotations
+from typing import List, Optional, Union
 
 from tezemoji.infrastructure.db.core import close_db
 from tezemoji.infrastructure.db.core import init_db as _core_init_db
@@ -59,11 +60,11 @@ async def set_user_lang(user_id, lang):
     await user_repository.set_user_lang(user_id, lang)
 
 
-async def get_preferred_format(user_id: int) -> str | None:
+async def get_preferred_format(user_id: int) -> Optional[str]:
     return await user_repository.get_preferred_format(user_id)
 
 
-async def set_preferred_format(user_id: int, fmt: str | None):
+async def set_preferred_format(user_id: int, fmt: Optional[str]):
     await user_repository.set_preferred_format(user_id, fmt)
 
 
@@ -83,7 +84,7 @@ async def log_download(user_id, emoji_id, format_name, file_size):
     await user_repository.log_download(user_id, emoji_id, format_name, file_size)
 
 
-async def get_user_history(user_id: int, limit: int = 10) -> list[dict]:
+async def get_user_history(user_id: int, limit: int = 10) -> List[dict]:
     return await user_repository.get_user_history(user_id, limit=limit)
 
 
@@ -111,7 +112,7 @@ async def is_premium(user_id: int) -> bool:
     return await premium_repository.is_premium(user_id)
 
 
-async def activate_premium(user_id: int, days: int, stars: int, charge_id: str | None = None):
+async def activate_premium(user_id: int, days: int, stars: int, charge_id: Optional[str] = None):
     await premium_repository.activate_premium(user_id, days, stars, charge_id)
 
 
@@ -119,7 +120,7 @@ async def revoke_premium(user_id: int) -> bool:
     return await premium_repository.revoke_premium(user_id)
 
 
-async def get_premium_info(user_id: int) -> dict | None:
+async def get_premium_info(user_id: int) -> Optional[dict]:
     return await premium_repository.get_premium_info(user_id)
 
 
@@ -127,7 +128,7 @@ async def create_promo_code(
     code: str,
     months: int,
     max_uses: int,
-    valid_days: int | None,
+    valid_days: Optional[int],
     created_by: int,
 ) -> None:
     await premium_repository.create_promo_code(code, months, max_uses, valid_days, created_by)
@@ -137,7 +138,7 @@ async def use_promo_code(user_id: int, code: str) -> dict:
     return await premium_repository.use_promo_code(user_id, code)
 
 
-async def get_active_promos() -> list[dict]:
+async def get_active_promos() -> List[dict]:
     return await premium_repository.get_active_promos()
 
 

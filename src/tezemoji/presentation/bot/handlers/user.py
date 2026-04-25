@@ -1,4 +1,5 @@
 from __future__ import annotations
+from typing import Set, List, Optional, Union
 
 import asyncio
 import json
@@ -303,8 +304,8 @@ async def handle_custom_emoji_msg(message: types.Message, bot: Bot):
     preferred_fmt = await user_repository.get_preferred_format(message.from_user.id)
 
     # Deduplicate emoji IDs (bir xabarda 🌐🌐 → faqat bitta)
-    seen: set[str] = set()
-    unique: list[str] = []
+    seen: Set[str] = set()
+    unique: List[str] = []
     for e in custom_emojis:
         if e.custom_emoji_id and e.custom_emoji_id not in seen:
             seen.add(e.custom_emoji_id)
@@ -460,14 +461,14 @@ async def handle_sticker_msg(message: types.Message):
                                 preferred_fmt=preferred_fmt)
 
 
-@router.message(F.video | F.animation | (F.document.mime_type.startswith("video/")))
+@router.message(or_f(F.video, F.animation, F.document.mime_type.startswith("video/")))
 async def handle_video_msg(message: types.Message):
     if not message.from_user:
         return
     logger.info("🎬 Video: user_id={}", message.from_user.id)
     lang = await get_lang(message.from_user.id)
 
-    file_obj: Video | Animation | Document | None
+    file_obj: Union[Video, Animation, Document]
     if message.video:
         file_obj = message.video
     elif message.animation:
@@ -569,7 +570,7 @@ async def cmd_tosticker_cancel(message: types.Message, state: FSMContext):
     await message.answer(texts.get_text("cancelled", lang), parse_mode="HTML")
 
 
-@router.message(ToStickerStates.waiting_image, F.photo | F.document)
+@router.message(ToStickerStates.waiting_image, or_f(F.photo, F.document))
 async def cmd_tosticker_receive(message: types.Message, bot: Bot, state: FSMContext):
     if not message.from_user:
         await state.clear()
@@ -583,7 +584,7 @@ async def cmd_tosticker_receive(message: types.Message, bot: Bot, state: FSMCont
 
     workspace = create_workspace()
     try:
-        file_obj: PhotoSize | Document | None
+        file_obj: Union[PhotoSize, Document]
         if message.photo:
             file_obj = message.photo[-1]
         elif message.document:
@@ -647,8 +648,8 @@ async def show_format_selection(
     sticker_id: str,
     lang: str,
     sticker_type: str = "tgs",
-    set_name: str | None = None,
-    preferred_fmt: str | None = None,
+    set_name: Optional[str] = None,
+    preferred_fmt: Optional[str] = None,
 ):
     await asyncio.gather(
         user_repository.save_file_info(sticker_id, sticker.file_id, getattr(sticker, "set_name", None)),

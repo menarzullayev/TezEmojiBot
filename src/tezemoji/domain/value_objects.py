@@ -1,9 +1,10 @@
+from __future__ import annotations
+from typing import Tuple, Dict, Optional, Union
 """Immutable Value Objects — equality by value, not identity.
 
 These encode domain invariants: invalid state cannot be constructed.
 """
 
-from __future__ import annotations
 
 import re
 from dataclasses import dataclass
@@ -74,10 +75,10 @@ class SubscriptionPlan:
     days: int
     label: str
 
-    _PLANS: dict[str, SubscriptionPlan] = None  # type: ignore[assignment]
+    _PLANS: Dict[str, SubscriptionPlan] = None  # type: ignore[assignment]
 
     @classmethod
-    def all_plans(cls) -> dict[str, SubscriptionPlan]:
+    def all_plans(cls) -> Dict[str, SubscriptionPlan]:
         return {
             "monthly":  cls("monthly",  stars=99,  days=30,  label="99 Stars · 1 oy"),
             "halfyear": cls("halfyear", stars=499, days=180, label="499 Stars · 6 oy"),
@@ -95,7 +96,7 @@ class SubscriptionPlan:
         return f"premium:{self.key}:{user_id}"
 
     @classmethod
-    def parse_payload(cls, payload: str) -> tuple[SubscriptionPlan, int]:
+    def parse_payload(cls, payload: str) -> Tuple[SubscriptionPlan, int]:
         """Parse 'premium:monthly:123' → (plan, user_id). Raises InvalidSubscriptionPlanError."""
         parts = payload.split(":", 2)
         if len(parts) != 3 or parts[0] != "premium":

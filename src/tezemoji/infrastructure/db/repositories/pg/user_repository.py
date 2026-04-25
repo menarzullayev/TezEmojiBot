@@ -1,4 +1,5 @@
 from __future__ import annotations
+from typing import Tuple, Dict, List, Optional, Union
 
 from datetime import datetime
 from tezemoji.config import settings as config
@@ -6,7 +7,7 @@ from tezemoji.domain.interfaces import IUserRepository
 from tezemoji.infrastructure.db.core import db_session, read_session
 
 class PostgresUserRepository(IUserRepository):
-    async def upsert_user(self, user_id: int, username: str | None = None, first_name: str | None = None) -> None:
+    async def upsert_user(self, user_id: int, username: Optional[str] = None, first_name: Optional[str] = None) -> None:
         now = datetime.now()
         async with db_session() as conn:
             await conn.execute(
@@ -62,16 +63,16 @@ class PostgresUserRepository(IUserRepository):
         async with db_session() as conn:
             await conn.execute("UPDATE users SET lang_confirmed = TRUE WHERE user_id = $1", user_id)
 
-    async def get_preferred_format(self, user_id: int) -> str | None:
+    async def get_preferred_format(self, user_id: int) -> Optional[str]:
         async with read_session() as conn:
             row = await conn.fetchrow("SELECT preferred_format FROM users WHERE user_id = $1", user_id)
             return row["preferred_format"] if row else None
 
-    async def set_preferred_format(self, user_id: int, fmt: str | None) -> None:
+    async def set_preferred_format(self, user_id: int, fmt: Optional[str]) -> None:
         async with db_session() as conn:
             await conn.execute("UPDATE users SET preferred_format = $1 WHERE user_id = $2", fmt, user_id)
 
-    async def save_file_info(self, unique_id: str, file_id: str, set_name: str | None = None) -> None:
+    async def save_file_info(self, unique_id: str, file_id: str, set_name: Optional[str] = None) -> None:
         async with db_session() as conn:
             await conn.execute(
                 """
@@ -84,7 +85,7 @@ class PostgresUserRepository(IUserRepository):
                 unique_id, file_id, set_name,
             )
 
-    async def get_file_info(self, unique_id: str) -> tuple[str | None, str | None]:
+    async def get_file_info(self, unique_id: str) -> Optional[Tuple[str], Optional[str]]:
         async with read_session() as conn:
             row = await conn.fetchrow("SELECT file_id, set_name FROM file_cache WHERE unique_id = $1", unique_id)
             return (row["file_id"], row["set_name"]) if row else (None, None)
@@ -97,7 +98,7 @@ class PostgresUserRepository(IUserRepository):
             )
             await conn.execute("UPDATE users SET total_downloads = total_downloads + 1 WHERE user_id = $1", user_id)
 
-    async def get_user_history(self, user_id: int, limit: int = 10) -> list[dict]:
+    async def get_user_history(self, user_id: int, limit: int = 10) -> List[dict]:
         async with read_session() as conn:
             rows = await conn.fetch(
                 "SELECT emoji_id, format, file_size, created_at FROM downloads WHERE user_id = $1 ORDER BY created_at DESC LIMIT $2",
@@ -133,7 +134,7 @@ class PostgresUserRepository(IUserRepository):
             value = await conn.fetchval("SELECT COUNT(*) FROM referrals WHERE referrer_id = $1", user_id)
             return value or 0
 
-    async def get_all_user_ids(self) -> list[int]:
+    async def get_all_user_ids(self) -> List[int]:
         async with read_session() as conn:
             rows = await conn.fetch("SELECT user_id FROM users")
             return [row["user_id"] for row in rows]
@@ -159,7 +160,7 @@ class PostgresUserRepository(IUserRepository):
             row = await conn.fetchrow("SELECT is_banned FROM users WHERE user_id = $1", user_id)
             return bool(row["is_banned"]) if row else False
 
-    async def get_full_user_profile(self, user_id: int) -> dict | None:
+    async def get_full_user_profile(self, user_id: int) -> Optional[dict]:
         async with read_session() as conn:
             row = await conn.fetchrow(
                 "SELECT user_id, first_name, username, joined_at, total_downloads, referral_count, is_premium, premium_until, is_banned, ban_reason, banned_at, banned_by FROM users WHERE user_id = $1",
@@ -167,15 +168,15 @@ class PostgresUserRepository(IUserRepository):
             )
             return dict(row) if row else None
 
-    async def get_all_active_user_ids(self) -> list[int]:
+    async def get_all_active_user_ids(self) -> List[int]:
         async with read_session() as conn:
             rows = await conn.fetch("SELECT user_id FROM users WHERE is_banned = FALSE")
             return [row["user_id"] for row in rows]
 
-    async def get_active_users_grouped_by_lang(self) -> dict[str, list[int]]:
+    async def get_active_users_grouped_by_lang(self) -> Dict[str, List[int]]:
         async with read_session() as conn:
             rows = await conn.fetch("SELECT user_id, language FROM users WHERE is_banned = FALSE")
-            grouped: dict[str, list[int]] = {}
+            grouped: Dict[str, List[int]] = {}
             for row in rows:
                 lang = row["language"] or config.DEFAULT_LANG
                 if lang not in grouped: grouped[lang] = []

@@ -8,6 +8,7 @@ import shutil
 from aiogram import Bot
 from aiogram.types import FSInputFile, InlineKeyboardButton, InlineKeyboardMarkup
 from loguru import logger
+from typing import Tuple, List, Optional
 from redis.asyncio import Redis
 
 from tezemoji.config import settings as config
@@ -20,7 +21,7 @@ def build_reselect_keyboard(
     sticker_id: str,
     lang: str,
     sticker_type: str,
-    set_name: str | None,
+    set_name: Optional[str],
 ) -> InlineKeyboardMarkup:
     emoji_map = {
         "zip":   config.EMOJI_TO_ID.get("FMT_ZIP"),
@@ -79,7 +80,7 @@ def format_size(path: str) -> str:
         return ""
 
 
-def resolve_output_formats(sticker_type: str, fmt: str) -> list[str]:
+def resolve_output_formats(sticker_type: str, fmt: str) -> List[str]:
     if fmt != "all":
         return [fmt]
     if sticker_type == "tgs":
@@ -94,7 +95,7 @@ async def convert_sticker_formats(
     raw_path: str,
     workspace: str,
     sticker_id: str,
-    formats_to_do: list[str],
+    formats_to_do: List[str],
     progress_cb,
     quality: str = "medium",
 ) -> None:
@@ -158,9 +159,9 @@ async def send_processed_files(
     chat_id: int,
     sticker_id: str,
     workspace: str,
-    formats_to_do: list[str],
+    formats_to_do: List[str],
     sticker_type: str,
-    redis: Redis | None = None,
+    redis: Optional[Redis] = None,
 ) -> None:
     for fmt in formats_to_do:
         if fmt == "tgs" and sticker_type != "tgs":
@@ -187,7 +188,7 @@ async def send_processed_files(
             logger.error("Send error for format {}: {}", fmt, exc)
 
 
-async def convert_video_message(raw_path: str, workspace: str) -> tuple[bool, str]:
+async def convert_video_message(raw_path: str, workspace: str) -> Tuple[bool, str]:
     output_path = os.path.join(workspace, "sticker.webm")
     success = await processor.convert_video_to_webm(raw_path, output_path)
     return success, output_path

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Optional, Any
 
 
 @dataclass(frozen=True)
@@ -21,7 +21,7 @@ class RedeemPromoDTO:
 class PremiumInfoResponseDTO:
     lang: str
     active: bool
-    expires: str | None
+    expires: Optional[str]
 
 
 @dataclass(frozen=True)
@@ -29,8 +29,8 @@ class PromoRedemptionResponseDTO:
     ok: bool
     lang: str
     text: str
-    months: int | None = None
-    days: int | None = None
+    months: Optional[int] = None
+    days: Optional[int] = None
 
 
 @dataclass(frozen=True)

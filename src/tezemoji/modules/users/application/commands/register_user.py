@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import Optional, TYPE_CHECKING
 
 from loguru import logger
 
@@ -17,10 +17,10 @@ if TYPE_CHECKING:
 @dataclass(frozen=True)
 class RegisterUserCommand(Command):
     user_id: int
-    username: str | None
-    first_name: str | None
-    raw_start_text: str | None
-    tg_lang: str | None
+    username: Optional[str]
+    first_name: Optional[str]
+    raw_start_text: Optional[str]
+    tg_lang: Optional[str]
 
 
 @dataclass(frozen=True)
@@ -29,7 +29,7 @@ class RegisterUserResult:
     deep_link: dict
 
 
-def _parse_deep_link(raw_text: str | None) -> dict:
+def _parse_deep_link(raw_text: Optional[str]) -> dict:
     parts = (raw_text or "").split(maxsplit=1)
     if len(parts) != 2:
         return {"type": None}
@@ -50,7 +50,7 @@ def _parse_deep_link(raw_text: str | None) -> dict:
 
 
 class RegisterUserHandler(CommandHandler[RegisterUserCommand]):
-    def __init__(self, user_repo: IUserRepository, event_bus: IBroker | None) -> None:
+    def __init__(self, user_repo: IUserRepository, event_bus: Optional[IBroker]) -> None:
         self._user_repo = user_repo
         self._bus = event_bus
 

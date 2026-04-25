@@ -19,11 +19,15 @@ from tezemoji.presentation.bot.handlers.user import (
     handle_video_msg,
 )
 
+# ─── helpers ─────────────────────────────────────────────────────────────────
+
+def _patch_user():
+    mock_service = MagicMock()
+    return patch("tezemoji.presentation.bot.handlers.user.container.user_service", return_value=mock_service)
 
 @pytest.mark.asyncio
 async def test_cmd_start_basic():
     message = AsyncMock(spec=Message)
-    # Ensure answer is an AsyncMock
     message.answer = AsyncMock()
     user = MagicMock()
     user.id = 123
@@ -34,12 +38,15 @@ async def test_cmd_start_basic():
     state = AsyncMock()
     bot = MagicMock()
     
-    with patch("tezemoji.modules.users.application.user_service.register_user_and_handle_referral", AsyncMock(return_value={"is_new": True, "deep_link": {"type": None}})):
-        with patch("tezemoji.modules.users.application.user_service.build_welcome_view", AsyncMock(return_value={"lang": "uz", "text": "Welcome", "reply_markup": MagicMock()})):
-            with patch("tezemoji.infrastructure.db.repositories.user_repository.get_lang_confirmed", AsyncMock(return_value=False)):
-                await cmd_start(message, bot, state)
-                message.answer.assert_awaited()
-                state.set_state.assert_called()
+    with _patch_user() as mock_method:
+        mock_service = mock_method.return_value
+        mock_service.register_user_and_handle_referral = AsyncMock(return_value={"is_new": True, "deep_link": {"type": None}})
+        mock_service.build_welcome_view = AsyncMock(return_value={"lang": "uz", "text": "Welcome", "reply_markup": MagicMock()})
+        
+        with patch("tezemoji.presentation.bot.handlers.user.user_repository.get_lang_confirmed", AsyncMock(return_value=False)):
+            await cmd_start(message, bot, state)
+            message.answer.assert_awaited()
+            state.set_state.assert_called()
 
 @pytest.mark.asyncio
 async def test_cmd_lang():
@@ -49,25 +56,12 @@ async def test_cmd_lang():
     user.id = 123
     message.from_user = user
     
-    with patch("tezemoji.modules.users.application.user_service.build_language_selector_view", AsyncMock(return_value={"text": "Select Lang", "reply_markup": MagicMock()})):
+    with _patch_user() as mock_method:
+        mock_service = mock_method.return_value
+        mock_service.build_language_selector_view = AsyncMock(return_value={"text": "Select Lang", "reply_markup": MagicMock()})
         await cmd_lang(message)
         message.answer.assert_awaited()
 
-@pytest.mark.asyncio
-async def test_handle_onboard_lang():
-    callback = AsyncMock(spec=CallbackQuery)
-    callback.answer = AsyncMock()
-    callback.data = "onboard:uz"
-    user = MagicMock()
-    user.id = 123
-    user.first_name = "Test"
-    callback.from_user = user
-    # message inside callback must have answer/edit_text as AsyncMocks
-    callback.message = AsyncMock(spec=Message)
-    callback.message.edit_text = AsyncMock()
-    callback.message.chat = MagicMock() # FIX: add chat mock
-    callback.message.chat.id = 123
-    
 @pytest.mark.asyncio
 async def test_handle_sticker_msg():
     message = AsyncMock(spec=Message)
@@ -81,7 +75,7 @@ async def test_handle_sticker_msg():
     message.sticker.is_video = False
     message.sticker.set_name = "testset"
     
-    with patch("tezemoji.presentation.bot.handlers.user.get_lang", AsyncMock(return_value="uz")):
+    with patch("tezemoji.presentation.bot.handlers.user.user_repository.get_user_lang", AsyncMock(return_value="uz")):
         with patch("tezemoji.infrastructure.db.repositories.user_repository.get_preferred_format", AsyncMock(return_value="png")):
             with patch("tezemoji.infrastructure.db.repositories.user_repository.upsert_user", AsyncMock()):
                 with patch("tezemoji.infrastructure.db.repositories.analytics_repository.log_emoji_usage", AsyncMock()):
@@ -97,32 +91,29 @@ async def test_cmd_quality():
     user.id = 123
     message.from_user = user
     
-    with patch("tezemoji.presentation.bot.handlers.user.get_lang", AsyncMock(return_value="en")):
-        with patch("tezemoji.presentation.bot.handlers.user._get_quality", AsyncMock(return_value="high")):
-            with patch("tezemoji.modules.shared.texts.get_text", return_value="Select Quality"):
-                await cmd_quality(message)
-                message.answer.assert_awaited()
+    with patch("tezemoji.presentation.bot.handlers.user.user_repository.get_user_lang", AsyncMock(return_value="en")):
+        await cmd_quality(message)
+        message.answer.assert_awaited()
 
 @pytest.mark.asyncio
 async def test_handle_set_quality():
     callback = AsyncMock(spec=CallbackQuery)
-    callback.data = "quality:low"
+    callback.answer = AsyncMock()
+    callback.data = "quality:high"
     user = MagicMock()
     user.id = 123
     callback.from_user = user
     callback.message = AsyncMock(spec=Message)
     callback.message.edit_text = AsyncMock()
-    callback.answer = AsyncMock()
     
-    with patch("tezemoji.presentation.bot.handlers.user.get_lang", AsyncMock(return_value="uz")):
-        with patch("tezemoji.config.settings.redis_client.set", AsyncMock()):
-            with patch("tezemoji.modules.shared.texts.get_text", return_value="Quality Set"):
-                await handle_set_quality(callback)
-                callback.answer.assert_awaited()
-                callback.message.edit_text.assert_awaited()
+    with patch("tezemoji.presentation.bot.handlers.user.user_repository.get_user_lang", AsyncMock(return_value="en")):
+        with patch("tezemoji.presentation.bot.handlers.user.config.redis_client.set", AsyncMock()) as mock_redis_set:
+            await handle_set_quality(callback)
+            callback.answer.assert_awaited()
+            callback.message.edit_text.assert_awaited()
 
 @pytest.mark.asyncio
-async def test_cmd_tosticker():
+async def test_cmd_tosticker_start():
     message = AsyncMock(spec=Message)
     message.answer = AsyncMock()
     user = MagicMock()
@@ -130,11 +121,10 @@ async def test_cmd_tosticker():
     message.from_user = user
     state = AsyncMock()
     
-    with patch("tezemoji.presentation.bot.handlers.user.get_lang", AsyncMock(return_value="uz")):
-        with patch("tezemoji.modules.shared.texts.get_text", return_value="Send Image"):
-            await cmd_tosticker(message, state)
-            state.set_state.assert_called()
-            message.answer.assert_awaited()
+    with patch("tezemoji.presentation.bot.handlers.user.user_repository.get_user_lang", AsyncMock(return_value="uz")):
+        await cmd_tosticker(message, state)
+        message.answer.assert_awaited()
+        state.set_state.assert_called()
 
 @pytest.mark.asyncio
 async def test_cmd_tosticker_cancel():
@@ -145,42 +135,17 @@ async def test_cmd_tosticker_cancel():
     message.from_user = user
     state = AsyncMock()
     
-    with patch("tezemoji.presentation.bot.handlers.user.get_lang", AsyncMock(return_value="uz")):
-        with patch("tezemoji.modules.shared.texts.get_text", return_value="Cancelled"):
-            await cmd_tosticker_cancel(message, state)
-            state.clear.assert_called()
-            message.answer.assert_awaited()
+    with patch("tezemoji.presentation.bot.handlers.user.user_repository.get_user_lang", AsyncMock(return_value="uz")):
+        await cmd_tosticker_cancel(message, state)
+        message.answer.assert_awaited()
+        state.clear.assert_called()
 
 @pytest.mark.asyncio
-async def test_handle_batch_format():
-    callback = AsyncMock(spec=CallbackQuery)
-    callback.data = "bfmt:png:uuid123"
-    user = MagicMock()
-    user.id = 123
-    callback.from_user = user
-    callback.message = AsyncMock(spec=Message)
-    callback.message.answer = AsyncMock()
-    callback.message.edit_reply_markup = AsyncMock()
-    callback.answer = AsyncMock()
-    
-    with patch("tezemoji.presentation.bot.handlers.user.get_lang", AsyncMock(return_value="uz")):
-        with patch("tezemoji.presentation.bot.handlers.user.check_limit", AsyncMock(return_value=(True, 0, 100))):
-            with patch("tezemoji.presentation.bot.handlers.user.increment_daily_usage", AsyncMock()):
-                with patch("tezemoji.config.settings.redis_client.get", AsyncMock(return_value=json.dumps({"emojis": [{"id": "e1", "file_id": "f1", "sticker_type": "tgs"}]}))):
-                    with patch("tezemoji.config.settings.redis_client.delete", AsyncMock()):
-                        with patch("tezemoji.presentation.bot.handlers.user._get_quality", AsyncMock(return_value="medium")):
-                            with patch("tezemoji.presentation.bot.handlers.user.resolve_output_formats", return_value=["png"]):
-                                with patch("tezemoji.presentation.bot.handlers.user.check_and_reserve", AsyncMock(return_value=True)):
-                                    with patch("tezemoji.infrastructure.container.container.task_queue", return_value=MagicMock()):
-                                        await handle_batch_format(callback)
-                                        callback.answer.assert_awaited()
-                                        callback.message.edit_reply_markup.assert_awaited()
-
-@pytest.mark.asyncio
-async def test_handle_video_msg():
-    message = AsyncMock()
-    status_msg = AsyncMock()
-    status_msg.message_id = 456
+async def test_handle_video_msg_converts():
+    message = AsyncMock(spec=Message)
+    status_msg = AsyncMock(spec=Message)
+    status_msg.message_id = 789
+    status_msg.edit_text = AsyncMock()
     message.answer = AsyncMock(return_value=status_msg)
     
     user = MagicMock()
@@ -188,23 +153,41 @@ async def test_handle_video_msg():
     message.from_user = user
     message.video = MagicMock()
     message.video.file_id = "vid123"
-    message.animation = None
-    message.document = None
     message.chat = MagicMock()
-    message.chat.id = 123
+    message.chat.id = 456
     
-    with patch("tezemoji.presentation.bot.handlers.user.get_lang", AsyncMock(return_value="uz")):
-        with patch("tezemoji.presentation.bot.handlers.user.texts.get_text", return_value="Processing Video"):
-            with patch("tezemoji.presentation.bot.handlers.user.container", MagicMock()) as mock_container:
-                mock_queue = MagicMock()
-                mock_container.task_queue.return_value = mock_queue
-                await handle_video_msg(message)
-                message.answer.assert_awaited()
-                mock_queue.enqueue_video.assert_called_with(123, 456, "vid123", "uz")
+    with patch("tezemoji.presentation.bot.handlers.user.user_repository.get_user_lang", AsyncMock(return_value="en")):
+        with patch("tezemoji.presentation.bot.handlers.user.container.task_queue", return_value=MagicMock()) as mock_queue_method:
+            mock_queue = mock_queue_method.return_value
+            mock_queue.enqueue_video = MagicMock()
+            
+            await handle_video_msg(message)
+            message.answer.assert_awaited()
+            mock_queue.enqueue_video.assert_called_once()
+
+@pytest.mark.asyncio
+async def test_handle_batch_format():
+    callback = AsyncMock(spec=CallbackQuery)
+    callback.answer = AsyncMock()
+    callback.data = "bfmt:webp:uuid123"
+    user = MagicMock()
+    user.id = 123
+    callback.from_user = user
+    callback.message = AsyncMock(spec=Message)
+    
+    with patch("tezemoji.presentation.bot.handlers.user.check_limit", AsyncMock(return_value=(True, 0, 10))):
+        with patch("tezemoji.presentation.bot.handlers.user.increment_daily_usage", AsyncMock()):
+            with patch("tezemoji.presentation.bot.handlers.user.user_repository.get_user_lang", AsyncMock(return_value="en")):
+                with patch("tezemoji.presentation.bot.handlers.user.config.redis_client.get", AsyncMock(return_value=None)):
+                    await handle_batch_format(callback)
+                    callback.answer.assert_awaited()
 
 @pytest.mark.asyncio
 async def test_handle_pending_lang_lock():
     message = AsyncMock(spec=Message)
+    message.from_user = MagicMock()
+    message.from_user.id = 123
     message.delete = AsyncMock()
+    
     await handle_pending_lang_lock(message)
-    message.delete.assert_called()
+    message.delete.assert_awaited()

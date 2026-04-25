@@ -1,10 +1,10 @@
+from __future__ import annotations
 """Dynamic secret loader — polls Vault and hot-patches config module."""
 
-from __future__ import annotations
 
 import asyncio
 import functools
-from typing import TYPE_CHECKING
+from typing import Dict, Optional, TYPE_CHECKING
 
 from loguru import logger
 
@@ -28,13 +28,13 @@ class SecretLoader:
 
     def __init__(self, client: VaultClient) -> None:
         self._client = client
-        self._task: asyncio.Task | None = None
+        self._task: Optional[asyncio.Task] = None
 
     # ── Public API ────────────────────────────────────────────────────────────
 
-    def load_once(self) -> dict[str, str]:
+    def load_once(self) -> Dict[str, str]:
         """Blocking load at startup — reads from all sub-paths, falls back to legacy path."""
-        combined: dict[str, str] = {}
+        combined: Dict[str, str] = {}
         for path in _VAULT_PATHS:
             chunk = self._client.read_secret(path)
             if chunk:
@@ -66,7 +66,7 @@ class SecretLoader:
         while True:
             await asyncio.sleep(_REFRESH_INTERVAL)
             try:
-                combined: dict[str, str] = {}
+                combined: Dict[str, str] = {}
                 for path in _VAULT_PATHS:
                     chunk = await asyncio.get_event_loop().run_in_executor(
                         None, functools.partial(self._client.read_secret, path)
@@ -85,7 +85,7 @@ class SecretLoader:
                 logger.warning("Vault: refresh error — {}", exc)
 
     @staticmethod
-    def _apply(secrets: dict[str, str]) -> None:
+    def _apply(secrets: Dict[str, str]) -> None:
         """Hot-patch the live config module with updated values."""
         try:
             import tezemoji.config.settings as cfg
@@ -112,7 +112,7 @@ class SecretLoader:
 
 # ── Singleton ──────────────────────────────────────────────────────────────────
 
-_loader: SecretLoader | None = None
+_loader: Optional[SecretLoader] = None
 
 
 def get_secret_loader() -> SecretLoader:

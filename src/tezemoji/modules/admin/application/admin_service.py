@@ -7,7 +7,7 @@ import random
 import string
 import time
 from datetime import datetime
-from typing import cast
+from typing import Dict, List, Optional, Union, cast
 
 import psutil
 from aiogram import Bot
@@ -106,7 +106,7 @@ class AdminService:
             "stats": stats,
         }
 
-    def build_errors_text(self, errors: list[dict]) -> str:
+    def build_errors_text(self, errors: List[dict]) -> str:
         if not errors:
             return apply_premium_emojis("✅ Xatolar ro'yxati bo'sh! Bot sog'lom ishlayapti.")
         lines = [apply_premium_emojis(f"❌ <b>Oxirgi {len(errors)} ta xato:</b>\n")]
@@ -118,7 +118,7 @@ class AdminService:
             )
         return "\n".join(lines)
 
-    def get_recent_error_payload(self, count: int = 10) -> list[dict]:
+    def get_recent_error_payload(self, count: int = 10) -> List[dict]:
         return get_recent_errors(count)
 
     def build_ping_text(self, snapshot: dict, latency: int) -> str:
@@ -136,7 +136,7 @@ class AdminService:
             f"📊 <b>Kesh Hit:</b> {stats['cache_hits']} / <b>Miss:</b> {stats['cache_misses']}"
         )
 
-    def parse_broadcast_text(self, text: str | None) -> str:
+    def parse_broadcast_text(self, text: Optional[str]) -> str:
         return (text or "").replace("/broadcast", "").strip()
 
     def build_broadcast_prompt(self, total_users: int) -> str:
@@ -150,7 +150,7 @@ class AdminService:
             f"📊 Jami: {total_users}"
         )
 
-    def parse_give_premium(self, text: str | None) -> dict:
+    def parse_give_premium(self, text: Optional[str]) -> dict:
         valid_str = "/".join(str(m) for m in VALID_MONTHS)
         args = (text or "").split()[1:]
         if len(args) < 2:
@@ -171,7 +171,7 @@ class AdminService:
             return {"ok": False, "text": apply_premium_emojis(f"❌ Noto'g'ri muddat. Ruxsat etilgan oylar: <b>{valid_str}</b>")}
         return {"ok": True, "user_id": uid, "months": months, "days": MONTHS_MAP[months]}
 
-    async def grant_premium_from_command(self, text: str | None, admin_id: int = 0) -> dict:
+    async def grant_premium_from_command(self, text: Optional[str], admin_id: int = 0) -> dict:
         parsed = self.parse_give_premium(text)
         if not parsed["ok"]: return parsed
         await self._premium_repo.activate_premium(parsed["user_id"], parsed["days"], stars=0, charge_id="admin_gift")
@@ -185,7 +185,7 @@ class AdminService:
         chars = string.ascii_uppercase + string.digits
         return "TEZ-" + "".join(random.choices(chars, k=6))
 
-    def parse_gen_promo(self, text: str | None) -> dict:
+    def parse_gen_promo(self, text: Optional[str]) -> dict:
         valid_str = "/".join(str(m) for m in VALID_MONTHS)
         args = (text or "").split()[1:]
         if not args:
@@ -199,7 +199,7 @@ class AdminService:
             return {"ok": False, "text": apply_premium_emojis(f"❌ Noto'g'ri muddat. Ruxsat etilgan oylar: <b>{valid_str}</b>")}
         return {"ok": True, "months": months, "max_uses": max_uses, "valid_days": valid_days}
 
-    async def create_promo_from_command(self, text: str | None, created_by: int) -> dict:
+    async def create_promo_from_command(self, text: Optional[str], created_by: int) -> dict:
         parsed = self.parse_gen_promo(text)
         if not parsed["ok"]: return parsed
         code = self.generate_promo_code()
@@ -218,7 +218,7 @@ class AdminService:
             lines.append(f"{status} <code>{p['code']}</code> — {p['months']} oy — {p['used_count']}/{p['max_uses']} — до {exp}")
         return apply_premium_emojis("\n".join(lines))
 
-    async def deactivate_promo_from_command(self, text: str | None, admin_id: int = 0) -> dict:
+    async def deactivate_promo_from_command(self, text: Optional[str], admin_id: int = 0) -> dict:
         args = (text or "").split()[1:]
         if not args: return {"ok": False, "text": apply_premium_emojis("❌ Foydalanish: <code>/delpromo &lt;CODE&gt;</code>")}
         code = args[0].strip().upper()
@@ -226,7 +226,7 @@ class AdminService:
         if ok: await self._audit_repo.log_action(actor_id=admin_id, action="deactivate_promo", target_type="promo_code", target_id=code)
         return {"ok": ok, "code": code, "text": apply_premium_emojis(f"✅ Promo kod <code>{code}</code> o'chirildi." if ok else f"❌ Promo kod <code>{code}</code> topilmadi.")}
 
-    async def revoke_premium_from_command(self, text: str | None, admin_id: int = 0) -> dict:
+    async def revoke_premium_from_command(self, text: Optional[str], admin_id: int = 0) -> dict:
         args = (text or "").split()[1:]
         if not args: return {"ok": False, "text": apply_premium_emojis("❌ Foydalanish: <code>/revokepremium &lt;user_id&gt;</code>")}
         try: uid = int(args[0])
@@ -235,7 +235,7 @@ class AdminService:
         await self._audit_repo.log_action(actor_id=admin_id, action="revoke_premium", target_type="user", target_id=str(uid))
         return {"ok": True, "user_id": uid, "text": apply_premium_emojis(f"✅ User <code>{uid}</code> premiumdan chiqarildi.")}
 
-    async def ban_user_from_command(self, text: str | None, admin_id: int) -> dict:
+    async def ban_user_from_command(self, text: Optional[str], admin_id: int) -> dict:
         parts = (text or "").split(None, 2)
         if len(parts) < 2: return {"ok": False, "text": apply_premium_emojis("❌ Foydalanish: <code>/ban &lt;user_id&gt; [sabab]</code>")}
         try: uid = int(parts[1])
@@ -247,7 +247,7 @@ class AdminService:
         await self._audit_repo.log_action(actor_id=admin_id, action="ban_user", target_type="user", target_id=str(uid), new_value={"reason": reason})
         return {"ok": True, "user_id": uid, "text": apply_premium_emojis(f"🚫 User <code>{uid}</code> bloklandi.\n📝 Sabab: {reason}")}
 
-    async def unban_user_from_command(self, text: str | None, admin_id: int = 0) -> dict:
+    async def unban_user_from_command(self, text: Optional[str], admin_id: int = 0) -> dict:
         args = (text or "").split()[1:]
         if not args: return {"ok": False, "text": apply_premium_emojis("❌ Foydalanish: <code>/unban &lt;user_id&gt;</code>")}
         try: uid = int(args[0])
@@ -257,7 +257,7 @@ class AdminService:
         await self._audit_repo.log_action(actor_id=admin_id, action="unban_user", target_type="user", target_id=str(uid))
         return {"ok": True, "user_id": uid, "text": apply_premium_emojis(f"✅ User <code>{uid}</code> blokdan chiqarildi.")}
 
-    async def get_user_profile_view(self, text: str | None) -> dict:
+    async def get_user_profile_view(self, text: Optional[str]) -> dict:
         args = (text or "").split()[1:]
         if not args: return {"ok": False, "text": apply_premium_emojis("❌ Foydalanish: <code>/user &lt;user_id&gt;</code>")}
         try: uid = int(args[0])
@@ -292,7 +292,7 @@ class AdminService:
         stats = snapshot.get("stats", {})
         return apply_premium_emojis(f"🖥 <b>Server Health</b>\n\n⏱ Uptime: <b>{snapshot['uptime']}</b>\n🐍 Python: <b>{snapshot['python_version']}</b>\n💾 RAM: <b>{snapshot['memory_mb']} MB</b>\n⚡ CPU: <b>{snapshot['cpu_percent']}%</b>\n💿 Disk: <b>{snapshot['disk_used_gb']} / {snapshot['disk_total_gb']} GB ({snapshot['disk_pct']}%)</b>\n{redis_icon} Redis: <b>{snapshot['redis_ms']}ms</b>\n📂 Temp fayllar: <b>{snapshot['temp_count']}</b>\n👥 Foydalanuvchilar: <b>{stats.get('user_count', '?')}</b>")
 
-    async def execute_broadcast(self, bot: Bot, payload: dict, user_ids: list[int]) -> dict:
+    async def execute_broadcast(self, bot: Bot, payload: dict, user_ids: List[int]) -> dict:
         success = failed = 0
         btype, text, file_id = payload.get("type", "text"), payload.get("text", ""), payload.get("file_id")
         raw_entities, buttons = payload.get("entities", []), payload.get("buttons", [])
@@ -301,13 +301,24 @@ class AdminService:
         for uid in user_ids:
             try:
                 if btype == "text": await bot.send_message(uid, text, entities=entities, reply_markup=kb)
-                elif btype == "photo": await bot.send_photo(uid, cast(str | InputFile, file_id), caption=text or None, caption_entities=entities or None, reply_markup=kb)
-                elif btype == "video": await bot.send_video(uid, cast(str | InputFile, file_id), caption=text or None, caption_entities=entities or None, reply_markup=kb)
+                elif btype == "photo": await bot.send_photo(uid, cast(Union[str, InputFile], file_id), caption=text or None, caption_entities=entities or None, reply_markup=kb)
+                elif btype == "video": await bot.send_video(uid, cast(Union[str, InputFile], file_id), caption=text or None, caption_entities=entities or None, reply_markup=kb)
                 success += 1
             except Exception: failed += 1
         return {"success": success, "failed": failed, "total": len(user_ids)}
 
-    async def start_background_segmented_broadcast(self, payloads_by_lang: dict[str, dict], grouped_users: dict[str, list[int]], admin_id: int) -> str:
+    async def execute_segmented_broadcast(self, bot: Bot, payloads_by_lang: Dict[str, dict], grouped_users: Dict[str, List[int]]) -> dict:
+        total_success = total_failed = total_count = 0
+        for lang, user_ids in grouped_users.items():
+            payload = payloads_by_lang.get(lang) or payloads_by_lang.get("uz")
+            if not payload: continue
+            res = await self.execute_broadcast(bot, payload, user_ids)
+            total_success += res["success"]
+            total_failed += res["failed"]
+            total_count += res["total"]
+        return {"success": total_success, "failed": total_failed, "total": total_count}
+
+    async def start_background_segmented_broadcast(self, payloads_by_lang: Dict[str, dict], grouped_users: Dict[str, List[int]], admin_id: int) -> str:
         from tezemoji.runtime.tasks import execute_segmented_broadcast_task
         task = execute_segmented_broadcast_task.delay(payloads_by_lang, grouped_users, admin_id)
         return task.id
@@ -335,7 +346,7 @@ class AdminService:
         await ad_repository.set_ad_interval(interval)
         return {"ok": True, "interval": interval}
 
-    def _message_to_ad_payload(self, message) -> dict | None:
+    def _message_to_ad_payload(self, message) -> Optional[dict]:
         def _ents(ents): return [e.model_dump(exclude_none=True) for e in ents] if ents else []
         if message.text: return {"type": "text", "text": message.text, "file_id": None, "entities": _ents(message.entities), "buttons": []}
         if message.photo: return {"type": "photo", "text": message.caption or "", "file_id": message.photo[-1].file_id, "entities": _ents(message.caption_entities), "buttons": []}
@@ -343,11 +354,11 @@ class AdminService:
         if message.animation: return {"type": "animation", "text": message.caption or "", "file_id": message.animation.file_id, "entities": _ents(message.caption_entities), "buttons": []}
         return None
 
-    def build_broadcast_keyboard(self, buttons: list[dict]) -> InlineKeyboardMarkup | None:
+    def build_broadcast_keyboard(self, buttons: List[dict]) -> Optional[InlineKeyboardMarkup]:
         if not buttons: return None
         return InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text=b["text"], url=b["url"])] for b in buttons])
 
-    def parse_schedbroadcast_args(self, text: str | None) -> dict:
+    def parse_schedbroadcast_args(self, text: Optional[str]) -> dict:
         args = (text or "").split()
         if len(args) < 3: return {"ok": False, "text": "❌ Foydalanish: <code>/schedbroadcast &lt;YYYY-MM-DD&gt; &lt;HH:MM&gt;</code>"}
         try: scheduled_at = datetime.strptime(f"{args[1]} {args[2]}", "%Y-%m-%d %H:%M")

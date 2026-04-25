@@ -1,4 +1,5 @@
 from __future__ import annotations
+from typing import Optional, Union
 
 from aiogram import Bot, F, Router, types
 from aiogram.filters import Command
@@ -21,7 +22,7 @@ class PromoStates(StatesGroup):
     waiting_code = State()
 
 
-def _is_command_text(text: str | None) -> bool:
+def _is_command_text(text: Optional[str]) -> bool:
     return bool(text and text.lstrip().startswith("/"))
 
 

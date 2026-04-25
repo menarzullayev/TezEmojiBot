@@ -1,4 +1,5 @@
 from __future__ import annotations
+from typing import Tuple, Optional, Union
 
 from datetime import datetime
 from loguru import logger
@@ -8,7 +9,7 @@ from tezemoji.domain.interfaces import ICacheRepository
 from tezemoji.infrastructure.db.core import db_session
 
 class PostgresCacheRepository(ICacheRepository):
-    async def get_cached_file(self, emoji_id: str, format_name: str) -> tuple[str | None, str]:
+    async def get_cached_file(self, emoji_id: str, format_name: str) -> Optional[Tuple[str], str]:
         redis_client = config.redis_client
         redis_key = f"cache:{emoji_id}:{format_name}"
 

@@ -1,4 +1,5 @@
 from __future__ import annotations
+from typing import Optional, Union
 
 """UnitOfWork — single asyncpg connection wrapped in an explicit transaction.
 
@@ -19,8 +20,8 @@ class UnitOfWork:
     """Wraps one pooled connection in an explicit SERIALIZABLE transaction."""
 
     def __init__(self) -> None:
-        self._conn: asyncpg.Connection | None = None
-        self._tx: Transaction | None = None
+        self._conn: Optional[asyncpg.Connection] = None
+        self._tx: Optional[Transaction] = None
 
     @property
     def conn(self) -> asyncpg.Connection:

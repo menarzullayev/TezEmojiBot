@@ -1,6 +1,7 @@
+from __future__ import annotations
+from typing import Optional, Union
 """API Gateway — versioned public HTTP API."""
 
-from __future__ import annotations
 
 import asyncio
 

@@ -1,8 +1,9 @@
 from __future__ import annotations
+from typing import Dict, Optional, Union
 
 from ..core import db_session
 
-_DEFAULTS: dict[str, float] = {
+_DEFAULTS: Dict[str, float] = {
     "free": 1.0,
     "premium": 3.0,
     "admin": 0.0,

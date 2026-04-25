@@ -1,3 +1,5 @@
+from __future__ import annotations
+from typing import Optional, Union
 """Celery beat scheduler — standalone entrypoint.
 
 Usage:
@@ -8,7 +10,6 @@ Usage:
 Always run exactly one beat instance — duplicate beats cause duplicate task dispatches.
 """
 
-from __future__ import annotations
 
 from tezemoji.infrastructure.observability.logger import setup_logger
 from tezemoji.infrastructure.queue.celery_app import app
