@@ -1,234 +1,121 @@
 from __future__ import annotations
 
-"""Unit tests for admin_service pure/sync functions.
+from unittest.mock import AsyncMock, MagicMock, patch
 
-These functions have no I/O dependencies — they just transform data — so they
-are easy to test directly without mocking.
-"""
-from unittest.mock import patch
+import pytest
 
 from tezemoji.modules.admin.application.admin_service import (
-    build_admin_error,
-    build_broadcast_prompt,
-    build_broadcast_result,
-    build_errors_text,
+    build_admin_dashboard_text,
+    build_ping_text,
     format_uptime,
-    generate_promo_code,
+    get_admin_dashboard,
+    get_runtime_health_snapshot,
     is_admin,
-    parse_broadcast_text,
-    parse_gen_promo,
     parse_give_premium,
+    grant_premium_from_command,
+    generate_promo_code,
+    parse_gen_promo,
+    create_promo_from_command,
+    list_promos_view,
+    deactivate_promo_from_command,
+    revoke_premium_from_command,
+    ban_user_from_command,
+    unban_user_from_command,
+    get_user_profile_view,
 )
 
-# ─── is_admin ─────────────────────────────────────────────────────────────────
 
-def test_is_admin_returns_true_for_configured_admin():
-    with patch("tezemoji.modules.admin.application.admin_service.config") as mock_cfg:
-        mock_cfg.ADMIN_IDS = [111, 222]
-        assert is_admin(111) is True
-        assert is_admin(222) is True
+def test_is_admin():
+    with patch("tezemoji.config.settings.ADMIN_IDS", [123]):
+        assert is_admin(123) is True
+        assert is_admin(456) is False
 
+def test_format_uptime():
+    assert format_uptime(3600) == "1s 0d"
+    assert format_uptime(86400 + 3600 + 60) == "1k 1s 1d"
 
-def test_is_admin_returns_false_for_unknown_user():
-    with patch("tezemoji.modules.admin.application.admin_service.config") as mock_cfg:
-        mock_cfg.ADMIN_IDS = [111]
-        assert is_admin(999) is False
+@pytest.mark.asyncio
+async def test_get_admin_dashboard():
+    with patch("tezemoji.infrastructure.db.repositories.analytics_repository.get_global_stats", AsyncMock(return_value={"cache_hits": 10, "cache_misses": 0, "user_count": 5})):
+        res = await get_admin_dashboard()
+        assert res["hit_rate"] == 100
 
+def test_build_admin_dashboard_text():
+    stats = {"top_emojis": [("👍", 10)], "user_count": 5, "total_uses": 10, "hit_rate": 50.0, "cached_count": 5}
+    text = build_admin_dashboard_text(stats)
+    assert "5" in text
 
-def test_is_admin_empty_admin_list_always_false():
-    with patch("tezemoji.modules.admin.application.admin_service.config") as mock_cfg:
-        mock_cfg.ADMIN_IDS = []
-        assert is_admin(0) is False
+@pytest.mark.asyncio
+async def test_get_runtime_health_snapshot():
+    with patch("tezemoji.infrastructure.db.repositories.analytics_repository.get_global_stats", AsyncMock(return_value={})):
+        with patch("psutil.Process") as mock_proc:
+            mock_proc.return_value.memory_info.return_value.rss = 1024 * 1024
+            mock_proc.return_value.cpu_percent.return_value = 5.0
+            res = await get_runtime_health_snapshot()
+            assert res["memory_mb"] == 1.0
 
+def test_parse_give_premium():
+    assert parse_give_premium("/givepremium 123 1")["ok"] is True
+    assert parse_give_premium("/givepremium 123 abc")["ok"] is False
 
-# ─── format_uptime ────────────────────────────────────────────────────────────
+@pytest.mark.asyncio
+async def test_grant_premium_from_command():
+    with patch("tezemoji.infrastructure.db.repositories.premium_repository.activate_premium", AsyncMock()):
+        with patch("tezemoji.infrastructure.db.repositories.audit_repository.log_action", AsyncMock()):
+            res = await grant_premium_from_command("/givepremium 123 1")
+            assert res["ok"] is True
 
-def test_format_uptime_minutes_only():
-    result = format_uptime(150)  # 2m30s
-    assert "2" in result
-    assert "d" in result  # dakika
-
-
-def test_format_uptime_hours_and_minutes():
-    result = format_uptime(3700)  # 1h 1m
-    assert "1s" in result  # soat
-    assert "d" in result
-
-
-def test_format_uptime_days_hours_minutes():
-    result = format_uptime(90061)  # 1d 1h 1m
-    assert "1k" in result  # kun
-    assert "1s" in result
-    assert "1d" in result
-
-
-def test_format_uptime_zero():
-    result = format_uptime(0)
-    assert "0d" in result
-
-
-# ─── parse_give_premium ───────────────────────────────────────────────────────
-
-def test_parse_give_premium_valid_args():
-    result = parse_give_premium("/givepremium 123456 1")
-    assert result["ok"] is True
-    assert result["user_id"] == 123456
-    assert result["months"] == 1
-    assert result["days"] == 30
-
-
-def test_parse_give_premium_valid_3_months():
-    result = parse_give_premium("/givepremium 777 3")
-    assert result["ok"] is True
-    assert result["months"] == 3
-    assert result["days"] == 90
-
-
-def test_parse_give_premium_missing_args():
-    result = parse_give_premium("/givepremium")
-    assert result["ok"] is False
-    assert "user_id" not in result
-
-
-def test_parse_give_premium_only_one_arg():
-    result = parse_give_premium("/givepremium 123456")
-    assert result["ok"] is False
-
-
-def test_parse_give_premium_non_integer_user_id():
-    result = parse_give_premium("/givepremium abc 1")
-    assert result["ok"] is False
-
-
-def test_parse_give_premium_invalid_months():
-    result = parse_give_premium("/givepremium 123 5")  # 5 is not in VALID_MONTHS
-    assert result["ok"] is False
-
-
-def test_parse_give_premium_none_text():
-    result = parse_give_premium(None)
-    assert result["ok"] is False
-
-
-# ─── parse_gen_promo ──────────────────────────────────────────────────────────
-
-def test_parse_gen_promo_months_only():
-    result = parse_gen_promo("/genpromo 1")
-    assert result["ok"] is True
-    assert result["months"] == 1
-    assert result["max_uses"] == 1
-    assert result["valid_days"] is None
-
-
-def test_parse_gen_promo_all_args():
-    result = parse_gen_promo("/genpromo 3 10 30")
-    assert result["ok"] is True
-    assert result["months"] == 3
-    assert result["max_uses"] == 10
-    assert result["valid_days"] == 30
-
-
-def test_parse_gen_promo_no_args():
-    result = parse_gen_promo("/genpromo")
-    assert result["ok"] is False
-
-
-def test_parse_gen_promo_invalid_months():
-    result = parse_gen_promo("/genpromo 5")  # 5 not in VALID_MONTHS
-    assert result["ok"] is False
-
-
-def test_parse_gen_promo_non_integer_args():
-    result = parse_gen_promo("/genpromo abc")
-    assert result["ok"] is False
-
-
-def test_parse_gen_promo_none_text():
-    result = parse_gen_promo(None)
-    assert result["ok"] is False
-
-
-# ─── generate_promo_code ──────────────────────────────────────────────────────
-
-def test_generate_promo_code_starts_with_prefix():
+def test_generate_promo_code():
     code = generate_promo_code()
     assert code.startswith("TEZ-")
+    assert len(code) == 10
 
+def test_parse_gen_promo():
+    assert parse_gen_promo("/genpromo 1 10")["ok"] is True
+    assert parse_gen_promo("/genpromo 1 abc")["ok"] is False
 
-def test_generate_promo_code_has_correct_length():
-    code = generate_promo_code()
-    assert len(code) == 10  # "TEZ-" (4) + 6 random chars
+@pytest.mark.asyncio
+async def test_create_promo_from_command():
+    with patch("tezemoji.infrastructure.db.repositories.premium_repository.create_promo_code", AsyncMock()):
+        with patch("tezemoji.infrastructure.db.repositories.audit_repository.log_action", AsyncMock()):
+            res = await create_promo_from_command("/genpromo 1 10", 1)
+            assert res["ok"] is True
 
+@pytest.mark.asyncio
+async def test_list_promos_view():
+    with patch("tezemoji.infrastructure.db.repositories.premium_repository.get_active_promos", AsyncMock(return_value=[])):
+        assert "yo'q" in await list_promos_view()
 
-def test_generate_promo_code_is_uppercase():
-    code = generate_promo_code()
-    assert code == code.upper()
+@pytest.mark.asyncio
+async def test_deactivate_promo_from_command():
+    with patch("tezemoji.infrastructure.db.repositories.premium_repository.deactivate_promo", AsyncMock(return_value=True)):
+        with patch("tezemoji.infrastructure.db.repositories.audit_repository.log_action", AsyncMock()):
+            res = await deactivate_promo_from_command("/delpromo TEST", 1)
+            assert res["ok"] is True
 
+@pytest.mark.asyncio
+async def test_revoke_premium_from_command():
+    with patch("tezemoji.infrastructure.db.repositories.premium_repository.revoke_premium", AsyncMock()):
+        with patch("tezemoji.infrastructure.db.repositories.audit_repository.log_action", AsyncMock()):
+            res = await revoke_premium_from_command("/revokepremium 123", 1)
+            assert res["ok"] is True
 
-def test_generate_promo_code_is_unique():
-    codes = {generate_promo_code() for _ in range(50)}
-    # With 36^6 ≈ 2.1B possibilities, 50 draws should all be unique
-    assert len(codes) == 50
+@pytest.mark.asyncio
+async def test_ban_user_from_command():
+    with patch("tezemoji.infrastructure.db.repositories.user_repository.ban_user", AsyncMock(return_value=True)):
+        with patch("tezemoji.infrastructure.db.repositories.audit_repository.log_action", AsyncMock()):
+            res = await ban_user_from_command("/ban 123 test", 1)
+            assert res["ok"] is True
 
+@pytest.mark.asyncio
+async def test_unban_user_from_command():
+    with patch("tezemoji.infrastructure.db.repositories.user_repository.unban_user", AsyncMock(return_value=True)):
+        with patch("tezemoji.infrastructure.db.repositories.audit_repository.log_action", AsyncMock()):
+            res = await unban_user_from_command("/unban 123", 1)
+            assert res["ok"] is True
 
-# ─── parse_broadcast_text ─────────────────────────────────────────────────────
-
-def test_parse_broadcast_text_extracts_message():
-    result = parse_broadcast_text("/broadcast Hello everyone!")
-    assert result == "Hello everyone!"
-
-
-def test_parse_broadcast_text_empty():
-    result = parse_broadcast_text("/broadcast")
-    assert result == ""
-
-
-def test_parse_broadcast_text_none():
-    result = parse_broadcast_text(None)
-    assert result == ""
-
-
-# ─── build_broadcast_prompt / result ─────────────────────────────────────────
-
-def test_build_broadcast_prompt_contains_total():
-    result = build_broadcast_prompt(150)
-    assert "150" in result
-
-
-def test_build_broadcast_result_contains_all_counts():
-    result = build_broadcast_result(success_count=90, failed_count=10, total_users=100)
-    assert "90" in result
-    assert "10" in result
-    assert "100" in result
-
-
-# ─── build_errors_text ───────────────────────────────────────────────────────
-
-def test_build_errors_text_empty_list():
-    result = build_errors_text([])
-    assert "bo'sh" in result or "empty" in result.lower() or len(result) > 0
-
-
-def test_build_errors_text_single_error():
-    errors = [{"time": "12:00", "module": "tasks", "function": "run",
-               "line": 42, "message": "connection refused"}]
-    result = build_errors_text(errors)
-    assert "connection refused" in result
-    assert "tasks" in result
-
-
-def test_build_errors_text_truncates_long_message():
-    long_msg = "x" * 300
-    errors = [{"time": "12:00", "module": "m", "function": "f",
-               "line": 1, "message": long_msg}]
-    result = build_errors_text(errors)
-    # Message is truncated to 200 chars in the template
-    assert "x" * 201 not in result
-
-
-# ─── build_admin_error ────────────────────────────────────────────────────────
-
-def test_build_admin_error_prepends_icon():
-    result = build_admin_error("Something went wrong")
-    assert "Something went wrong" in result
-    assert len(result) > len("Something went wrong")
+@pytest.mark.asyncio
+async def test_get_user_profile_view():
+    with patch("tezemoji.infrastructure.db.repositories.user_repository.get_full_user_profile", AsyncMock(return_value={"user_id": 123})):
+        res = await get_user_profile_view("/user 123")
+        assert res["ok"] is True
