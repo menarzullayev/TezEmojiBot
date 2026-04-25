@@ -1,5 +1,7 @@
 from __future__ import annotations
-from typing import Tuple, Dict, Optional, Union
+
+from typing import Dict, Tuple
+
 """Immutable Value Objects — equality by value, not identity.
 
 These encode domain invariants: invalid state cannot be constructed.

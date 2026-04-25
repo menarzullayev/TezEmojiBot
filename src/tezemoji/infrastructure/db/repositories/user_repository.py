@@ -1,7 +1,7 @@
 from __future__ import annotations
-from typing import Dict, List, Optional, Union
 
 from datetime import datetime
+from typing import Dict, List, Optional
 
 from tezemoji.config import settings as config
 

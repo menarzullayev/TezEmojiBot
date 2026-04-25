@@ -1,9 +1,11 @@
 from __future__ import annotations
-from typing import List, Optional, Union
 
 from datetime import datetime, timedelta
+from typing import List, Optional
+
 from tezemoji.domain.interfaces import IPremiumRepository
 from tezemoji.infrastructure.db.core import db_session, read_session
+
 
 class PostgresPremiumRepository(IPremiumRepository):
     async def is_premium(self, user_id: int) -> bool:

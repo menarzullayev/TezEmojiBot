@@ -1,5 +1,4 @@
 from __future__ import annotations
-from typing import Dict, List, Optional, Union
 
 import asyncio
 import json
@@ -7,6 +6,7 @@ import os
 import shutil
 import time
 from datetime import datetime, timezone
+from typing import Dict, List, Optional
 
 from aiogram import Bot
 from aiogram.exceptions import TelegramRetryAfter
@@ -241,8 +241,8 @@ def dispatch_scheduled_broadcasts_task():
 
 
 async def _async_dispatch_broadcasts(redis) -> None:
+    from tezemoji.infrastructure.container import container
     from tezemoji.infrastructure.db.repositories import broadcast_repository, user_repository
-    from tezemoji.modules.admin.application.admin_service import execute_broadcast
     bot = Bot(token=config.BOT_TOKEN)
     try:
         now = datetime.now(timezone.utc).replace(tzinfo=None)  # DB stores naive UTC
@@ -251,7 +251,7 @@ async def _async_dispatch_broadcasts(redis) -> None:
             await broadcast_repository.mark_broadcast_running(bc["id"])
             try:
                 user_ids = await user_repository.get_all_active_user_ids()
-                result = await execute_broadcast(bot, bc["payload"], user_ids)
+                result = await container.admin_service().execute_broadcast(bot, bc["payload"], user_ids)
                 await broadcast_repository.mark_broadcast_done(bc["id"], result["success"], result["failed"])
                 logger.info("Dispatch broadcast #{}: sent={}, failed={}", bc["id"], result["success"], result["failed"])
             except Exception as e:
@@ -328,16 +328,15 @@ async def _async_segmented_broadcast(
     admin_id: int,
     task_id: str,
 ) -> None:
-    from tezemoji.modules.admin.application import admin_service
+    from tezemoji.infrastructure.container import container
     bot = Bot(token=config.BOT_TOKEN)
-    
+
     total_users = sum(len(uids) for uids in grouped_users.values())
     processed_count = 0
     success_count = 0
     failed_count = 0
-    
-    # Pre-process payloads
-    processed_payloads = admin_service.pre_process_broadcast_payloads(payloads_by_lang)
+
+    processed_payloads = container.admin_service().pre_process_broadcast_payloads(payloads_by_lang)
     fallback_lang = "uz"
     
     progress_key = f"broadcast_progress:{task_id}"

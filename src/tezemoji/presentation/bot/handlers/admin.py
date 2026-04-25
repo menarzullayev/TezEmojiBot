@@ -1,10 +1,10 @@
 from __future__ import annotations
-from typing import Tuple, List, Optional, Union
 
 import asyncio
 import json
 import re
 import time
+from typing import List, Optional, Tuple
 
 from aiogram import Bot, F, Router, types
 from aiogram.filters import Command
@@ -14,14 +14,13 @@ from dependency_injector.wiring import Provide, inject
 from loguru import logger
 
 from tezemoji.config import settings as config
-from tezemoji.infrastructure.container import Container
+from tezemoji.infrastructure.container import Container, container
 from tezemoji.infrastructure.db.repositories import (
     broadcast_repository,
     cache_repository,
     user_repository,
 )
 from tezemoji.infrastructure.interfaces import IAuditRepository
-from tezemoji.infrastructure.container import container
 from tezemoji.modules.shared.texts import apply_premium_emojis
 
 router = Router()

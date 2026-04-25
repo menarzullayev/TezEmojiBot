@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 from collections import defaultdict
-from typing import Type, Dict, List, Any, Awaitable, Callable, Protocol, runtime_checkable
+from typing import Any, Awaitable, Callable, Dict, List, Protocol, Type, runtime_checkable
 
 from loguru import logger
 

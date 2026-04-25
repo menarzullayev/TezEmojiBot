@@ -1,5 +1,4 @@
 from __future__ import annotations
-from typing import Optional, Union
 
 from dataclasses import dataclass
 
@@ -19,9 +18,9 @@ class GetPremiumViewHandler(QueryHandler[GetPremiumViewQuery, PremiumInfoRespons
         self._premium_repo = premium_repo
 
     async def handle(self, query: GetPremiumViewQuery) -> PremiumInfoResponseDTO:
-        from tezemoji.modules.premium.application import premium_service
+        from tezemoji.infrastructure.container import container
 
-        result = await premium_service.get_premium_view(query.user_id)
+        result = await container.premium_service().get_premium_view(query.user_id)
         return PremiumInfoResponseDTO(
             lang=result["lang"],
             active=result["active"],

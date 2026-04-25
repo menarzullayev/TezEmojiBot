@@ -1,9 +1,12 @@
 from __future__ import annotations
-from typing import Optional, Union
+
+from typing import Optional
 
 import sentry_sdk
 from loguru import logger
+
 from tezemoji.config import settings as config
+
 
 def init_sentry() -> None:
     """Initialize Sentry SDK for error tracking."""

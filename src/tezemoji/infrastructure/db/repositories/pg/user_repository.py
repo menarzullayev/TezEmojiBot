@@ -1,10 +1,12 @@
 from __future__ import annotations
-from typing import Tuple, Dict, List, Optional, Union
 
 from datetime import datetime
+from typing import Dict, List, Optional, Tuple
+
 from tezemoji.config import settings as config
 from tezemoji.domain.interfaces import IUserRepository
 from tezemoji.infrastructure.db.core import db_session, read_session
+
 
 class PostgresUserRepository(IUserRepository):
     async def upsert_user(self, user_id: int, username: Optional[str] = None, first_name: Optional[str] = None) -> None:
@@ -85,7 +87,7 @@ class PostgresUserRepository(IUserRepository):
                 unique_id, file_id, set_name,
             )
 
-    async def get_file_info(self, unique_id: str) -> Optional[Tuple[str], Optional[str]]:
+    async def get_file_info(self, unique_id: str) -> Tuple[Optional[str], Optional[str]]:
         async with read_session() as conn:
             row = await conn.fetchrow("SELECT file_id, set_name FROM file_cache WHERE unique_id = $1", unique_id)
             return (row["file_id"], row["set_name"]) if row else (None, None)

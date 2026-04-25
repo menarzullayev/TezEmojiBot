@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import json
 import os
 import platform
 import random
@@ -12,7 +11,6 @@ from typing import Dict, List, Optional, Union, cast
 import psutil
 from aiogram import Bot
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, InputFile, MessageEntity
-from loguru import logger
 
 from tezemoji.config import settings as config
 from tezemoji.domain.interfaces import (
@@ -276,10 +274,15 @@ class AdminService:
 
     async def get_enhanced_health_snapshot(self) -> dict:
         base = await self.get_runtime_health_snapshot()
+        disk_used_gb: Union[float, str]
+        disk_total_gb: Union[float, str]
+        disk_pct: Union[float, str]
         try:
             disk = psutil.disk_usage("/")
             disk_used_gb, disk_total_gb, disk_pct = round(disk.used / 1024**3, 1), round(disk.total / 1024**3, 1), disk.percent
         except Exception: disk_used_gb = disk_total_gb = disk_pct = "?"
+        redis_ms: Union[int, str]
+        redis_ok: bool
         try:
             _t0 = time.monotonic()
             await config.redis_client.ping()
@@ -291,6 +294,16 @@ class AdminService:
         redis_icon = "✅" if snapshot.get("redis_ok") else "❌"
         stats = snapshot.get("stats", {})
         return apply_premium_emojis(f"🖥 <b>Server Health</b>\n\n⏱ Uptime: <b>{snapshot['uptime']}</b>\n🐍 Python: <b>{snapshot['python_version']}</b>\n💾 RAM: <b>{snapshot['memory_mb']} MB</b>\n⚡ CPU: <b>{snapshot['cpu_percent']}%</b>\n💿 Disk: <b>{snapshot['disk_used_gb']} / {snapshot['disk_total_gb']} GB ({snapshot['disk_pct']}%)</b>\n{redis_icon} Redis: <b>{snapshot['redis_ms']}ms</b>\n📂 Temp fayllar: <b>{snapshot['temp_count']}</b>\n👥 Foydalanuvchilar: <b>{stats.get('user_count', '?')}</b>")
+
+    def pre_process_broadcast_payloads(self, payloads_by_lang: Dict[str, dict]) -> Dict[str, dict]:
+        result: Dict[str, dict] = {}
+        for lang, payload in payloads_by_lang.items():
+            raw_entities = payload.get("entities", [])
+            buttons = payload.get("buttons", [])
+            entities = [MessageEntity(**e) for e in raw_entities] if raw_entities else None
+            kb = self.build_broadcast_keyboard(buttons)
+            result[lang] = {**payload, "entities": entities, "kb": kb}
+        return result
 
     async def execute_broadcast(self, bot: Bot, payload: dict, user_ids: List[int]) -> dict:
         success = failed = 0

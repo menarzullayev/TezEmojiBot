@@ -4,6 +4,7 @@ import time
 from typing import Any
 
 from loguru import logger
+
 from tezemoji.config import settings as config
 
 # Lua script for atomic token bucket rate limiting
@@ -68,7 +69,6 @@ async def check_throttle(
     key = f"throttle:{user_id}"
     try:
         now = time.time()
-        # eval(script, num_keys, *keys, *args)
         result = await redis_client.eval(THROTTLE_LUA, 1, key, rate, capacity, now, 1)
         return bool(result)
     except Exception as e:

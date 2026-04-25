@@ -1,9 +1,10 @@
 from __future__ import annotations
+
 """Idempotency store — prevent duplicate Celery task dispatch via Redis."""
 
 
 import hashlib
-from typing import Optional, Any
+from typing import Any, Optional
 
 from loguru import logger
 

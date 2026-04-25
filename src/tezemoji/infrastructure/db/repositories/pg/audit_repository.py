@@ -1,10 +1,12 @@
 from __future__ import annotations
-from typing import List, Optional, Union
 
-from datetime import datetime
 import json
+from datetime import datetime
+from typing import List, Optional
+
 from tezemoji.domain.interfaces import IAuditRepository
 from tezemoji.infrastructure.db.core import db_session
+
 
 class PostgresAuditRepository(IAuditRepository):
     async def log_action(

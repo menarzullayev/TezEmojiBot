@@ -1,7 +1,7 @@
 from __future__ import annotations
-from typing import Optional, Union
 
 from dataclasses import dataclass
+from typing import Optional
 
 from tezemoji.infrastructure.interfaces import IUserRepository
 from tezemoji.modules.shared.cqrs import Query, QueryHandler
@@ -22,9 +22,9 @@ class GetWelcomeViewHandler(QueryHandler[GetWelcomeViewQuery, WelcomeViewDTO]):
         self._user_repo = user_repo
 
     async def handle(self, query: GetWelcomeViewQuery) -> WelcomeViewDTO:
-        from tezemoji.modules.users.application import user_service
+        from tezemoji.infrastructure.container import container
 
-        result = await user_service.build_welcome_view(
+        result = await container.user_service().build_welcome_view(
             user_id=query.user_id,
             is_new=query.is_new,
             first_name=query.first_name,

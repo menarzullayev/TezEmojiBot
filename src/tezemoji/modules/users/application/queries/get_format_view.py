@@ -1,5 +1,4 @@
 from __future__ import annotations
-from typing import Optional, Union
 
 from dataclasses import dataclass
 
@@ -18,9 +17,9 @@ class GetFormatViewHandler(QueryHandler[GetFormatViewQuery, FormatViewDTO]):
         self._user_repo = user_repo
 
     async def handle(self, query: GetFormatViewQuery) -> FormatViewDTO:
-        from tezemoji.modules.users.application import user_service
+        from tezemoji.infrastructure.container import container
 
-        result = await user_service.build_format_view(query.user_id)
+        result = await container.user_service().build_format_view(query.user_id)
         return FormatViewDTO(
             lang=result["lang"],
             text=result["text"],

@@ -1,8 +1,8 @@
 from __future__ import annotations
-from typing import Optional, Union
 
 from dataclasses import dataclass, field
 from datetime import datetime
+from typing import Optional
 
 
 @dataclass(frozen=True)

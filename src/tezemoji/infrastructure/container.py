@@ -1,5 +1,4 @@
 from __future__ import annotations
-from typing import Optional, Union
 
 from collections.abc import AsyncGenerator
 
@@ -9,15 +8,15 @@ from redis.asyncio import Redis
 
 from tezemoji.config import settings as config
 from tezemoji.infrastructure.db.repositories.pg.ad_repository import PostgresAdRepository
-from tezemoji.infrastructure.db.repositories.pg.analytics_repository import PostgresAnalyticsRepository
+from tezemoji.infrastructure.db.repositories.pg.analytics_repository import (
+    PostgresAnalyticsRepository,
+)
 from tezemoji.infrastructure.db.repositories.pg.audit_repository import PostgresAuditRepository
 from tezemoji.infrastructure.db.repositories.pg.cache_repository import PostgresCacheRepository
 from tezemoji.infrastructure.db.repositories.pg.premium_repository import PostgresPremiumRepository
 from tezemoji.infrastructure.db.repositories.pg.user_repository import PostgresUserRepository
-from tezemoji.modules.admin.application.admin_service import AdminService
-from tezemoji.modules.premium.application.premium_service import PremiumService
-from tezemoji.modules.users.application.user_service import UserService
 from tezemoji.infrastructure.queue.adapters import CeleryTaskQueueAdapter
+from tezemoji.modules.admin.application.admin_service import AdminService
 from tezemoji.modules.admin.application.commands.ban_user import BanUserHandler, UnbanUserHandler
 from tezemoji.modules.admin.application.commands.create_promo import CreatePromoHandler
 from tezemoji.modules.admin.application.commands.deactivate_promo import DeactivatePromoHandler
@@ -28,6 +27,7 @@ from tezemoji.modules.admin.application.queries.get_health_snapshot import GetHe
 from tezemoji.modules.admin.application.queries.list_promos import ListPromosHandler
 from tezemoji.modules.premium.application.commands.activate_premium import ActivatePremiumHandler
 from tezemoji.modules.premium.application.commands.redeem_promo import RedeemPromoHandler
+from tezemoji.modules.premium.application.premium_service import PremiumService
 from tezemoji.modules.premium.application.queries.build_invoice_payload import (
     BuildInvoicePayloadHandler,
 )
@@ -40,6 +40,7 @@ from tezemoji.modules.users.application.queries.get_history_view import GetHisto
 from tezemoji.modules.users.application.queries.get_invite_view import GetInviteViewHandler
 from tezemoji.modules.users.application.queries.get_user_stats import GetUserStatsQueryHandler
 from tezemoji.modules.users.application.queries.get_welcome_view import GetWelcomeViewHandler
+from tezemoji.modules.users.application.user_service import UserService
 
 
 async def _init_pool() -> AsyncGenerator[asyncpg.Pool, None]:

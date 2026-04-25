@@ -1,10 +1,11 @@
 from __future__ import annotations
+
 """Dynamic secret loader — polls Vault and hot-patches config module."""
 
 
 import asyncio
 import functools
-from typing import Dict, Optional, TYPE_CHECKING
+from typing import TYPE_CHECKING, Dict, Optional
 
 from loguru import logger
 

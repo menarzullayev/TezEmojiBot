@@ -1,7 +1,7 @@
 from __future__ import annotations
-from typing import Optional, Union
 
 from dataclasses import dataclass
+from typing import Optional
 
 from tezemoji.modules.shared.cqrs import Command, CommandHandler
 from tezemoji.modules.shared.dto.admin_dtos import AdminActionResponseDTO
@@ -15,9 +15,9 @@ class GrantPremiumCommand(Command):
 
 class GrantPremiumHandler(CommandHandler[GrantPremiumCommand]):
     async def handle(self, command: GrantPremiumCommand) -> AdminActionResponseDTO:
-        from tezemoji.modules.admin.application import admin_service
+        from tezemoji.infrastructure.container import container
 
-        result = await admin_service.grant_premium_from_command(
+        result = await container.admin_service().grant_premium_from_command(
             command.raw_text, admin_id=command.actor_id
         )
         return AdminActionResponseDTO(

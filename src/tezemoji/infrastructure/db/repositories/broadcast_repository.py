@@ -1,8 +1,8 @@
 from __future__ import annotations
-from typing import List, Optional, Union
 
 import json
 from datetime import datetime
+from typing import List
 
 from ..core import db_session
 

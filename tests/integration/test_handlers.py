@@ -109,8 +109,8 @@ async def test_start_referral_activates_milestone_premium():
     bot = AsyncMock()
     bot.send_message = AsyncMock()
 
-    from tezemoji.domain.events import ReferralMilestoneReached, ReferralDetected
-    from tezemoji.infrastructure.events.bus import reset_event_bus, get_event_bus
+    from tezemoji.domain.events import ReferralDetected, ReferralMilestoneReached
+    from tezemoji.infrastructure.events.bus import get_event_bus, reset_event_bus
     from tezemoji.infrastructure.events.handlers import on_referral_detected
 
     reset_event_bus()

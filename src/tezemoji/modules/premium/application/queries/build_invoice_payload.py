@@ -1,7 +1,7 @@
 from __future__ import annotations
-from typing import Optional, Union
 
 from dataclasses import dataclass
+from typing import Optional
 
 from tezemoji.infrastructure.interfaces import IUserRepository
 from tezemoji.modules.shared.cqrs import Query, QueryHandler
@@ -19,9 +19,9 @@ class BuildInvoicePayloadHandler(QueryHandler[BuildInvoicePayloadQuery, Optional
         self._user_repo = user_repo
 
     async def handle(self, query: BuildInvoicePayloadQuery) -> Optional[InvoicePayloadDTO]:
-        from tezemoji.modules.premium.application import premium_service
+        from tezemoji.infrastructure.container import container
 
-        result = await premium_service.build_invoice_payload(query.user_id, query.plan_key)
+        result = await container.premium_service().build_invoice_payload(query.user_id, query.plan_key)
         if result is None:
             return None
         return InvoicePayloadDTO(

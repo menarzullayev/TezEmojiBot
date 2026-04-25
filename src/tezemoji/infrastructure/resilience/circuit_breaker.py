@@ -1,5 +1,6 @@
 from __future__ import annotations
-from typing import Dict, Optional, Union
+
+from typing import Dict, Optional
 
 """Circuit breaker + exponential backoff retry pattern."""
 

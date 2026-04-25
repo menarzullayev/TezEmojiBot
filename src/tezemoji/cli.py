@@ -1,9 +1,9 @@
 from __future__ import annotations
-from typing import Optional, Union
 
 import argparse
 import asyncio
 from collections.abc import Sequence
+from typing import Optional
 
 from loguru import logger
 

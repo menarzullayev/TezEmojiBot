@@ -4,7 +4,7 @@ import asyncio
 import contextvars
 import time
 from collections.abc import Callable, Coroutine
-from typing import Optional, Any
+from typing import Any, Optional
 
 from loguru import logger
 from redis.asyncio import Redis

@@ -1,7 +1,7 @@
 from __future__ import annotations
-from typing import Optional, Union
 
 from dataclasses import dataclass
+from typing import Optional
 
 from tezemoji.modules.shared.cqrs import Command, CommandHandler
 from tezemoji.modules.shared.dto.admin_dtos import AdminActionResponseDTO
@@ -15,9 +15,9 @@ class DeactivatePromoCommand(Command):
 
 class DeactivatePromoHandler(CommandHandler[DeactivatePromoCommand]):
     async def handle(self, command: DeactivatePromoCommand) -> AdminActionResponseDTO:
-        from tezemoji.modules.admin.application import admin_service
+        from tezemoji.infrastructure.container import container
 
-        result = await admin_service.deactivate_promo_from_command(
+        result = await container.admin_service().deactivate_promo_from_command(
             command.raw_text, admin_id=command.actor_id
         )
         return AdminActionResponseDTO(

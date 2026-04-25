@@ -1,9 +1,9 @@
 from __future__ import annotations
-from typing import Dict, List, Optional, Union
 
 import asyncio
 import os
 import time
+from typing import Dict, List, Optional
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from redis.asyncio import Redis

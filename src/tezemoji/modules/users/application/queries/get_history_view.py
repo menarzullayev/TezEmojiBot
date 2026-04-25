@@ -1,5 +1,4 @@
 from __future__ import annotations
-from typing import Optional, Union
 
 from dataclasses import dataclass
 
@@ -19,7 +18,7 @@ class GetHistoryViewHandler(QueryHandler[GetHistoryViewQuery, HistoryViewDTO]):
         self._user_repo = user_repo
 
     async def handle(self, query: GetHistoryViewQuery) -> HistoryViewDTO:
-        from tezemoji.modules.users.application import user_service
+        from tezemoji.infrastructure.container import container
 
-        result = await user_service.get_history_view(query.user_id, limit=query.limit)
+        result = await container.user_service().get_history_view(query.user_id, limit=query.limit)
         return HistoryViewDTO(lang=result["lang"], text=result["text"])

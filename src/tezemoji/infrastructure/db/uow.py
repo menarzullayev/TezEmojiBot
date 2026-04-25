@@ -1,5 +1,6 @@
 from __future__ import annotations
-from typing import Optional, Union
+
+from typing import Optional
 
 """UnitOfWork — single asyncpg connection wrapped in an explicit transaction.
 

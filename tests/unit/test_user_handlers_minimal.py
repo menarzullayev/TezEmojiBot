@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import json
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -107,7 +106,7 @@ async def test_handle_set_quality():
     callback.message.edit_text = AsyncMock()
     
     with patch("tezemoji.presentation.bot.handlers.user.user_repository.get_user_lang", AsyncMock(return_value="en")):
-        with patch("tezemoji.presentation.bot.handlers.user.config.redis_client.set", AsyncMock()) as mock_redis_set:
+        with patch("tezemoji.presentation.bot.handlers.user.config.redis_client.set", AsyncMock()):
             await handle_set_quality(callback)
             callback.answer.assert_awaited()
             callback.message.edit_text.assert_awaited()

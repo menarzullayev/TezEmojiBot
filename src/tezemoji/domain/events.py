@@ -1,4 +1,5 @@
 from __future__ import annotations
+
 """Domain Events — immutable facts about what happened in the domain.
 
 Events are raised by entities/aggregates and handled by application services
@@ -8,7 +9,7 @@ or event bus subscribers. No infrastructure imports.
 
 import datetime
 from dataclasses import dataclass, field
-from typing import Optional, Union
+from typing import Optional
 
 
 def _now() -> datetime.datetime:

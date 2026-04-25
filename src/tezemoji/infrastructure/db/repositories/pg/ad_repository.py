@@ -1,8 +1,10 @@
 from __future__ import annotations
-from typing import Optional, Union
+
+from typing import Optional
 
 from tezemoji.domain.interfaces import IAdRepository
 from tezemoji.infrastructure.db.core import db_session, read_session
+
 
 class PostgresAdRepository(IAdRepository):
     async def get_ad_payload(self) -> Optional[str]:

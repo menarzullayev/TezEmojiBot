@@ -1,5 +1,4 @@
 from __future__ import annotations
-from typing import Optional, Union
 
 from dataclasses import dataclass
 
@@ -26,9 +25,9 @@ class RedeemPromoHandler(CommandHandler[RedeemPromoCommand]):
         self._audit_repo = audit_repo
 
     async def handle(self, command: RedeemPromoCommand) -> PromoRedemptionResponseDTO:
-        from tezemoji.modules.premium.application import premium_service
+        from tezemoji.infrastructure.container import container
 
-        result = await premium_service.redeem_promo(command.user_id, command.code)
+        result = await container.premium_service().redeem_promo(command.user_id, command.code)
         return PromoRedemptionResponseDTO(
             ok=result["ok"],
             lang=result["lang"],

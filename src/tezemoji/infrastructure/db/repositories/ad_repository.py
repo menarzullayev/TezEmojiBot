@@ -1,7 +1,7 @@
 from __future__ import annotations
-from typing import Optional, Union
 
 import json
+from typing import Optional
 
 from ..core import db_session
 

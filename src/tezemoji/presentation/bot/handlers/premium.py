@@ -1,5 +1,6 @@
 from __future__ import annotations
-from typing import Optional, Union
+
+from typing import Optional
 
 from aiogram import Bot, F, Router, types
 from aiogram.filters import Command

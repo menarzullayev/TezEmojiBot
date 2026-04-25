@@ -1,10 +1,10 @@
 from __future__ import annotations
-from typing import Dict, Optional, Union
 
 import hashlib
 import json
 import re
 from pathlib import Path
+from typing import Dict
 
 _LOCALES_DIR = Path(__file__).resolve().parents[4] / "locales"
 _DEFAULT_LANG = "uz"

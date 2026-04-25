@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Optional, Callable
+from typing import Callable, Optional
 
 from tezemoji.config import settings as config
 from tezemoji.domain.exceptions import DomainError
@@ -30,8 +30,8 @@ class UnbanUserCommand(Command):
 class BanUserHandler(CommandHandler[BanUserCommand]):
     """Atomically bans a user and writes an audit entry in one transaction."""
 
-    def __init__(self, uow_factory: Callable[[], Optional[UnitOfWork]] = None) -> None:
-        self._uow_factory = uow_factory or UnitOfWork
+    def __init__(self, uow_factory: Optional[Callable[[], UnitOfWork]] = None) -> None:
+        self._uow_factory: Callable[[], UnitOfWork] = uow_factory if uow_factory is not None else UnitOfWork
 
     async def handle(self, command: BanUserCommand) -> None:
         if command.target_id in config.ADMIN_IDS:
@@ -54,8 +54,8 @@ class BanUserHandler(CommandHandler[BanUserCommand]):
 class UnbanUserHandler(CommandHandler[UnbanUserCommand]):
     """Atomically unbans a user and writes an audit entry in one transaction."""
 
-    def __init__(self, uow_factory: Callable[[], Optional[UnitOfWork]] = None) -> None:
-        self._uow_factory = uow_factory or UnitOfWork
+    def __init__(self, uow_factory: Optional[Callable[[], UnitOfWork]] = None) -> None:
+        self._uow_factory: Callable[[], UnitOfWork] = uow_factory if uow_factory is not None else UnitOfWork
 
     async def handle(self, command: UnbanUserCommand) -> None:
         async with self._uow_factory() as uow:

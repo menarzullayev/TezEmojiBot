@@ -4,11 +4,11 @@ import asyncio
 import gc
 import os
 import shutil
+from typing import List, Optional, Tuple
 
 from aiogram import Bot
 from aiogram.types import FSInputFile, InlineKeyboardButton, InlineKeyboardMarkup
 from loguru import logger
-from typing import Tuple, List, Optional
 from redis.asyncio import Redis
 
 from tezemoji.config import settings as config

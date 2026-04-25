@@ -1,5 +1,4 @@
 from __future__ import annotations
-from typing import Optional, Union
 
 from dataclasses import dataclass
 
@@ -13,6 +12,6 @@ class GetHealthSnapshotQuery(Query[dict]):
 
 class GetHealthSnapshotHandler(QueryHandler[GetHealthSnapshotQuery, dict]):
     async def handle(self, query: GetHealthSnapshotQuery) -> dict:
-        from tezemoji.modules.admin.application import admin_service
+        from tezemoji.infrastructure.container import container
 
-        return await admin_service.get_runtime_health_snapshot()
+        return await container.admin_service().get_runtime_health_snapshot()

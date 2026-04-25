@@ -1,5 +1,4 @@
 from __future__ import annotations
-from typing import Optional, Union
 
 """Domain event handlers — react to events, no direct coupling to publishers.
 
@@ -27,8 +26,8 @@ async def on_sticker_converted_ad(event: StickerConverted) -> None:
     try:
         from aiogram import Bot
 
+        from tezemoji.infrastructure.container import container
         from tezemoji.infrastructure.db.repositories import ad_repository
-        from tezemoji.modules.admin.application.admin_service import send_ad_to_user
 
         interval = await ad_repository.get_ad_interval()
         counter_key = f"ad_counter:{event.user_id}"
@@ -39,7 +38,9 @@ async def on_sticker_converted_ad(event: StickerConverted) -> None:
             await config.redis_client.delete(counter_key)
             bot = Bot(token=config.BOT_TOKEN)
             try:
-                await send_ad_to_user(bot, event.user_id)
+                payload = await ad_repository.get_ad_payload()
+                if payload:
+                    await container.admin_service().execute_broadcast(bot, payload, [event.user_id])
             finally:
                 await bot.session.close()
     except Exception as exc:

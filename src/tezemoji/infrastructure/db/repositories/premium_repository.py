@@ -1,7 +1,7 @@
 from __future__ import annotations
-from typing import List, Optional, Union
 
 from datetime import datetime, timedelta
+from typing import List, Optional
 
 from ..core import db_session
 

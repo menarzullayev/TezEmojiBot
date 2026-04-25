@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock
 
 import pytest
 from aiogram.types import InlineKeyboardMarkup
@@ -13,7 +13,6 @@ from tezemoji.modules.premium.application.limits import (
 )
 from tezemoji.modules.premium.application.premium_service import PremiumService
 
-
 # ─── MONTHS_MAP / VALID_MONTHS constants ─────────────────────────────────────
 
 def test_months_map_covers_all_valid_months():
@@ -22,7 +21,7 @@ def test_months_map_covers_all_valid_months():
 
 
 def test_months_map_values_are_positive_integers():
-    for months, days in MONTHS_MAP.items():
+    for _months, days in MONTHS_MAP.items():
         assert isinstance(days, int) and days > 0
 
 

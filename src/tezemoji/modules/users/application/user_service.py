@@ -1,18 +1,16 @@
 from __future__ import annotations
-from typing import Optional, Union
+
+from typing import Optional
 
 from aiogram import Bot
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
-from loguru import logger
 
 from tezemoji.config import settings as config
-from tezemoji.domain.events import ReferralDetected, ReferralMilestoneReached, UserRegistered
+from tezemoji.domain.events import ReferralDetected, UserRegistered
 from tezemoji.domain.interfaces import IPremiumRepository, IUserRepository
 from tezemoji.infrastructure.events import get_event_bus
 from tezemoji.modules.premium.application.limits import (
     DAILY_FREE_LIMIT,
-    MONTHS_MAP,
-    REFERRAL_MILESTONE,
     get_daily_usage,
 )
 from tezemoji.modules.shared import texts

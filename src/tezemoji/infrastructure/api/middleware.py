@@ -1,5 +1,7 @@
 from __future__ import annotations
-from typing import Dict, List, Optional, Union
+
+from typing import Dict, List
+
 """API Gateway middleware: Request-ID, Auth, Rate-Limit."""
 
 

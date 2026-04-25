@@ -1,7 +1,7 @@
 from __future__ import annotations
-from typing import Optional, Union
 
 from datetime import datetime
+from typing import Optional
 
 from loguru import logger
 from redis.asyncio import Redis

@@ -1,7 +1,7 @@
 from __future__ import annotations
-from typing import Optional, Union
 
 from dataclasses import dataclass
+from typing import Optional
 
 from tezemoji.infrastructure.interfaces import IAuditRepository, IPremiumRepository, IUserRepository
 from tezemoji.modules.shared.cqrs import Command, CommandHandler
@@ -33,9 +33,9 @@ class ActivatePremiumHandler(CommandHandler[ActivatePremiumCommand]):
         self._audit_repo = audit_repo
 
     async def handle(self, command: ActivatePremiumCommand) -> Optional[ActivatePremiumResult]:
-        from tezemoji.modules.premium.application import premium_service
+        from tezemoji.infrastructure.container import container
 
-        result = await premium_service.activate_successful_payment(
+        result = await container.premium_service().activate_successful_payment(
             command.user_id, command.payload, command.charge_id
         )
         if result is None:

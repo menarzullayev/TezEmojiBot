@@ -1,5 +1,4 @@
 from __future__ import annotations
-from typing import Optional, Union
 
 from dataclasses import dataclass
 
@@ -13,6 +12,6 @@ class ListPromosQuery(Query[str]):
 
 class ListPromosHandler(QueryHandler[ListPromosQuery, str]):
     async def handle(self, query: ListPromosQuery) -> str:
-        from tezemoji.modules.admin.application import admin_service
+        from tezemoji.infrastructure.container import container
 
-        return await admin_service.list_promos_view()
+        return await container.admin_service().list_promos_view()

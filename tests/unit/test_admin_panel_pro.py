@@ -7,17 +7,14 @@ import pytest
 from aiogram import types
 from aiogram.types import InlineKeyboardMarkup
 
-from tezemoji.modules.admin.application.admin_service import AdminService
+from tezemoji.infrastructure.container import container
 from tezemoji.presentation.bot.handlers.admin import (
-    _parse_button_lines,
-    _parse_message_as_payload,
     cmd_ban,
     cmd_server,
     cmd_unban,
     cmd_user_profile,
 )
 from tezemoji.presentation.bot.middleware.ban_check import BanCheckMiddleware
-from tezemoji.infrastructure.container import container
 
 # ─── helpers ─────────────────────────────────────────────────────────────────
 

@@ -1,7 +1,6 @@
 from __future__ import annotations
 
-from typing import Awaitable, Callable
-from typing import Set, Dict, Optional, Any, ClassVar
+from typing import Any, Awaitable, Callable, ClassVar, Dict, Optional, Set
 
 from aiogram import BaseMiddleware
 from aiogram.types import Message, TelegramObject

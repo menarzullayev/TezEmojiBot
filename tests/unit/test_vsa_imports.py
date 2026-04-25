@@ -1,4 +1,5 @@
 from __future__ import annotations
+
 from typing import List, Tuple
 
 """Smoke tests — verify every VSA module slice can be imported cleanly.

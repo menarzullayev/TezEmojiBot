@@ -1,7 +1,7 @@
 from __future__ import annotations
-from typing import List, Optional, Union
 
 import json
+from typing import List, Optional
 
 from tezemoji.infrastructure.db.core import db_session
 

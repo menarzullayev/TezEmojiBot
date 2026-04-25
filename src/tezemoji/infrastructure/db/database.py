@@ -1,5 +1,6 @@
 from __future__ import annotations
-from typing import List, Optional, Union
+
+from typing import List, Optional
 
 from tezemoji.infrastructure.db.core import close_db
 from tezemoji.infrastructure.db.core import init_db as _core_init_db

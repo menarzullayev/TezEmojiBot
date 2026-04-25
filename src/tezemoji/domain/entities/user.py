@@ -1,5 +1,7 @@
 from __future__ import annotations
-from typing import List, Optional, Union
+
+from typing import List, Optional
+
 """User aggregate root — enforces all user-related business invariants."""
 
 

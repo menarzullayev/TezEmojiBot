@@ -1,4 +1,5 @@
 from __future__ import annotations
+
 """Subscription aggregate — encapsulates premium membership business rules."""
 
 

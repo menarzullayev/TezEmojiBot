@@ -10,8 +10,7 @@ Handlers access repositories via:
 Or use dependency_injector's @inject + Provide[Container.user_repo] decorator.
 """
 
-from typing import Awaitable, Callable
-from typing import Dict, Any
+from typing import Any, Awaitable, Callable, Dict
 
 from aiogram import BaseMiddleware
 from aiogram.types import TelegramObject

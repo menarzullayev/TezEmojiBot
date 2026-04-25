@@ -3,8 +3,7 @@ from __future__ import annotations
 """Distributed tracing middleware — span per message/callback."""
 
 import time
-from typing import Awaitable, Callable
-from typing import Dict, Optional, Any
+from typing import Any, Awaitable, Callable, Dict, Optional
 
 from aiogram import BaseMiddleware
 from aiogram.types import TelegramObject, User

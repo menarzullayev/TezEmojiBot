@@ -1,4 +1,4 @@
-from typing import Optional, Union
+
 """Premium module — domain slice.
 
 Re-exports the domain objects this module owns or depends on.

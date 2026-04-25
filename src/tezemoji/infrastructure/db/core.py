@@ -1,7 +1,7 @@
 from __future__ import annotations
-from typing import Optional, Union
 
 from contextlib import asynccontextmanager
+from typing import Optional
 
 import asyncpg
 

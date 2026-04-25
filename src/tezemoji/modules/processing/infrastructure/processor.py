@@ -1,5 +1,4 @@
 from __future__ import annotations
-from typing import Dict, List, Optional, Union
 
 import asyncio
 import gzip
@@ -7,6 +6,7 @@ import os
 import shutil
 import uuid
 import zipfile
+from typing import Dict, List
 
 import imageio
 import numpy as np
