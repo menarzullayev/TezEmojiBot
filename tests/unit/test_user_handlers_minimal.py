@@ -1,14 +1,24 @@
 from __future__ import annotations
-import asyncio
+
 import json
 from unittest.mock import AsyncMock, MagicMock, patch
+
 import pytest
-from aiogram.types import Message, CallbackQuery
+from aiogram.types import CallbackQuery, Message
+
 from tezemoji.presentation.bot.handlers.user import (
-    cmd_start, cmd_lang, handle_onboard_lang, handle_pending_lang_lock,
-    handle_sticker_msg, cmd_quality, handle_set_quality, cmd_tosticker, cmd_tosticker_cancel,
-    handle_batch_format, handle_video_msg
+    cmd_lang,
+    cmd_quality,
+    cmd_start,
+    cmd_tosticker,
+    cmd_tosticker_cancel,
+    handle_batch_format,
+    handle_pending_lang_lock,
+    handle_set_quality,
+    handle_sticker_msg,
+    handle_video_msg,
 )
+
 
 @pytest.mark.asyncio
 async def test_cmd_start_basic():

@@ -1,17 +1,16 @@
 from __future__ import annotations
-import os
-import pytest
-from unittest.mock import MagicMock, patch
+
 from tezemoji.modules.processing.application.processing_service import (
     build_reselect_keyboard,
     format_size,
-    resolve_output_formats
+    resolve_output_formats,
 )
 from tezemoji.modules.users.application.user_service import (
+    ghost_keyboard,
     language_keyboard,
     onboarding_keyboard,
-    ghost_keyboard
 )
+
 
 def test_format_size(tmp_path):
     f = tmp_path / "test.txt"

@@ -1,16 +1,26 @@
 from __future__ import annotations
-import pytest
+
 from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
+
 from tezemoji.modules.admin.application.admin_service import (
-    is_admin, format_uptime, get_admin_dashboard, build_admin_dashboard_text,
-    get_runtime_health_snapshot, build_errors_text, build_ping_text,
-    parse_broadcast_text, build_broadcast_result, parse_give_premium,
-    grant_premium_from_command, generate_promo_code, parse_gen_promo,
-    create_promo_from_command, list_promos_view, deactivate_promo_from_command,
-    revoke_premium_from_command, ban_user_from_command, unban_user_from_command,
-    get_user_profile_view, build_user_profile_text, get_enhanced_health_snapshot,
-    build_server_health_text, parse_schedbroadcast_args
+    ban_user_from_command,
+    build_admin_dashboard_text,
+    create_promo_from_command,
+    format_uptime,
+    generate_promo_code,
+    get_admin_dashboard,
+    get_enhanced_health_snapshot,
+    get_user_profile_view,
+    grant_premium_from_command,
+    is_admin,
+    parse_broadcast_text,
+    parse_gen_promo,
+    parse_give_premium,
+    parse_schedbroadcast_args,
 )
+
 
 def test_is_admin():
     with patch("tezemoji.modules.admin.application.admin_service.config.ADMIN_IDS", [123]):

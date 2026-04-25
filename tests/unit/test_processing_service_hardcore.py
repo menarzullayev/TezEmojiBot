@@ -1,12 +1,15 @@
 from __future__ import annotations
-import os
-import pytest
+
 from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
+
 from tezemoji.modules.processing.application.processing_service import (
     convert_sticker_formats,
+    format_size,
     resolve_output_formats,
-    format_size
 )
+
 
 @pytest.mark.asyncio
 async def test_resolve_output_formats():
@@ -47,7 +50,7 @@ async def test_convert_sticker_formats_error_path():
 
 @pytest.mark.asyncio
 async def test_convert_sticker_formats_full_mock():
-    progress_cb = AsyncMock()
+    AsyncMock()
     
     with patch("tezemoji.modules.processing.infrastructure.processor.process_tgs", AsyncMock(return_value={"png": b"data"})):
         with patch("builtins.open", MagicMock()):

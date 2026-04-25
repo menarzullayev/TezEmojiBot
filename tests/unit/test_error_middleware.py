@@ -1,11 +1,19 @@
 from __future__ import annotations
-import asyncio
+
 from unittest.mock import AsyncMock, MagicMock, patch
+
 import pytest
-from aiogram.types import Message, CallbackQuery
 from aiogram.exceptions import TelegramBadRequest
-from tezemoji.presentation.bot.middleware.error_middleware import ErrorMiddleware, _get_user_id, _get_lang_safe, _reply
+from aiogram.types import CallbackQuery, Message
+
 from tezemoji.domain.exceptions import DomainError
+from tezemoji.presentation.bot.middleware.error_middleware import (
+    ErrorMiddleware,
+    _get_lang_safe,
+    _get_user_id,
+    _reply,
+)
+
 
 class MockDomainError(DomainError):
     i18n_key = "custom_error"

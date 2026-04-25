@@ -1,13 +1,15 @@
-import pytest
-import re
 from unittest.mock import AsyncMock, MagicMock, patch
-from aiogram import types
-from aiogram.types import CallbackQuery, Message, MessageEntity
+
+import pytest
+from aiogram.types import Message
+
 from tezemoji.presentation.bot.handlers.user import (
-    handle_ghost_btn, handle_format_selection,
-    cmd_stats, cmd_invite, cmd_history, handle_set_lang, handle_custom_emoji_msg,
-    handle_video_msg, handle_pack_link_msg, cmd_start
+    cmd_start,
+    handle_format_selection,
+    handle_ghost_btn,
+    handle_pack_link_msg,
 )
+
 
 @pytest.mark.asyncio
 async def test_cmd_start_new_user():
@@ -35,13 +37,11 @@ async def test_handle_pack_link_msg_various():
         with patch("tezemoji.presentation.bot.handlers.user.user_repository.get_lang_confirmed", AsyncMock(return_value=True)):
             with patch("tezemoji.presentation.bot.handlers.user.check_limit", AsyncMock(return_value=(True, 0, 100))):
                 with patch("tezemoji.presentation.bot.handlers.user.increment_daily_usage", AsyncMock()):
-                    with patch("tezemoji.infrastructure.container.container.task_queue", return_value=MagicMock()) as mock_queue:
-                        # Valid pack link
+                    with patch("tezemoji.infrastructure.container.container.task_queue", return_value=MagicMock()):
                         message.text = "https://t.me/addstickers/EmojiPack"
                         await handle_pack_link_msg(message, bot)
                         message.answer.assert_called()
                         
-                        # Invalid text
                         message.text = "Just some text"
                         await handle_pack_link_msg(message, bot)
 
@@ -59,12 +59,10 @@ async def test_handle_format_selection_extended():
         with patch("tezemoji.presentation.bot.handlers.user.user_repository.get_lang_confirmed", AsyncMock(return_value=True)):
             with patch("tezemoji.presentation.bot.handlers.user.check_limit", AsyncMock(return_value=(True, 0, 100))):
                 with patch("tezemoji.infrastructure.container.container.task_queue", return_value=MagicMock()):
-                    # Format: ZIP
                     callback.data = "fmt:zip:sid123"
                     await handle_format_selection(callback, bot)
                     callback.answer.assert_called()
                     
-                    # Format: PNG
                     callback.data = "fmt:png:sid123"
                     await handle_format_selection(callback, bot)
 

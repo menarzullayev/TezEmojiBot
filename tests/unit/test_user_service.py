@@ -1,13 +1,22 @@
 from __future__ import annotations
-import pytest
+
 from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
+
 from tezemoji.modules.users.application.user_service import (
-    parse_deep_link, register_user_and_handle_referral, get_stats_view,
-    get_invite_view, get_history_view, language_keyboard, onboarding_keyboard,
-    ghost_keyboard, build_welcome_view, build_language_selector_view,
-    build_format_view, build_batch_keyboard, build_format_keyboard,
-    build_format_selection_view, _build_lang_selection_text
+    _build_lang_selection_text,
+    build_batch_keyboard,
+    build_format_keyboard,
+    build_welcome_view,
+    get_stats_view,
+    ghost_keyboard,
+    language_keyboard,
+    onboarding_keyboard,
+    parse_deep_link,
+    register_user_and_handle_referral,
 )
+
 
 @pytest.mark.parametrize("raw,expected", [
     ("/start ref_123", {"type": "referral", "referrer_id": 123}),
