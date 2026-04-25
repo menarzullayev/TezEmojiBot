@@ -176,10 +176,10 @@ def language_keyboard(active_lang: str = "uz") -> InlineKeyboardMarkup:
         keys.insert(0, active_lang)
 
     buttons = {
-        "uz": InlineKeyboardButton(text="O'zbekcha", callback_data="setlang:uz", icon_custom_emoji_id=config.EMOJI_TO_ID["🇺🇿"]),
-        "ru": InlineKeyboardButton(text="Русский", callback_data="setlang:ru", icon_custom_emoji_id=config.EMOJI_TO_ID["🇷🇺"]),
-        "en": InlineKeyboardButton(text="English", callback_data="setlang:en", icon_custom_emoji_id=config.EMOJI_TO_ID["🇺🇸"]),
-        "tr": InlineKeyboardButton(text="Türkçe", callback_data="setlang:tr", icon_custom_emoji_id=config.EMOJI_TO_ID["🇹🇷"]),
+        "uz": InlineKeyboardButton(text="O'zbekcha", callback_data="setlang:uz"),
+        "ru": InlineKeyboardButton(text="Русский", callback_data="setlang:ru"),
+        "en": InlineKeyboardButton(text="English", callback_data="setlang:en"),
+        "tr": InlineKeyboardButton(text="Türkçe", callback_data="setlang:tr"),
     }
     return InlineKeyboardMarkup(inline_keyboard=[
         [buttons[keys[0]], buttons[keys[1]]],
@@ -195,10 +195,10 @@ def onboarding_keyboard(active_lang: str = "uz") -> InlineKeyboardMarkup:
         keys.insert(0, active_lang)
 
     buttons = {
-        "uz": InlineKeyboardButton(text="O'zbekcha", callback_data="onboard:uz", icon_custom_emoji_id=config.EMOJI_TO_ID["🇺🇿"]),
-        "en": InlineKeyboardButton(text="English", callback_data="onboard:en", icon_custom_emoji_id=config.EMOJI_TO_ID["🇺🇸"]),
-        "ru": InlineKeyboardButton(text="Русский", callback_data="onboard:ru", icon_custom_emoji_id=config.EMOJI_TO_ID["🇷🇺"]),
-        "tr": InlineKeyboardButton(text="Türkçe", callback_data="onboard:tr", icon_custom_emoji_id=config.EMOJI_TO_ID["🇹🇷"]),
+        "uz": InlineKeyboardButton(text="O'zbekcha", callback_data="onboard:uz"),
+        "en": InlineKeyboardButton(text="English", callback_data="onboard:en"),
+        "ru": InlineKeyboardButton(text="Русский", callback_data="onboard:ru"),
+        "tr": InlineKeyboardButton(text="Türkçe", callback_data="onboard:tr"),
     }
     return InlineKeyboardMarkup(inline_keyboard=[
         [buttons[keys[0]], buttons[keys[1]]],
@@ -220,12 +220,10 @@ def ghost_keyboard(lang: str) -> InlineKeyboardMarkup:
         InlineKeyboardButton(
             text=_help[lk],
             callback_data="ghost:help",
-            icon_custom_emoji_id="5217923139043859867",
         ),
         InlineKeyboardButton(
             text=_settings[lk],
             callback_data="ghost:settings",
-            icon_custom_emoji_id="5348412779596365405",
         ),
     ]])
 
