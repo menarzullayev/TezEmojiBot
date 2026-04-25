@@ -91,7 +91,13 @@ async def test_start_existing_user_no_lang_keyboard():
 
     msg.answer.assert_called_once()
     kwargs = msg.answer.call_args[1]
-    assert "reply_markup" not in kwargs
+    # Ghost keyboard (Help + Settings) is always shown on welcome
+    assert "reply_markup" in kwargs
+    assert isinstance(kwargs["reply_markup"], types.InlineKeyboardMarkup)
+    # Ghost keyboard must NOT be the language selector (no onboard: buttons)
+    kb = kwargs["reply_markup"]
+    all_datas = [btn.callback_data for row in kb.inline_keyboard for btn in row]
+    assert all(not d.startswith("onboard:") for d in all_datas)
 
 
 @pytest.mark.asyncio

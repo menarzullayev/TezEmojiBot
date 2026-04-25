@@ -111,8 +111,26 @@ async def handle_onboard_lang(callback: CallbackQuery, bot: Bot):
     await callback.message.edit_text(
         texts.get_text("welcome_after_lang", new_lang, name=callback.from_user.first_name),
         parse_mode="HTML",
+        reply_markup=user_service.ghost_keyboard(new_lang),
     )
     logger.info("🌐 Onboarding til: user_id={}, lang={}", uid, new_lang)
+
+
+@router.callback_query(F.data.startswith("ghost:"))
+async def handle_ghost_btn(callback: CallbackQuery):
+    """Secondary nav ghost buttons under the welcome message."""
+    if not callback.data or not isinstance(callback.message, types.Message):
+        return
+    action = callback.data.split(":")[1]
+    lang = await user_repository.get_user_lang(callback.from_user.id)
+    await callback.answer()
+    if action == "help":
+        await callback.message.answer(texts.get_text("help", lang), parse_mode="HTML")
+    elif action == "settings":
+        view = await user_service.build_language_selector_view(callback.from_user.id)
+        await callback.message.answer(
+            view["text"], reply_markup=view["reply_markup"], parse_mode="HTML"
+        )
 
 
 @router.callback_query(F.data.startswith("setlang:"))

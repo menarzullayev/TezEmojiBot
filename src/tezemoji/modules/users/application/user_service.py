@@ -168,6 +168,30 @@ def onboarding_keyboard(active_lang: str = "uz") -> InlineKeyboardMarkup:
     ])
 
 
+def ghost_keyboard(lang: str) -> InlineKeyboardMarkup:
+    """Subtle secondary nav shown under welcome message.
+
+    Two ghost buttons: Help & Settings. Lightweight so the primary CTA
+    (send a sticker) stays the focal point, but saves users from dead-ends.
+    Custom emoji IDs sourced from real Telegram Premium emoji set.
+    """
+    _help = {"uz": "Yordam", "ru": "Помощь", "en": "Help", "tr": "Yardım"}
+    _settings = {"uz": "Sozlamalar", "ru": "Настройки", "en": "Settings", "tr": "Ayarlar"}
+    lk = lang if lang in _help else "uz"
+    return InlineKeyboardMarkup(inline_keyboard=[[
+        InlineKeyboardButton(
+            text=f"❓ {_help[lk]}",
+            callback_data="ghost:help",
+            icon_custom_emoji_id="5217923139043859867",
+        ),
+        InlineKeyboardButton(
+            text=f"⚙️ {_settings[lk]}",
+            callback_data="ghost:settings",
+            icon_custom_emoji_id="5348412779596365405",
+        ),
+    ]])
+
+
 async def build_welcome_view(user_id: int, is_new: bool, first_name: str, tg_lang: str | None = None) -> dict:
     lang = await user_repository.get_user_lang(user_id)
     lang_confirmed = await user_repository.get_lang_confirmed(user_id)
@@ -179,11 +203,11 @@ async def build_welcome_view(user_id: int, is_new: bool, first_name: str, tg_lan
             "text": _build_lang_selection_text(target_lang),
             "reply_markup": onboarding_keyboard(target_lang),
         }
-    # Onboarding complete: full welcome
+    # Onboarding complete: full welcome + ghost secondary nav
     return {
         "lang": lang,
         "text": texts.get_text("welcome", lang, bot_username=config.BOT_USERNAME, name=first_name),
-        "reply_markup": None,
+        "reply_markup": ghost_keyboard(lang),
     }
 
 
