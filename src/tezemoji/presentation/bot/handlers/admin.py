@@ -2,13 +2,11 @@ from __future__ import annotations
 
 import asyncio
 import json
-import logging
 import re
 import time
-from typing import Any
 
 from aiogram import Bot, F, Router, types
-from aiogram.filters import Command, StateFilter
+from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from dependency_injector.wiring import Provide, inject

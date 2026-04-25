@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-from loguru import logger
 from aiogram import Bot
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
+from loguru import logger
 
 from tezemoji.config import settings as config
 from tezemoji.domain.events import ReferralMilestoneReached, UserRegistered
