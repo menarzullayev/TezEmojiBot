@@ -37,7 +37,12 @@ from tezemoji.infrastructure.db.repositories import (
     user_repository,
 )
 from tezemoji.infrastructure.idempotency import check_and_reserve, make_key
-from tezemoji.infrastructure.observability.metrics import ab_variant_shown, cache_ops_total, user_onboarding_total
+from tezemoji.infrastructure.observability.metrics import (
+    ab_variant_shown,
+    cache_ops_total,
+    user_onboarding_total,
+)
+from tezemoji.infrastructure.resilience.throttling import init_user_throttle
 from tezemoji.modules.premium.application.limits import (
     build_premium_keyboard,
     check_limit,
@@ -49,9 +54,9 @@ from tezemoji.modules.processing.infrastructure.processor import (
     create_workspace,
     detect_sticker_type,
 )
-from tezemoji.infrastructure.resilience.throttling import init_user_throttle
 from tezemoji.modules.shared import manager, texts
 from tezemoji.modules.users.application import user_service
+
 
 class Onboarding(StatesGroup):
     pending_lang = State()

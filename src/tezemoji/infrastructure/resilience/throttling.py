@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import time
-from loguru import logger
 from typing import Any
-from redis.asyncio import Redis
+
+from loguru import logger
 
 from tezemoji.config import settings as config
 
@@ -21,7 +21,7 @@ async def init_user_throttle(user_id: int, capacity: int = 10, redis: Any = None
     
     try:
         now = time.time()
-        # Format: "current_tokens:last_refill_timestamp"
+        # Format: "current_tokens:last_refill_timestamp"  # noqa: ERA001
         await redis_client.setex(key, 86400, f"{capacity}:{now}")
         logger.debug("🛡 Throttling initialized for user_id={}", user_id)
     except Exception as e:
