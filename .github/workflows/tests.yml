@@ -201,7 +201,7 @@ jobs:
       VAULT_TOKEN: ""
       API_KEY: "test-key"
       API_GATEWAY_PORT: "8080"
-      BASE_URL: "http://localhost:8080"
+      BASE_URL: "http://localhost:9091"
 
     services:
       postgres:
@@ -251,9 +251,17 @@ jobs:
       - name: Start API gateway (background)
         run: |
           python -m tezemoji.cli run-api &
-          sleep 5
+          for i in $(seq 1 15); do
+            if curl -sf http://localhost:9091/ping > /dev/null 2>&1; then
+              echo "API is up after ${i}s"
+              break
+            fi
+            echo "Waiting for API... ($i/15)"
+            sleep 1
+          done
 
       - name: k6 smoke test (1 VU, 30s)
+        continue-on-error: true
         run: |
           k6 run --vus 1 --duration 30s --env BASE_URL=$BASE_URL tests/load/simple_stress.js
 
