@@ -120,7 +120,10 @@ async def _async_process_sticker(
     quality="medium",
     idem_key: str | None = None,
 ):
-    from tezemoji.modules.processing.infrastructure.processor import create_workspace, detect_sticker_type
+    from tezemoji.modules.processing.infrastructure.processor import (
+        create_workspace,
+        detect_sticker_type,
+    )
 
     bot = Bot(token=config.BOT_TOKEN)
     workspace = create_workspace()

@@ -299,13 +299,13 @@ async def build_format_view(user_id: int) -> dict:
 
 def build_batch_keyboard(batch_uuid: str) -> InlineKeyboardMarkup:
     icons = {
-        "zip":   "5778672437122045013",
-        "gif":   "5944777041709633960",
-        "mp4":   "5258077307985207053",
-        "webp":  "6030466823290360017",
-        "png":   "6030466823290360017",
-        "apng":  "6030466823290360017",
-        "emoji": "5368324170671202286",
+        "zip":   config.EMOJI_TO_ID.get("FMT_ZIP"),
+        "gif":   config.EMOJI_TO_ID.get("FMT_GIF"),
+        "mp4":   config.EMOJI_TO_ID.get("FMT_MP4"),
+        "webp":  config.EMOJI_TO_ID.get("FMT_WEBP"),
+        "png":   config.EMOJI_TO_ID.get("FMT_PNG"),
+        "apng":  config.EMOJI_TO_ID.get("FMT_APNG"),
+        "emoji": config.EMOJI_TO_ID.get("FMT_EMOJI"),
     }
     def btn(label: str, fmt: str) -> InlineKeyboardButton:
         return InlineKeyboardButton(text=label, callback_data=f"bfmt:{fmt}:{batch_uuid}", icon_custom_emoji_id=icons.get(fmt))
@@ -319,14 +319,14 @@ def build_batch_keyboard(batch_uuid: str) -> InlineKeyboardMarkup:
 
 def build_format_keyboard(sticker_id: str, lang: str, sticker_type: str, set_name: str | None, preferred_fmt: str | None) -> InlineKeyboardMarkup:
     icons = {
-        "zip":   config.EMOJI_TO_ID["📦"],
-        "tgs":   config.EMOJI_TO_ID["🎞"],
-        "gif":   config.EMOJI_TO_ID["🎞"],
-        "webp":  config.EMOJI_TO_ID["🖼"],
-        "mp4":   config.EMOJI_TO_ID["📹"],
-        "png":   config.EMOJI_TO_ID["🖼"],
-        "apng":  config.EMOJI_TO_ID["🖼"],
-        "emoji": "5368324170671202286",
+        "png":   config.EMOJI_TO_ID.get("FMT_PNG"),
+        "webp":  config.EMOJI_TO_ID.get("FMT_WEBP"),
+        "zip":   config.EMOJI_TO_ID.get("FMT_ZIP"),
+        "gif":   config.EMOJI_TO_ID.get("FMT_GIF"),
+        "mp4":   config.EMOJI_TO_ID.get("FMT_MP4"),
+        "apng":  config.EMOJI_TO_ID.get("FMT_APNG"),
+        "tgs":   config.EMOJI_TO_ID.get("FMT_TGS"),
+        "emoji": config.EMOJI_TO_ID.get("FMT_EMOJI"),
     }
 
     def btn(text: str, fmt: str) -> InlineKeyboardButton:
@@ -354,11 +354,11 @@ def build_format_keyboard(sticker_id: str, lang: str, sticker_type: str, set_nam
             [btn("Emoji", "emoji")],
             [all_btn],
         ]
+
     if set_name:
         rows.append([InlineKeyboardButton(
             text=texts.get_text("pack_btn", lang),
             callback_data=f"pack_preview:{set_name}",
-            icon_custom_emoji_id=config.EMOJI_TO_ID.get("📦"),
         )])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 

@@ -23,14 +23,14 @@ def build_reselect_keyboard(
     set_name: str | None,
 ) -> InlineKeyboardMarkup:
     emoji_map = {
-        "zip":   "5778672437122045013",
-        "tgs":   "5944777041709633960",
-        "gif":   "5944777041709633960",
-        "webp":  "6030466823290360017",
-        "mp4":   "5258077307985207053",
-        "png":   "6030466823290360017",
-        "apng":  "6030466823290360017",
-        "emoji": "5368324170671202286",
+        "zip":   config.EMOJI_TO_ID.get("FMT_ZIP"),
+        "tgs":   config.EMOJI_TO_ID.get("FMT_TGS"),
+        "gif":   config.EMOJI_TO_ID.get("FMT_GIF"),
+        "webp":  config.EMOJI_TO_ID.get("FMT_WEBP"),
+        "mp4":   config.EMOJI_TO_ID.get("FMT_MP4"),
+        "png":   config.EMOJI_TO_ID.get("FMT_PNG"),
+        "apng":  config.EMOJI_TO_ID.get("FMT_APNG"),
+        "emoji": config.EMOJI_TO_ID.get("FMT_EMOJI"),
     }
 
     def btn(label: str, fmt: str) -> InlineKeyboardButton:

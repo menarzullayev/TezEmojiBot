@@ -10,7 +10,7 @@ Usage inside a command handler:
 """
 
 import asyncpg
-from asyncpg.transaction import Transaction
+from asyncpg.transaction import Transaction  # type: ignore[import-untyped]
 
 from .core import get_pool
 

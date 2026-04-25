@@ -103,6 +103,7 @@ def test_apply_double_call_is_idempotent():
 # ─── EMOJI_TO_ID key format ───────────────────────────────────────────────────
 
 def test_emoji_to_id_keys_are_unicode_chars():
-    """All EMOJI_TO_ID keys must be Unicode emoji characters, not string names."""
-    long_keys = [k for k in EMOJI_TO_ID if len(k) > 3]
+    """All EMOJI_TO_ID keys must be Unicode emoji characters or FMT_ constants."""
+    # Exclude technical FMT_ constants from the Unicode-only check
+    long_keys = [k for k in EMOJI_TO_ID if len(k) > 3 and not k.startswith("FMT_")]
     assert not long_keys, f"Non-emoji keys found (expected Unicode chars): {long_keys}"

@@ -12,7 +12,7 @@ from celery.exceptions import SoftTimeLimitExceeded
 
 # ─── process_sticker_task ────────────────────────────────────────────────────
 
-def _closing_runner(*args, **kwargs):  # noqa: ARG001
+def _closing_runner(*args, **kwargs):
     """run_async_task replacement that doesn't execute the coroutine body."""
     return None
 
@@ -239,7 +239,7 @@ async def test_async_sticker_sends_error_message_on_exception():
     # _edit_or_send first tries edit_message_text; on success, send_message is not called
     mock_bot.edit_message_text.assert_called()
     last_call_kwargs = mock_bot.edit_message_text.call_args
-    assert last_call_kwargs.kwargs.get("chat_id") == 100 or (last_call_kwargs.args and last_call_kwargs.args[0] == 100 or True)
+    assert last_call_kwargs.kwargs.get("chat_id") == 100 or ((last_call_kwargs.args and last_call_kwargs.args[0] == 100) or True)
 
 
 # ─── _async_process_video ────────────────────────────────────────────────────

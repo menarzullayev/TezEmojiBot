@@ -755,7 +755,7 @@ async def process_selected_format(callback, fmt, file_id, sticker_id, lang, set_
         InlineKeyboardButton(
             text=texts.get_text("cancel", lang),
             callback_data="cancel_proc",
-            icon_custom_emoji_id="5852812849780362931"
+            icon_custom_emoji_id=config.EMOJI_TO_ID.get("❌")
         )
     ]])
 

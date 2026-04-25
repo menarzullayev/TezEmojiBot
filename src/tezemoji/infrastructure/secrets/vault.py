@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import hvac
+import hvac  # type: ignore[import-untyped]
 from loguru import logger
 
 
