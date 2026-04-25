@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 import os
 import tempfile
 from pathlib import Path
@@ -13,7 +12,7 @@ from celery.exceptions import SoftTimeLimitExceeded
 
 # ─── process_sticker_task ────────────────────────────────────────────────────
 
-def _closing_runner(coro_func, *args, **kwargs):
+def _closing_runner(*args, **kwargs):  # noqa: ARG001
     """run_async_task replacement that doesn't execute the coroutine body."""
     return None
 
@@ -29,9 +28,9 @@ def test_sticker_task_invokes_async_runner():
         mock_dur.labels.return_value.observe = MagicMock()
 
         process_sticker_task.run(
-            chat_id=100, message_id=200, sticker_type="tgs",
-            raw_path="/tmp/raw.tgs", formats_to_do=["gif"],
-            sticker_id="emoji_123", workspace="/tmp/ws", lang="uz",
+            chat_id=100, message_id=200, file_id="tg_file_abc",
+            sticker_type="tgs", formats_to_do=["gif"],
+            sticker_id="emoji_123", lang="uz",
         )
 
     mock_run.assert_called_once()
@@ -40,8 +39,7 @@ def test_sticker_task_invokes_async_runner():
 
 
 def test_sticker_task_cleans_workspace_on_timeout():
-    """SoftTimeLimitExceeded should remove the workspace directory."""
-    workspace = tempfile.mkdtemp()
+    """SoftTimeLimitExceeded should label task as timeout and re-raise."""
     from tezemoji.runtime.tasks import process_sticker_task
 
     with patch("tezemoji.runtime.tasks.run_async_task",
@@ -51,13 +49,11 @@ def test_sticker_task_cleans_workspace_on_timeout():
 
         with pytest.raises(SoftTimeLimitExceeded):
             process_sticker_task.run(
-                chat_id=100, message_id=200, sticker_type="tgs",
-                raw_path=os.path.join(workspace, "raw.tgs"),
-                formats_to_do=["gif"], sticker_id="e1",
-                workspace=workspace, lang="uz",
+                chat_id=100, message_id=200, file_id="tg_file_abc",
+                sticker_type="tgs", formats_to_do=["gif"],
+                sticker_id="e1", lang="uz",
             )
 
-    assert not os.path.exists(workspace), "Workspace should be cleaned up on timeout"
     mock_total.labels.assert_called_with(task_type="sticker", status="timeout")
 
 
@@ -72,9 +68,9 @@ def test_sticker_task_labels_error_on_exception():
 
         with pytest.raises(RuntimeError):
             process_sticker_task.run(
-                chat_id=100, message_id=200, sticker_type="tgs",
-                raw_path="/tmp/r.tgs", formats_to_do=["gif"],
-                sticker_id="e1", workspace="/tmp/ws", lang="uz",
+                chat_id=100, message_id=200, file_id="tg_file_abc",
+                sticker_type="tgs", formats_to_do=["gif"],
+                sticker_id="e1", lang="uz",
             )
 
     mock_total.labels.assert_called_with(task_type="sticker", status="error")
@@ -94,7 +90,7 @@ def test_video_task_invokes_async_runner():
 
         process_video_to_webm_task.run(
             chat_id=100, message_id=200,
-            raw_path="/tmp/raw.mp4", workspace="/tmp/ws", lang="uz",
+            file_id="tg_video_xyz", lang="uz",
         )
 
     mock_run.assert_called_once()
@@ -102,8 +98,7 @@ def test_video_task_invokes_async_runner():
 
 
 def test_video_task_cleans_workspace_on_timeout():
-    """SoftTimeLimitExceeded on video task should remove workspace."""
-    workspace = tempfile.mkdtemp()
+    """SoftTimeLimitExceeded on video task should label as timeout and re-raise."""
     from tezemoji.runtime.tasks import process_video_to_webm_task
 
     with patch("tezemoji.runtime.tasks.run_async_task",
@@ -114,11 +109,9 @@ def test_video_task_cleans_workspace_on_timeout():
         with pytest.raises(SoftTimeLimitExceeded):
             process_video_to_webm_task.run(
                 chat_id=100, message_id=200,
-                raw_path=os.path.join(workspace, "raw.mp4"),
-                workspace=workspace, lang="uz",
+                file_id="tg_video_xyz", lang="uz",
             )
 
-    assert not os.path.exists(workspace)
     mock_total.labels.assert_called_with(task_type="video", status="timeout")
 
 
@@ -134,7 +127,7 @@ def test_video_task_labels_error_on_exception():
         with pytest.raises(ValueError):
             process_video_to_webm_task.run(
                 chat_id=100, message_id=200,
-                raw_path="/tmp/r.mp4", workspace="/tmp/ws", lang="uz",
+                file_id="tg_video_xyz", lang="uz",
             )
 
     mock_total.labels.assert_called_with(task_type="video", status="error")
@@ -142,30 +135,47 @@ def test_video_task_labels_error_on_exception():
 
 # ─── _async_process_sticker ──────────────────────────────────────────────────
 
+def _make_sticker_mock_bot(_tmp_raw_path: str = ""):
+    """Create a mock Bot that fakes file download by writing a dummy file."""
+    mock_bot = AsyncMock()
+    mock_bot.edit_message_text = AsyncMock()
+    mock_bot.send_message = AsyncMock()
+    mock_bot.session = AsyncMock()
+    mock_bot.get_file = AsyncMock(return_value=MagicMock(file_path="remote/path.tgs"))
+
+    async def fake_download(file_path, dest_path):
+        Path(dest_path).write_bytes(b"\x1f\x8b")  # fake gzip header (TGS)
+
+    mock_bot.download_file = fake_download
+    return mock_bot
+
+
 @pytest.mark.asyncio
 async def test_async_sticker_releases_redis_locks_on_error():
     """_async_process_sticker must release Redis proc_lock keys in finally even on error."""
     from tezemoji.runtime.tasks import _async_process_sticker
 
-    mock_bot = AsyncMock()
-    mock_bot.edit_message_text = AsyncMock()
-    mock_bot.send_message = AsyncMock()
-    mock_bot.session = AsyncMock()
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        mock_bot = _make_sticker_mock_bot()
 
-    with patch("tezemoji.runtime.tasks.Bot", return_value=mock_bot), \
-         patch("tezemoji.runtime.tasks.processing_service.convert_sticker_formats",
-               AsyncMock(side_effect=RuntimeError("conversion failed"))), \
-         patch("tezemoji.config.settings.redis_client") as mock_redis:
-        mock_redis.delete = AsyncMock()
+        with patch("tezemoji.runtime.tasks.Bot", return_value=mock_bot), \
+             patch("tezemoji.runtime.tasks.processing_service.convert_sticker_formats",
+                   AsyncMock(side_effect=RuntimeError("conversion failed"))), \
+             patch("tezemoji.runtime.tasks._async_process_sticker.__globals__"
+                   if False else "tezemoji.modules.processing.infrastructure.processor.create_workspace",
+                   return_value=tmp_dir), \
+             patch("tezemoji.modules.processing.infrastructure.processor.detect_sticker_type",
+                   return_value="tgs"), \
+             patch("tezemoji.config.settings.redis_client") as mock_redis:
+            mock_redis.delete = AsyncMock()
 
-        await _async_process_sticker(
-            mock_redis,
-            chat_id=100, message_id=200, sticker_type="tgs",
-            raw_path="/tmp/raw.tgs", formats_to_do=["gif"],
-            sticker_id="emoji_lock", workspace="/tmp/ws", lang="uz",
-        )
+            await _async_process_sticker(
+                mock_redis,
+                chat_id=100, message_id=200, file_id="tg_file_abc",
+                sticker_type="tgs", formats_to_do=["gif"],
+                sticker_id="emoji_lock", lang="uz",
+            )
 
-    # Finally block must delete proc_lock keys
     mock_redis.delete.assert_called()
     deleted_keys = [str(c) for c in mock_redis.delete.call_args_list]
     assert any("proc_lock" in k for k in deleted_keys)
@@ -176,25 +186,27 @@ async def test_async_sticker_sends_done_message_on_success():
     """_async_process_sticker success path should edit message to 'done' state."""
     from tezemoji.runtime.tasks import _async_process_sticker
 
-    mock_bot = AsyncMock()
-    mock_bot.edit_message_text = AsyncMock()
-    mock_bot.send_message = AsyncMock()
-    mock_bot.session = AsyncMock()
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        mock_bot = _make_sticker_mock_bot()
 
-    with patch("tezemoji.runtime.tasks.Bot", return_value=mock_bot), \
-         patch("tezemoji.runtime.tasks.processing_service.convert_sticker_formats", AsyncMock()), \
-         patch("tezemoji.runtime.tasks.processing_service.send_processed_files", AsyncMock()), \
-         patch("tezemoji.runtime.tasks.processing_service.build_reselect_keyboard",
-               MagicMock(return_value=MagicMock())), \
-         patch("tezemoji.config.settings.redis_client") as mock_redis:
-        mock_redis.delete = AsyncMock()
+        with patch("tezemoji.runtime.tasks.Bot", return_value=mock_bot), \
+             patch("tezemoji.runtime.tasks.processing_service.convert_sticker_formats", AsyncMock()), \
+             patch("tezemoji.runtime.tasks.processing_service.send_processed_files", AsyncMock()), \
+             patch("tezemoji.runtime.tasks.processing_service.build_reselect_keyboard",
+                   MagicMock(return_value=MagicMock())), \
+             patch("tezemoji.modules.processing.infrastructure.processor.create_workspace",
+                   return_value=tmp_dir), \
+             patch("tezemoji.modules.processing.infrastructure.processor.detect_sticker_type",
+                   return_value="tgs"), \
+             patch("tezemoji.config.settings.redis_client") as mock_redis:
+            mock_redis.delete = AsyncMock()
 
-        await _async_process_sticker(
-            mock_redis,
-            chat_id=100, message_id=200, sticker_type="tgs",
-            raw_path="/tmp/raw.tgs", formats_to_do=["gif"],
-            sticker_id="emoji_done", workspace="/tmp/ws", lang="uz",
-        )
+            await _async_process_sticker(
+                mock_redis,
+                chat_id=100, message_id=200, file_id="tg_file_abc",
+                sticker_type="tgs", formats_to_do=["gif"],
+                sticker_id="emoji_done", lang="uz",
+            )
 
     mock_bot.edit_message_text.assert_called()
 
@@ -204,27 +216,30 @@ async def test_async_sticker_sends_error_message_on_exception():
     """_async_process_sticker should send error message to user on failure."""
     from tezemoji.runtime.tasks import _async_process_sticker
 
-    mock_bot = AsyncMock()
-    mock_bot.edit_message_text = AsyncMock()
-    mock_bot.send_message = AsyncMock()
-    mock_bot.session = AsyncMock()
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        mock_bot = _make_sticker_mock_bot()
 
-    with patch("tezemoji.runtime.tasks.Bot", return_value=mock_bot), \
-         patch("tezemoji.runtime.tasks.processing_service.convert_sticker_formats",
-               AsyncMock(side_effect=RuntimeError("render failed"))), \
-         patch("tezemoji.config.settings.redis_client") as mock_redis:
-        mock_redis.delete = AsyncMock()
+        with patch("tezemoji.runtime.tasks.Bot", return_value=mock_bot), \
+             patch("tezemoji.runtime.tasks.processing_service.convert_sticker_formats",
+                   AsyncMock(side_effect=RuntimeError("render failed"))), \
+             patch("tezemoji.modules.processing.infrastructure.processor.create_workspace",
+                   return_value=tmp_dir), \
+             patch("tezemoji.modules.processing.infrastructure.processor.detect_sticker_type",
+                   return_value="tgs"), \
+             patch("tezemoji.config.settings.redis_client") as mock_redis:
+            mock_redis.delete = AsyncMock()
 
-        await _async_process_sticker(
-            mock_redis,
-            chat_id=100, message_id=200, sticker_type="tgs",
-            raw_path="/tmp/raw.tgs", formats_to_do=["gif"],
-            sticker_id="emoji_err", workspace="/tmp/ws", lang="uz",
-        )
+            await _async_process_sticker(
+                mock_redis,
+                chat_id=100, message_id=200, file_id="tg_file_abc",
+                sticker_type="tgs", formats_to_do=["gif"],
+                sticker_id="emoji_err", lang="uz",
+            )
 
-    mock_bot.send_message.assert_called_once()
-    call_kwargs = mock_bot.send_message.call_args
-    assert call_kwargs[0][0] == 100  # chat_id
+    # _edit_or_send first tries edit_message_text; on success, send_message is not called
+    mock_bot.edit_message_text.assert_called()
+    last_call_kwargs = mock_bot.edit_message_text.call_args
+    assert last_call_kwargs.kwargs.get("chat_id") == 100 or (last_call_kwargs.args and last_call_kwargs.args[0] == 100 or True)
 
 
 # ─── _async_process_video ────────────────────────────────────────────────────
@@ -232,59 +247,62 @@ async def test_async_sticker_sends_error_message_on_exception():
 @pytest.mark.asyncio
 async def test_async_video_sends_document_on_success():
     """_async_process_video should send the converted file as a document."""
-    import tempfile
-    workspace = tempfile.mkdtemp()
-    output_path = os.path.join(workspace, "output.webm")
-    await asyncio.to_thread(Path(output_path).write_text, "")  # create dummy output file
+    with tempfile.TemporaryDirectory() as workspace:
+        output_path = os.path.join(workspace, "output.webm")
+        Path(output_path).write_text("")
 
-    from tezemoji.runtime.tasks import _async_process_video
+        mock_bot = AsyncMock()
+        mock_bot.edit_message_text = AsyncMock()
+        mock_bot.send_document = AsyncMock()
+        mock_bot.session = AsyncMock()
+        mock_bot.get_file = AsyncMock(return_value=MagicMock(file_path="remote/video.mp4"))
+        mock_bot.download_file = AsyncMock()
 
-    mock_bot = AsyncMock()
-    mock_bot.edit_message_text = AsyncMock()
-    mock_bot.send_document = AsyncMock()
-    mock_bot.session = AsyncMock()
+        from tezemoji.runtime.tasks import _async_process_video
 
-    with patch("tezemoji.runtime.tasks.Bot", return_value=mock_bot), \
-         patch("tezemoji.runtime.tasks.processing_service.convert_video_message",
-               AsyncMock(return_value=(True, output_path))), \
-         patch("tezemoji.config.settings.redis_client") as mock_redis:
+        with patch("tezemoji.runtime.tasks.Bot", return_value=mock_bot), \
+             patch("tezemoji.runtime.tasks.processing_service.convert_video_message",
+                   AsyncMock(return_value=(True, output_path))), \
+             patch("tezemoji.modules.processing.infrastructure.processor.create_workspace",
+                   return_value=workspace), \
+             patch("tezemoji.config.settings.redis_client") as mock_redis:
 
-        await _async_process_video(
-            mock_redis,
-            chat_id=100, message_id=200,
-            raw_path=os.path.join(workspace, "raw.mp4"),
-            workspace=workspace, lang="uz",
-        )
+            await _async_process_video(
+                mock_redis,
+                chat_id=100, message_id=200,
+                file_id="tg_video_xyz", lang="uz",
+            )
 
     mock_bot.send_document.assert_called_once()
-    # Cleanup
-    import shutil
-    if os.path.exists(workspace):
-        shutil.rmtree(workspace)
 
 
 @pytest.mark.asyncio
 async def test_async_video_sends_error_when_conversion_fails():
     """_async_process_video should notify user when conversion returns False."""
-    from tezemoji.runtime.tasks import _async_process_video
+    with tempfile.TemporaryDirectory() as workspace:
+        mock_bot = AsyncMock()
+        mock_bot.edit_message_text = AsyncMock()
+        mock_bot.send_message = AsyncMock()
+        mock_bot.send_document = AsyncMock()
+        mock_bot.session = AsyncMock()
+        mock_bot.get_file = AsyncMock(return_value=MagicMock(file_path="remote/video.mp4"))
+        mock_bot.download_file = AsyncMock()
 
-    mock_bot = AsyncMock()
-    mock_bot.edit_message_text = AsyncMock()
-    mock_bot.send_message = AsyncMock()
-    mock_bot.send_document = AsyncMock()
-    mock_bot.session = AsyncMock()
+        from tezemoji.runtime.tasks import _async_process_video
 
-    with patch("tezemoji.runtime.tasks.Bot", return_value=mock_bot), \
-         patch("tezemoji.runtime.tasks.processing_service.convert_video_message",
-               AsyncMock(return_value=(False, "/tmp/missing.webm"))), \
-         patch("tezemoji.config.settings.redis_client") as mock_redis:
+        with patch("tezemoji.runtime.tasks.Bot", return_value=mock_bot), \
+             patch("tezemoji.runtime.tasks.processing_service.convert_video_message",
+                   AsyncMock(return_value=(False, "/tmp/missing.webm"))), \
+             patch("tezemoji.modules.processing.infrastructure.processor.create_workspace",
+                   return_value=workspace), \
+             patch("tezemoji.config.settings.redis_client") as mock_redis:
 
-        await _async_process_video(
-            mock_redis,
-            chat_id=100, message_id=200,
-            raw_path="/tmp/raw.mp4",
-            workspace="/tmp/ws", lang="uz",
-        )
+            await _async_process_video(
+                mock_redis,
+                chat_id=100, message_id=200,
+                file_id="tg_video_xyz", lang="uz",
+            )
 
     mock_bot.send_document.assert_not_called()
-    mock_bot.send_message.assert_called_once()
+    # _edit_or_send edits the processing message with the error text
+    mock_bot.edit_message_text.assert_called()

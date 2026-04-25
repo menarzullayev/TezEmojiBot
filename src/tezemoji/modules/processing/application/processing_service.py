@@ -10,6 +10,7 @@ from aiogram.types import FSInputFile, InlineKeyboardButton, InlineKeyboardMarku
 from loguru import logger
 from redis.asyncio import Redis
 
+from tezemoji.config import settings as config
 from tezemoji.infrastructure.db.repositories import cache_repository
 from tezemoji.modules.processing.infrastructure import processor
 from tezemoji.modules.shared import texts
@@ -36,14 +37,13 @@ def build_reselect_keyboard(
         return InlineKeyboardButton(
             text=label,
             callback_data=f"fmt:{fmt}:{sticker_id}",
-            icon_custom_emoji_id=emoji_map[fmt],
         )
 
     if sticker_type == "static_webp":
         rows = [
             [btn("PNG", "png"), btn("WebP", "webp"), btn("ZIP", "zip")],
             [btn("Emoji", "emoji")],
-            [InlineKeyboardButton(text="ALL", callback_data=f"fmt:all:{sticker_id}", icon_custom_emoji_id="5348095454527635884")],
+            [InlineKeyboardButton(text="ALL", callback_data=f"fmt:all:{sticker_id}")],
         ]
     else:
         row2 = [btn("WebP", "webp"), btn("PNG", "png"), btn("APNG", "apng")]
@@ -53,14 +53,13 @@ def build_reselect_keyboard(
             [btn("ZIP", "zip"), btn("GIF", "gif"), btn("MP4", "mp4")],
             row2,
             [btn("Emoji", "emoji")],
-            [InlineKeyboardButton(text="ALL", callback_data=f"fmt:all:{sticker_id}", icon_custom_emoji_id="5348095454527635884")],
+            [InlineKeyboardButton(text="ALL", callback_data=f"fmt:all:{sticker_id}")],
         ]
 
     if set_name:
         rows.append([InlineKeyboardButton(
             text=texts.get_text("pack_btn", lang),
             callback_data=f"pack_preview:{set_name}",
-            icon_custom_emoji_id="5778672437122045013",
         )])
 
     return InlineKeyboardMarkup(inline_keyboard=rows)
@@ -167,10 +166,11 @@ async def send_processed_files(
         file_path = os.path.join(workspace, processor.get_branded_filename(sticker_id, fmt))
         if not os.path.exists(file_path):
             continue
-        caption = f".{fmt.upper()}"
         size_str = format_size(file_path)
+        caption = f".{fmt.upper()}"
         if size_str:
             caption = f"{caption} • {size_str}"
+        caption = f"{caption}\n📥 @{config.BOT_USERNAME.lstrip('@')}"
 
         try:
             if fmt == "mp4":

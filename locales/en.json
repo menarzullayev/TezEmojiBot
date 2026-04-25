@@ -3,9 +3,9 @@
   "help": "📖 <b>Guide:</b>\n\n1. Send any animated emoji or sticker to the bot.\n2. Choose the desired format or click 'All'.\n3. The bot will prepare the file and send it to you.\n\n<b>About Formats:</b>\n• <b>TGS</b>: Original Telegram Lottie animation file.\n• <b>ZIP</b>: Archive of TGS and JSON files.\n• <b>WebP</b>: Animated sticker format for Telegram.\n• <b>GIF</b>: Animation that works in any messenger.\n• <b>MP4</b>: In video format (on a non-transparent background).\n\nCommands:\n/lang — Change language\n/format — Set default format\n/quality — Output quality (Low/Medium/High)\n/tosticker — Image → Sticker\n/history — Recent downloads\n/stats — Your statistics\n/invite — Invite friends\n/help — This guide",
   "select_lang": "Please select a language:",
   "lang_updated": "Language successfully changed: 🇺🇸 English",
-  "select_format": "Select format:",
-  "select_format_default": "Select format: <i>(default: <b>{fmt}</b>)</i>",
-  "select_format_static": "Static sticker — choose PNG, WebP or ZIP:",
+  "select_format": "🎞 Animated sticker! Which format do you want?",
+  "select_format_default": "🎞 Animated sticker! <i>(default: <b>{fmt}</b>)</i>",
+  "select_format_static": "🖼 Static sticker! Which format do you want?",
   "select_another": "Need another format?",
   "batch_select_format": "<b>{count} emojis</b> detected — select format for all:",
   "batch_queued": "{count} emojis added to queue",
@@ -17,7 +17,7 @@
   "error_timeout": "❌ Timed out. Please try again later.",
   "error_too_large": "❌ File too large (max 20 MB).",
   "error_unsupported": "❌ Unsupported format.",
-  "error_not_sticker": "This is just plain text 😅. Please send me a Telegram sticker.",
+  "error_not_sticker": "This is plain text 😅. Send me a Telegram sticker or Premium emoji to get started.",
   "queue": "⏳ Bot is busy. You are in queue...",
   "turn": "Your turn has come! Let's start...",
   "cancel": "Cancel",
@@ -90,5 +90,8 @@
   "deep_link_promo": "🎁 You've received Premium features via promo code! Code: <code>{code}</code>",
   "deep_link_campaign": "🎊 <b>{name}</b> campaign — special features await you!",
   "welcome_after_lang_v1": "👋 Hello, <b>{name}</b>! <b>Welcome to TezEmojiBot!</b>\n\nSend any Telegram <b>sticker</b> or <b>premium emoji</b> — I'll convert it to your desired format.\n\n👇 To get started, send a sticker using the field below.",
-  "welcome_after_lang_v2": "👋 <b>{name}</b>, all set!\n\nSend me any <b>sticker</b> — I'll convert it in 5 seconds.\n\n✅ ZIP · TGS · GIF · WebP · MP4\n\n👇 Drop a sticker now!"
+  "welcome_after_lang_v2": "👋 <b>{name}</b>, all set!\n\nSend me any <b>sticker</b> — I'll convert it in 5 seconds.\n\n✅ ZIP · TGS · GIF · WebP · MP4\n\n👇 Drop a sticker now!",
+  "select_format_video": "📹 Video sticker! Which format do you want?",
+  "error_sent_photo": "🖼 That's a photo 😅. I only process stickers and Premium emojis.\n\nSend me a sticker or a t.me/addstickers/... link!",
+  "error_sent_media": "I only process stickers and Premium emojis 😅\n\nSend me a Telegram sticker or Premium emoji."
 }

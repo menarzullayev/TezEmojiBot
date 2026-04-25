@@ -3,9 +3,9 @@
   "help": "📖 <b>Yo'riqnoma:</b>\n\n1. Botga istalgan animatsiyali emoji yoki stiker yuboring.\n2. Kerakli formatni tanlang yoki 'Hammasi' tugmasini bosing.\n3. Bot faylni tayyorlab sizga yuboradi.\n\n<b>Formatlar haqida:</b>\n• <b>TGS</b>: Telegram original Lottie animatsiya fayli.\n• <b>ZIP</b>: TGS va JSON fayllari arxivi.\n• <b>WebP</b>: Telegram uchun animatsiyali stiker formati.\n• <b>GIF</b>: Har qanday messenjerda ishlaydigan animatsiya.\n• <b>MP4</b>: Video formatida (shaffof bo'lmagan fonda).\n\nBuyruqlar:\n/lang — Tilni o'zgartirish\n/format — Default formatni o'rnatish\n/quality — Sifat tanlash (Low/Medium/High)\n/tosticker — Rasm → Stikerlash\n/history — Oxirgi yuklashlar\n/stats — Statistikangiz\n/invite — Do'stlarni taklif qiling\n/help — Ushbu yo'riqnoma",
   "select_lang": "Iltimos, tilni tanlang:",
   "lang_updated": "Til muvaffaqiyatli o'zgartirildi: 🇺🇿 O'zbekcha",
-  "select_format": "Formatni tanlang:",
-  "select_format_default": "Formatni tanlang: <i>(default: <b>{fmt}</b>)</i>",
-  "select_format_static": "Statik stiker — PNG, WebP yoki ZIP tanlang:",
+  "select_format": "🎞 Animatsiyali stiker! Qaysi formatda yuklab olasiz?",
+  "select_format_default": "🎞 Animatsiyali stiker! <i>(default: <b>{fmt}</b>)</i>",
+  "select_format_static": "🖼 Statik stiker! Qaysi formatda yuklab olasiz?",
   "select_another": "Boshqa format ham kerakmi?",
   "batch_select_format": "<b>{count} ta emoji</b> aniqlandi — hammasi uchun format tanlang:",
   "batch_queued": "{count} ta emoji navbatga qo'shildi",
@@ -17,7 +17,7 @@
   "error_timeout": "❌ Vaqt tugadi. Keyinroq urinib ko'ring.",
   "error_too_large": "❌ Fayl juda katta (max 20 MB).",
   "error_unsupported": "❌ Qo'llab-quvvatlanmaydigan format.",
-  "error_not_sticker": "Bu oddiy matn 😅. Iltimos, menga Telegram stiker yuboring.",
+  "error_not_sticker": "Bu oddiy matn 😅. Boshlash uchun menga Telegram stiker yoki Premium emoji yuboring.",
   "queue": "⏳ Bot band. Navbatda turibsiz...",
   "turn": "Sizning navbatingiz keldi! Boshladik...",
   "cancel": "Bekor qilish",
@@ -90,5 +90,8 @@
   "deep_link_promo": "🎁 Promokod orqali sizga Premium imkoniyatlar sovg'a qilindi! Kod: <code>{code}</code>",
   "deep_link_campaign": "🎊 <b>{name}</b> aksiyasi — maxsus imkoniyatlar sizni kutmoqda!",
   "welcome_after_lang_v1": "👋 Salom, <b>{name}</b>! <b>TezEmojiBot'ga xush kelibsiz!</b>\n\nIstalgan Telegram <b>stiker</b> yoki <b>premium emoji</b> yuboring — men kerakli formatga o'girib beraman.\n\n👇 Boshlash uchun pastdagi maydon orqali bitta stiker yuboring.",
-  "welcome_after_lang_v2": "👋 <b>{name}</b>, tayyor!\n\nMenga istalgan <b>stiker</b> yuboring — 5 soniyada kerakli formatga o'girib beraman.\n\n✅ ZIP · TGS · GIF · WebP · MP4\n\n👇 Hoziroq bitta stiker tashlang!"
+  "welcome_after_lang_v2": "👋 <b>{name}</b>, tayyor!\n\nMenga istalgan <b>stiker</b> yuboring — 5 soniyada kerakli formatga o'girib beraman.\n\n✅ ZIP · TGS · GIF · WebP · MP4\n\n👇 Hoziroq bitta stiker tashlang!",
+  "select_format_video": "📹 Video stiker! Qaysi formatda yuklab olasiz?",
+  "error_sent_photo": "🖼 Bu rasm 😅. Men faqat stiker va Premium emoji-larni qayta ishlayman.\n\nMenga stiker yuboring yoki t.me/addstickers/... havola yuporing!",
+  "error_sent_media": "Men faqat stiker va Premium emoji-larni qayta ishlayman 😅\n\nMenga Telegram stiker yoki Premium emoji yuboring."
 }

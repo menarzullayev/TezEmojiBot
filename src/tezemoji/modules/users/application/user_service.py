@@ -308,35 +308,34 @@ def build_batch_keyboard(batch_uuid: str) -> InlineKeyboardMarkup:
         "emoji": "5368324170671202286",
     }
     def btn(label: str, fmt: str) -> InlineKeyboardButton:
-        return InlineKeyboardButton(text=label, callback_data=f"bfmt:{fmt}:{batch_uuid}", icon_custom_emoji_id=icons[fmt])
+        return InlineKeyboardButton(text=label, callback_data=f"bfmt:{fmt}:{batch_uuid}")
     return InlineKeyboardMarkup(inline_keyboard=[
         [btn("ZIP", "zip"), btn("GIF", "gif"), btn("MP4", "mp4")],
         [btn("WebP", "webp"), btn("PNG", "png"), btn("APNG", "apng")],
         [btn("Emoji", "emoji")],
-        [InlineKeyboardButton(text="ALL", callback_data=f"bfmt:all:{batch_uuid}", icon_custom_emoji_id="5348095454527635884")],
+        [InlineKeyboardButton(text="ALL", callback_data=f"bfmt:all:{batch_uuid}")],
     ])
 
 
 def build_format_keyboard(sticker_id: str, lang: str, sticker_type: str, set_name: str | None, preferred_fmt: str | None) -> InlineKeyboardMarkup:
     icons = {
-        "zip":   "5778672437122045013",
-        "tgs":   "5944777041709633960",
-        "gif":   "5944777041709633960",
-        "webp":  "6030466823290360017",
-        "mp4":   "5258077307985207053",
-        "png":   "6030466823290360017",
-        "apng":  "6030466823290360017",
+        "zip":   config.EMOJI_TO_ID["📦"],
+        "tgs":   config.EMOJI_TO_ID["🎞"],
+        "gif":   config.EMOJI_TO_ID["🎞"],
+        "webp":  config.EMOJI_TO_ID["🖼"],
+        "mp4":   config.EMOJI_TO_ID["📹"],
+        "png":   config.EMOJI_TO_ID["🖼"],
+        "apng":  config.EMOJI_TO_ID["🖼"],
         "emoji": "5368324170671202286",
     }
 
     def btn(text: str, fmt: str) -> InlineKeyboardButton:
         label = f"★ {text}" if preferred_fmt == fmt else text
-        return InlineKeyboardButton(text=label, callback_data=f"fmt:{fmt}:{sticker_id}", icon_custom_emoji_id=icons.get(fmt, ""))
+        return InlineKeyboardButton(text=label, callback_data=f"fmt:{fmt}:{sticker_id}")
 
     all_btn = InlineKeyboardButton(
         text="★ ALL" if preferred_fmt else "ALL",
         callback_data=f"fmt:all:{sticker_id}",
-        icon_custom_emoji_id="5348095454527635884",
     )
     if sticker_type == "static_webp":
         rows = [
@@ -358,16 +357,17 @@ def build_format_keyboard(sticker_id: str, lang: str, sticker_type: str, set_nam
         rows.append([InlineKeyboardButton(
             text=texts.get_text("pack_btn", lang),
             callback_data=f"pack_preview:{set_name}",
-            icon_custom_emoji_id="5778672437122045013",
         )])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
 def build_format_selection_view(lang: str, sticker_id: str, sticker_type: str, set_name: str | None, preferred_fmt: str | None) -> dict:
-    if sticker_type == "static_webp":
-        prompt = texts.get_text("select_format_static", lang)
-    elif preferred_fmt:
+    if preferred_fmt:
         prompt = texts.get_text("select_format_default", lang, fmt=preferred_fmt.upper())
+    elif sticker_type == "static_webp":
+        prompt = texts.get_text("select_format_static", lang)
+    elif sticker_type == "webm":
+        prompt = texts.get_text("select_format_video", lang)
     else:
         prompt = texts.get_text("select_format", lang)
     return {

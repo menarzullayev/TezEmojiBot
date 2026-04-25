@@ -34,11 +34,10 @@ def process_sticker_task(
     self,
     chat_id,
     message_id,
+    file_id,
     sticker_type,
-    raw_path,
     formats_to_do,
     sticker_id,
-    workspace,
     lang,
     set_name=None,
     show_reselect=True,
@@ -47,6 +46,7 @@ def process_sticker_task(
 ):
     tracer = trace.get_tracer(__name__)
     t0 = time.monotonic()
+    workspace = None
     try:
         with tracer.start_as_current_span("process_sticker", attributes={
             "chat_id": str(chat_id),
@@ -57,18 +57,32 @@ def process_sticker_task(
         }):
             run_async_task(
                 _async_process_sticker,
-                chat_id, message_id, sticker_type, raw_path, formats_to_do, sticker_id, workspace, lang, set_name, show_reselect, quality, idem_key
+                chat_id, message_id, file_id, sticker_type, formats_to_do, sticker_id, lang, set_name, show_reselect, quality, idem_key
             )
             tasks_total.labels(task_type="sticker", status="success").inc()
             task_duration_seconds.labels(task_type="sticker").observe(time.monotonic() - t0)
     except SoftTimeLimitExceeded:
         tasks_total.labels(task_type="sticker", status="timeout").inc()
-        if os.path.exists(workspace):
+        if workspace and os.path.exists(workspace):
             shutil.rmtree(workspace)
         raise
     except Exception:
         tasks_total.labels(task_type="sticker", status="error").inc()
         raise
+
+
+async def _edit_or_send(bot: Bot, chat_id: int, message_id: int | None, text: str) -> None:
+    """Edit processing message to show error/result, falling back to a new message."""
+    if message_id:
+        try:
+            await bot.edit_message_text(
+                text=text, chat_id=chat_id, message_id=message_id,
+                reply_markup=None, parse_mode="HTML",
+            )
+            return
+        except Exception:
+            pass
+    await bot.send_message(chat_id, text, parse_mode="HTML")
 
 
 async def _publish_sticker_converted(user_id: int, sticker_id: str, fmt: str, quality: str) -> None:
@@ -96,18 +110,21 @@ async def _async_process_sticker(
     redis,
     chat_id,
     message_id,
+    file_id,
     sticker_type,
-    raw_path,
     formats_to_do,
     sticker_id,
-    workspace,
     lang,
     set_name=None,
     show_reselect=True,
     quality="medium",
     idem_key: str | None = None,
 ):
+    from tezemoji.modules.processing.infrastructure.processor import create_workspace, detect_sticker_type
+
     bot = Bot(token=config.BOT_TOKEN)
+    workspace = create_workspace()
+    raw_path = os.path.join(workspace, "raw_input.tgs")
 
     async def update_progress(percent, current_format=None):
         bar = texts.get_progress_bar(percent)
@@ -120,6 +137,11 @@ async def _async_process_sticker(
             pass
 
     try:
+        await update_progress(15)
+        tg_file = await bot.get_file(file_id)
+        await bot.download_file(tg_file.file_path or "", raw_path)
+        sticker_type = detect_sticker_type(raw_path) or sticker_type
+
         await processing_service.convert_sticker_formats(
             sticker_type,
             raw_path,
@@ -145,6 +167,7 @@ async def _async_process_sticker(
             text=texts.get_text("done", lang),
             chat_id=chat_id,
             message_id=message_id,
+            reply_markup=None,
             parse_mode="HTML",
         )
 
@@ -165,7 +188,7 @@ async def _async_process_sticker(
 
     except TimeoutError:
         logger.error("Celery sticker task timeout")
-        await bot.send_message(chat_id, texts.get_text("error_timeout", lang), parse_mode="HTML")
+        await _edit_or_send(bot, chat_id, message_id, texts.get_text("error_timeout", lang))
     except Exception as e:
         logger.error("Celery sticker task error: {}", e)
         err_str = str(e).lower()
@@ -175,7 +198,7 @@ async def _async_process_sticker(
             msg = texts.get_text("error_unsupported", lang)
         else:
             msg = texts.get_text("error", lang, error=str(e)[:120])
-        await bot.send_message(chat_id, msg, parse_mode="HTML")
+        await _edit_or_send(bot, chat_id, message_id, msg)
     finally:
         if os.path.exists(workspace):
             shutil.rmtree(workspace)
@@ -189,19 +212,17 @@ async def _async_process_sticker(
 
 
 @app.task(bind=True)
-def process_video_to_webm_task(self, chat_id, message_id, raw_path, workspace, lang):
+def process_video_to_webm_task(self, chat_id, message_id, file_id, lang):
     t0 = time.monotonic()
     try:
         run_async_task(
             _async_process_video,
-            chat_id, message_id, raw_path, workspace, lang
+            chat_id, message_id, file_id, lang
         )
         tasks_total.labels(task_type="video", status="success").inc()
         task_duration_seconds.labels(task_type="video").observe(time.monotonic() - t0)
     except SoftTimeLimitExceeded:
         tasks_total.labels(task_type="video", status="timeout").inc()
-        if os.path.exists(workspace):
-            shutil.rmtree(workspace)
         raise
     except Exception:
         tasks_total.labels(task_type="video", status="error").inc()
@@ -236,8 +257,12 @@ async def _async_dispatch_broadcasts(redis) -> None:
         await bot.session.close()
 
 
-async def _async_process_video(redis, chat_id, message_id, raw_path, workspace, lang):
+async def _async_process_video(redis, chat_id, message_id, file_id, lang):
+    from tezemoji.modules.processing.infrastructure.processor import create_workspace
+
     bot = Bot(token=config.BOT_TOKEN)
+    workspace = create_workspace()
+    raw_path = os.path.join(workspace, "raw_video")
 
     async def update_progress(percent):
         bar = texts.get_progress_bar(percent)
@@ -248,31 +273,39 @@ async def _async_process_video(redis, chat_id, message_id, raw_path, workspace, 
             pass
 
     try:
+        await update_progress(15)
+        tg_file = await bot.get_file(file_id)
+        await bot.download_file(tg_file.file_path or "", raw_path)
+
         await update_progress(30)
         success, output_path = await processing_service.convert_video_message(raw_path, workspace)
 
         if success and os.path.exists(output_path):
             await update_progress(90)
             size_str = processing_service.format_size(output_path)
-            caption = f"{texts.get_text('video_done', lang)}\n💾 {size_str}" if size_str else texts.get_text("video_done", lang)
+            caption_parts = [texts.get_text("video_done", lang)]
+            if size_str:
+                caption_parts.append(f"💾 {size_str}")
+            caption_parts.append(f"📥 @{config.BOT_USERNAME.lstrip('@')}")
             await bot.send_document(
                 chat_id,
                 FSInputFile(output_path, filename="video_sticker.webm"),
-                caption=caption,
+                caption="\n".join(caption_parts),
                 parse_mode="HTML",
             )
             await bot.edit_message_text(
                 text=texts.get_text("done", lang),
                 chat_id=chat_id,
                 message_id=message_id,
+                reply_markup=None,
                 parse_mode="HTML",
             )
         else:
-            await bot.send_message(chat_id, texts.get_text("video_error", lang), parse_mode="HTML")
+            await _edit_or_send(bot, chat_id, message_id, texts.get_text("video_error", lang))
 
     except Exception as e:
         logger.error("Celery video task error: {}", e)
-        await bot.send_message(chat_id, texts.get_text("error", lang, error=str(e)[:120]), parse_mode="HTML")
+        await _edit_or_send(bot, chat_id, message_id, texts.get_text("error", lang, error=str(e)[:120]))
     finally:
         if os.path.exists(workspace):
             shutil.rmtree(workspace)

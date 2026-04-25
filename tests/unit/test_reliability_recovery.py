@@ -43,4 +43,5 @@ async def test_file_id_recovery_from_telegram(mock_bot, mock_db_conn):
         # Qayta tiklangan ID bilan processing boshlanganini tekshiramiz
         mock_proc.assert_called_once()
         args = mock_proc.call_args[0]
-        assert args[3] == "recovered_file_id_456"
+        # New signature: process_selected_format(callback, fmt, file_id, sticker_id, lang, set_name)
+        assert args[2] == "recovered_file_id_456"

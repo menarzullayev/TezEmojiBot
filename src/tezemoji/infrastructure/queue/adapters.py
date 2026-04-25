@@ -12,11 +12,10 @@ class CeleryTaskQueueAdapter:
         self,
         chat_id: int,
         msg_id: int,
+        file_id: str,
         sticker_type: str,
-        raw_path: str,
         formats: list[str],
         sticker_id: str,
-        workspace: str,
         lang: str,
         set_name: str | None,
         show_reselect: bool,
@@ -25,17 +24,16 @@ class CeleryTaskQueueAdapter:
     ) -> None:
         from tezemoji.runtime.tasks import process_sticker_task
         process_sticker_task.delay(
-            chat_id, msg_id, sticker_type, raw_path, formats,
-            sticker_id, workspace, lang, set_name, show_reselect, quality, idem_key,
+            chat_id, msg_id, file_id, sticker_type, formats,
+            sticker_id, lang, set_name, show_reselect, quality, idem_key,
         )
 
     def enqueue_video(
         self,
         chat_id: int,
         msg_id: int,
-        raw_path: str,
-        workspace: str,
+        file_id: str,
         lang: str,
     ) -> None:
         from tezemoji.runtime.tasks import process_video_to_webm_task
-        process_video_to_webm_task.delay(chat_id, msg_id, raw_path, workspace, lang)
+        process_video_to_webm_task.delay(chat_id, msg_id, file_id, lang)

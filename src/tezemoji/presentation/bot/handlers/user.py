@@ -5,7 +5,6 @@ import json
 import os
 import random
 import re
-import shutil
 import uuid
 import zipfile
 
@@ -52,7 +51,6 @@ from tezemoji.modules.processing.application.processing_service import resolve_o
 from tezemoji.modules.processing.infrastructure.processor import (
     clean_up_folder,
     create_workspace,
-    detect_sticker_type,
 )
 from tezemoji.modules.shared import manager, texts
 from tezemoji.modules.users.application import user_service
@@ -357,7 +355,7 @@ async def handle_custom_emoji_msg(message: types.Message, bot: Bot):
 
 
 @router.callback_query(F.data.startswith("bfmt:"))
-async def handle_batch_format(callback: CallbackQuery, bot: Bot):
+async def handle_batch_format(callback: CallbackQuery):
     if not callback.data or not isinstance(callback.message, types.Message):
         return
     _, fmt, batch_uuid = callback.data.split(":", 2)
@@ -394,43 +392,35 @@ async def handle_batch_format(callback: CallbackQuery, bot: Bot):
     except Exception:
         pass
 
+    quality = await _get_quality(callback.from_user.id)
     for emoji_info in emojis:
         sticker_id = emoji_info["id"]
         file_id    = emoji_info["file_id"]
         set_name   = emoji_info.get("set_name")
+        stype      = emoji_info.get("sticker_type", "tgs")
 
         status_msg = await callback.message.answer(
             texts.get_text("processing", lang, progress_bar=texts.get_progress_bar(10), percent=10),
             parse_mode="HTML",
         )
-        workspace = create_workspace()
-        raw_path = os.path.join(workspace, "raw_input.tgs")
 
         try:
-            file = await bot.get_file(file_id)
-            await bot.download_file(file.file_path or "", raw_path)
-            actual_type = detect_sticker_type(raw_path)
-            formats_to_do = resolve_output_formats(actual_type, fmt)
-            quality = await _get_quality(callback.from_user.id)
-
+            formats_to_do = resolve_output_formats(stype, fmt)
             idem_key = make_key(callback.from_user.id, sticker_id, fmt)
             if not await check_and_reserve(config.redis_client, idem_key):
                 await status_msg.edit_text(texts.get_text("processing_shared", lang), parse_mode="HTML")
-                if os.path.exists(workspace):
-                    shutil.rmtree(workspace)
                 continue
 
             container.task_queue().enqueue_sticker(
                 callback.message.chat.id,
                 status_msg.message_id,
-                actual_type,
-                raw_path,
+                file_id,
+                stype,
                 formats_to_do,
                 sticker_id,
-                workspace,
                 lang,
                 set_name,
-                False,  # show_reselect=False — batch uchun takroriy keyboard yo'q
+                False,
                 quality,
                 idem_key,
             )
@@ -448,14 +438,15 @@ async def handle_sticker_msg(message: types.Message):
     sticker = message.sticker
     logger.info("🎨 Sticker: user_id={}, id={}", message.from_user.id, sticker.file_unique_id)
 
-    await user_repository.upsert_user(
-        message.from_user.id,
-        username=message.from_user.username,
-        first_name=message.from_user.first_name
+    lang, preferred_fmt, _ = await asyncio.gather(
+        get_lang(message.from_user.id),
+        user_repository.get_preferred_format(message.from_user.id),
+        user_repository.upsert_user(
+            message.from_user.id,
+            username=message.from_user.username,
+            first_name=message.from_user.first_name,
+        ),
     )
-
-    lang = await get_lang(message.from_user.id)
-    preferred_fmt = await user_repository.get_preferred_format(message.from_user.id)
     await analytics_repository.log_emoji_usage(sticker.file_unique_id)
 
     if sticker.is_animated:
@@ -471,7 +462,7 @@ async def handle_sticker_msg(message: types.Message):
 
 
 @router.message(F.video | F.animation | (F.document.mime_type.startswith("video/")))
-async def handle_video_msg(message: types.Message, bot: Bot):
+async def handle_video_msg(message: types.Message):
     if not message.from_user:
         return
     logger.info("🎬 Video: user_id={}", message.from_user.id)
@@ -491,23 +482,14 @@ async def handle_video_msg(message: types.Message, bot: Bot):
         texts.get_text("processing_video", lang, progress_bar=texts.get_progress_bar(10), percent=10),
         parse_mode="HTML"
     )
-    workspace = create_workspace()
 
     try:
-        file_info = await bot.get_file(file_obj.file_id)
-        raw_path = os.path.join(workspace, "raw_video")
-        file_path = file_info.file_path or ""
-        await bot.download_file(file_path, raw_path)
-
         container.task_queue().enqueue_video(
-            message.chat.id, status_msg.message_id, raw_path, workspace, lang
+            message.chat.id, status_msg.message_id, file_obj.file_id, lang
         )
     except Exception as e:
         logger.error("Error in handle_video_msg: {}", e)
         await status_msg.edit_text(texts.get_text("error", lang, error=str(e)), parse_mode="HTML")
-        if os.path.exists(workspace):
-            import shutil
-            shutil.rmtree(workspace)
 
 
 # ─── /quality — Sifat tanlash ────────────────────────────────────────────────
@@ -644,8 +626,18 @@ async def cmd_tosticker_receive(message: types.Message, bot: Bot, state: FSMCont
 
 @router.message()
 async def handle_any_msg(message: types.Message):
-    user_id = message.from_user.id if message.from_user else None
-    logger.debug("Unknown message: user_id={}, content_type={}", user_id, message.content_type)
+    if not message.from_user:
+        return
+    user_id = message.from_user.id
+    content_type = message.content_type
+    logger.debug("Unknown message: user_id={}, content_type={}", user_id, content_type)
+    lang = await get_lang(user_id)
+    if message.photo:
+        await message.reply(texts.get_text("error_sent_photo", lang), parse_mode="HTML")
+    elif message.text and not message.text.startswith("/"):
+        await message.reply(texts.get_text("error_not_sticker", lang), parse_mode="HTML")
+    elif content_type not in ("sticker", "text"):
+        await message.reply(texts.get_text("error_sent_media", lang), parse_mode="HTML")
 
 
 # ─── Format Selection Keyboard ───────────────────────────────────────────────
@@ -659,7 +651,10 @@ async def show_format_selection(
     set_name: str | None = None,
     preferred_fmt: str | None = None,
 ):
-    await user_repository.save_file_info(sticker_id, sticker.file_id, getattr(sticker, "set_name", None))
+    await asyncio.gather(
+        user_repository.save_file_info(sticker_id, sticker.file_id, getattr(sticker, "set_name", None)),
+        config.redis_client.setex(f"stype:{sticker_id}", 86400, sticker_type),
+    )
     view = user_service.build_format_selection_view(lang, sticker_id, sticker_type, set_name, preferred_fmt)
     await message.reply(view["text"], reply_markup=view["reply_markup"], parse_mode="HTML")
 
@@ -731,11 +726,8 @@ async def handle_format_selection(callback: CallbackQuery, bot: Bot):
                 logger.warning("Invalid cache {}:{}. Error: {}. Clearing...", sticker_id, fmt, e)
                 await cache_repository.delete_cached_file(sticker_id, fmt)
 
-    if config.render_semaphore.locked():
-        await callback.answer(texts.get_text("queue", lang), show_alert=False)
-
     task = asyncio.create_task(
-        process_selected_format(callback, bot, fmt, file_id, sticker_id, lang, set_name)
+        process_selected_format(callback, fmt, file_id, sticker_id, lang, set_name)
     )
     manager.register_task(callback.from_user.id, task)
     await callback.answer()
@@ -754,8 +746,7 @@ async def handle_cancel(callback: CallbackQuery):
 
 # ─── Core Processing ─────────────────────────────────────────────────────────
 
-async def process_selected_format(callback, bot, fmt, file_id, sticker_id, lang, set_name=None):
-    workspace = create_workspace()
+async def process_selected_format(callback, fmt, file_id, sticker_id, lang, set_name=None):
     cancel_kb = InlineKeyboardMarkup(inline_keyboard=[[
         InlineKeyboardButton(
             text=texts.get_text("cancel", lang),
@@ -770,63 +761,45 @@ async def process_selected_format(callback, bot, fmt, file_id, sticker_id, lang,
         parse_mode="HTML",
     )
 
-    async with config.render_semaphore:
-        try:
-            await status_msg.edit_text(
-                texts.get_text("processing", lang, progress_bar=texts.get_progress_bar(20), percent=20),
-                reply_markup=cancel_kb, parse_mode="HTML",
-            )
-            raw_path = os.path.join(workspace, "raw_input.tgs")
-            
-            # ─── Concurrency Lock (Deduplication) ───────────────────────────
-            # Atomar ravishda lock'ni tekshirish va o'rnatish (Race condition'ni oldini oladi)
-            lock_key = f"proc_lock:{sticker_id}:{fmt}"
-            is_locked = await config.redis_client.set(lock_key, "locked", ex=120, nx=True)
-            
-            if not is_locked:
-                logger.info("⏳ Processing already in progress for {}:{}", sticker_id, fmt)
-                await status_msg.edit_text(texts.get_text("processing_shared", lang), parse_mode="HTML")
-                if os.path.exists(workspace):
-                    shutil.rmtree(workspace)
-                return
-            # ───────────────────────────────────────────────────────────────
+    try:
+        lock_key = f"proc_lock:{sticker_id}:{fmt}"
+        is_locked = await config.redis_client.set(lock_key, "locked", ex=120, nx=True)
+        if not is_locked:
+            logger.info("⏳ Processing already in progress for {}:{}", sticker_id, fmt)
+            await status_msg.edit_text(texts.get_text("processing_shared", lang), parse_mode="HTML")
+            return
 
-            file = await bot.get_file(file_id)
-            await bot.download_file(file.file_path or "", raw_path)
+        idem_key = make_key(callback.from_user.id, sticker_id, fmt)
+        if not await check_and_reserve(config.redis_client, idem_key):
+            await status_msg.edit_text(texts.get_text("processing_shared", lang), parse_mode="HTML")
+            await config.redis_client.delete(lock_key)
+            return
 
-            sticker_type = detect_sticker_type(raw_path)
+        stype_raw = await config.redis_client.get(f"stype:{sticker_id}")
+        sticker_type = (stype_raw.decode() if isinstance(stype_raw, bytes) else stype_raw) or "tgs"
+        formats_to_do = resolve_output_formats(sticker_type, fmt)
+        quality = await _get_quality(callback.from_user.id)
 
-            formats_to_do = resolve_output_formats(sticker_type, fmt)
-            quality = await _get_quality(callback.from_user.id)
+        container.task_queue().enqueue_sticker(
+            callback.message.chat.id,
+            status_msg.message_id,
+            file_id,
+            sticker_type,
+            formats_to_do,
+            sticker_id,
+            lang,
+            set_name,
+            True,
+            quality,
+            idem_key,
+        )
 
-            idem_key = make_key(callback.from_user.id, sticker_id, fmt)
-            if not await check_and_reserve(config.redis_client, idem_key):
-                await status_msg.edit_text(texts.get_text("processing_shared", lang), parse_mode="HTML")
-                if os.path.exists(workspace):
-                    shutil.rmtree(workspace)
-                return
-
-            container.task_queue().enqueue_sticker(
-                callback.message.chat.id,
-                status_msg.message_id,
-                sticker_type,
-                raw_path,
-                formats_to_do,
-                sticker_id,
-                workspace,
-                lang,
-                set_name,
-                True,
-                quality,
-                idem_key,
-            )
-
-        except Exception as e:
-            logger.exception("Error in process_selected_format")
-            await callback.message.answer(
-                texts.get_text("error", lang, error=str(e)), parse_mode="HTML"
-            )
-            manager.unregister_task(callback.from_user.id)
+    except Exception as e:
+        logger.exception("Error in process_selected_format")
+        await callback.message.answer(
+            texts.get_text("error", lang, error=str(e)), parse_mode="HTML"
+        )
+        manager.unregister_task(callback.from_user.id)
 
 
 # ─── Pack Preview & Download ─────────────────────────────────────────────────
@@ -930,7 +903,7 @@ async def handle_pack_download(callback: CallbackQuery, bot: Bot):
 
 @router.message(F.text, Onboarding.ready)
 async def handle_text_fallback(message: types.Message):
-    """Contextual error handling: user sent text instead of a sticker/emoji."""
+    """Contextual error handling: user sent text instead of a sticker/emoji in ready state."""
     if not message.text or not message.from_user:
         return
     if message.text.startswith("/"):
