@@ -20,7 +20,7 @@ from tezemoji.infrastructure.db.repositories import (
     user_repository,
 )
 from tezemoji.infrastructure.interfaces import IAuditRepository
-from tezemoji.modules.admin.application import admin_service
+from tezemoji.infrastructure.container import container
 from tezemoji.modules.shared.texts import apply_premium_emojis
 
 router = Router()
@@ -105,10 +105,10 @@ def _parse_message_as_payload(message: types.Message) -> dict | None:
 
 @router.message(Command("admin"))
 async def cmd_admin(message: types.Message):
-    if not message.from_user or not admin_service.is_admin(message.from_user.id):
+    if not message.from_user or not container.admin_service().is_admin(message.from_user.id):
         return
-    stats = await admin_service.get_admin_dashboard()
-    await message.answer(admin_service.build_admin_dashboard_text(stats), parse_mode="HTML")
+    stats = await container.admin_service().get_admin_dashboard()
+    await message.answer(container.admin_service().build_admin_dashboard_text(stats), parse_mode="HTML")
     logger.info("Admin panel: user_id={}", message.from_user.id)
 
 
@@ -116,9 +116,9 @@ async def cmd_admin(message: types.Message):
 
 @router.message(Command("ban"))
 async def cmd_ban(message: types.Message):
-    if not message.from_user or not admin_service.is_admin(message.from_user.id):
+    if not message.from_user or not container.admin_service().is_admin(message.from_user.id):
         return
-    result = await admin_service.ban_user_from_command(message.text, message.from_user.id)
+    result = await container.admin_service().ban_user_from_command(message.text, message.from_user.id)
     await message.answer(result["text"], parse_mode="HTML")
     if result["ok"]:
         logger.info("Admin ban: admin={}, user={}", message.from_user.id, result["user_id"])
@@ -128,9 +128,9 @@ async def cmd_ban(message: types.Message):
 
 @router.message(Command("unban"))
 async def cmd_unban(message: types.Message):
-    if not message.from_user or not admin_service.is_admin(message.from_user.id):
+    if not message.from_user or not container.admin_service().is_admin(message.from_user.id):
         return
-    result = await admin_service.unban_user_from_command(message.text, admin_id=message.from_user.id)
+    result = await container.admin_service().unban_user_from_command(message.text, admin_id=message.from_user.id)
     await message.answer(result["text"], parse_mode="HTML")
     if result["ok"]:
         logger.info("Admin unban: admin={}, user={}", message.from_user.id, result["user_id"])
@@ -140,9 +140,9 @@ async def cmd_unban(message: types.Message):
 
 @router.message(Command("user"))
 async def cmd_user_profile(message: types.Message):
-    if not message.from_user or not admin_service.is_admin(message.from_user.id):
+    if not message.from_user or not container.admin_service().is_admin(message.from_user.id):
         return
-    result = await admin_service.get_user_profile_view(message.text)
+    result = await container.admin_service().get_user_profile_view(message.text)
     await message.answer(result["text"], parse_mode="HTML")
 
 
@@ -150,10 +150,10 @@ async def cmd_user_profile(message: types.Message):
 
 @router.message(Command("server"))
 async def cmd_server(message: types.Message):
-    if not message.from_user or not admin_service.is_admin(message.from_user.id):
+    if not message.from_user or not container.admin_service().is_admin(message.from_user.id):
         return
-    snapshot = await admin_service.get_enhanced_health_snapshot()
-    await message.answer(admin_service.build_server_health_text(snapshot), parse_mode="HTML")
+    snapshot = await container.admin_service().get_enhanced_health_snapshot()
+    await message.answer(container.admin_service().build_server_health_text(snapshot), parse_mode="HTML")
     logger.info("/server: admin={}", message.from_user.id)
 
 
@@ -161,11 +161,11 @@ async def cmd_server(message: types.Message):
 
 @router.message(Command("broadcast"))
 async def cmd_broadcast(message: types.Message, state: FSMContext, bot: Bot):
-    if not message.from_user or not admin_service.is_admin(message.from_user.id):
+    if not message.from_user or not container.admin_service().is_admin(message.from_user.id):
         return
 
     # Backward compat: /broadcast text → send immediately
-    inline_text = admin_service.parse_broadcast_text(message.text)
+    inline_text = container.admin_service().parse_broadcast_text(message.text)
     if inline_text:
         # Offset adjustment: remove "/broadcast " prefix length from entity offsets
         match = re.match(r"/broadcast\s*", message.text or "")
@@ -181,11 +181,11 @@ async def cmd_broadcast(message: types.Message, state: FSMContext, bot: Bot):
                 entities.append(d)
 
         user_ids = await user_repository.get_all_active_user_ids()
-        status_msg = await message.answer(admin_service.build_broadcast_prompt(len(user_ids)), parse_mode="HTML")
+        status_msg = await message.answer(container.admin_service().build_broadcast_prompt(len(user_ids)), parse_mode="HTML")
         payload = {"type": "text", "text": inline_text, "file_id": None, "entities": entities, "buttons": []}
-        result = await admin_service.execute_broadcast(bot, payload, user_ids)
+        result = await container.admin_service().execute_broadcast(bot, payload, user_ids)
         await status_msg.edit_text(
-            admin_service.build_broadcast_result(result["success"], result["failed"], result["total"]),
+            container.admin_service().build_broadcast_result(result["success"], result["failed"], result["total"]),
             parse_mode="HTML",
         )
         logger.info("Broadcast: admin={}, sent={}, failed={}", message.from_user.id, result["success"], result["failed"])
@@ -213,7 +213,7 @@ async def cancel_broadcast(message: types.Message, state: FSMContext):
 
 @router.callback_query(F.data.startswith("bclang:"), BroadcastStates.waiting_lang_selection)
 async def handle_bclang_toggle(callback: types.CallbackQuery, state: FSMContext):
-    if not callback.from_user or not admin_service.is_admin(callback.from_user.id):
+    if not callback.from_user or not container.admin_service().is_admin(callback.from_user.id):
         return
     if not callback.data:
         return
@@ -255,7 +255,7 @@ async def handle_bclang_toggle(callback: types.CallbackQuery, state: FSMContext)
 
 @router.message(BroadcastStates.waiting_dynamic_content)
 async def handle_broadcast_dynamic_content(message: types.Message, state: FSMContext, bot: Bot):
-    if not message.from_user or not admin_service.is_admin(message.from_user.id):
+    if not message.from_user or not container.admin_service().is_admin(message.from_user.id):
         await state.clear()
         return
 
@@ -289,11 +289,11 @@ async def handle_broadcast_dynamic_content(message: types.Message, state: FSMCon
         total_users = sum(len(users) for users in grouped_users.values())
         
         # Dispatch background task
-        task_id = await admin_service.start_background_segmented_broadcast(payloads, grouped_users, message.from_user.id)
+        task_id = await container.admin_service().start_background_segmented_broadcast(payloads, grouped_users, message.from_user.id)
         
         # Initial status message
         status_msg = await message.answer(
-            admin_service.build_live_broadcast_progress_text({"status": "starting", "total": total_users}),
+            container.admin_service().build_live_broadcast_progress_text({"status": "starting", "total": total_users}),
             parse_mode="HTML"
         )
         
@@ -313,7 +313,7 @@ async def handle_broadcast_dynamic_content(message: types.Message, state: FSMCon
             # Update UI only if progress changed or it's done
             if current_percent != last_percent or progress.get("status") != "running":
                 await status_msg.edit_text(
-                    admin_service.build_live_broadcast_progress_text(progress),
+                    container.admin_service().build_live_broadcast_progress_text(progress),
                     parse_mode="HTML"
                 )
                 last_percent = current_percent
@@ -328,10 +328,10 @@ async def handle_broadcast_dynamic_content(message: types.Message, state: FSMCon
 
 @router.message(Command("schedbroadcast"))
 async def cmd_sched_broadcast(message: types.Message, state: FSMContext):
-    if not message.from_user or not admin_service.is_admin(message.from_user.id):
+    if not message.from_user or not container.admin_service().is_admin(message.from_user.id):
         return
 
-    parsed = admin_service.parse_schedbroadcast_args(message.text)
+    parsed = container.admin_service().parse_schedbroadcast_args(message.text)
     if not parsed["ok"]:
         await message.answer(parsed["text"], parse_mode="HTML")
         return
@@ -355,7 +355,7 @@ async def cancel_sched_broadcast(message: types.Message, state: FSMContext):
 
 @router.message(BroadcastStates.waiting_sched_content)
 async def handle_sched_broadcast_content(message: types.Message, state: FSMContext):
-    if not message.from_user or not admin_service.is_admin(message.from_user.id):
+    if not message.from_user or not container.admin_service().is_admin(message.from_user.id):
         await state.clear()
         return
 
@@ -387,10 +387,10 @@ async def handle_sched_broadcast_content(message: types.Message, state: FSMConte
 
 @router.message(Command("errors"))
 async def cmd_errors(message: types.Message):
-    if not message.from_user or not admin_service.is_admin(message.from_user.id):
+    if not message.from_user or not container.admin_service().is_admin(message.from_user.id):
         return
-    errors = admin_service.get_recent_error_payload(10)
-    await message.answer(admin_service.build_errors_text(errors), parse_mode="HTML")
+    errors = container.admin_service().get_recent_error_payload(10)
+    await message.answer(container.admin_service().build_errors_text(errors), parse_mode="HTML")
     logger.info("/errors: admin={}, xatolar_soni={}", message.from_user.id, len(errors))
 
 
@@ -398,13 +398,13 @@ async def cmd_errors(message: types.Message):
 
 @router.message(Command("ping"))
 async def cmd_ping(message: types.Message):
-    if not message.from_user or not admin_service.is_admin(message.from_user.id):
+    if not message.from_user or not container.admin_service().is_admin(message.from_user.id):
         return
     start = time.time()
     msg = await message.answer(apply_premium_emojis("🏓 Pong!"))
     latency = round((time.time() - start) * 1000)
-    snapshot = await admin_service.get_runtime_health_snapshot()
-    await msg.edit_text(admin_service.build_ping_text(snapshot, latency), parse_mode="HTML")
+    snapshot = await container.admin_service().get_runtime_health_snapshot()
+    await msg.edit_text(container.admin_service().build_ping_text(snapshot, latency), parse_mode="HTML")
     logger.info("/ping: latency={}ms, mem={}MB, uptime={}", latency, snapshot["memory_mb"], snapshot["uptime"])
 
 
@@ -412,7 +412,7 @@ async def cmd_ping(message: types.Message):
 
 @router.message(Command("clearcache"))
 async def cmd_clear_cache(message: types.Message):
-    if not message.from_user or not admin_service.is_admin(message.from_user.id):
+    if not message.from_user or not container.admin_service().is_admin(message.from_user.id):
         return
     await cache_repository.clear_cache()
     await message.answer("🧹 Barcha kesh (Redis + SQLite) muvaffaqiyatli tozalandi!", parse_mode="HTML")
@@ -422,9 +422,9 @@ async def cmd_clear_cache(message: types.Message):
 
 @router.message(Command("givepremium"))
 async def cmd_give_premium(message: types.Message):
-    if not message.from_user or not admin_service.is_admin(message.from_user.id):
+    if not message.from_user or not container.admin_service().is_admin(message.from_user.id):
         return
-    result = await admin_service.grant_premium_from_command(message.text, admin_id=message.from_user.id)
+    result = await container.admin_service().grant_premium_from_command(message.text, admin_id=message.from_user.id)
     await message.answer(result["text"], parse_mode="HTML")
     if result["ok"]:
         logger.info("Admin givepremium: admin={}, user={}, months={}, days={}",
@@ -435,9 +435,9 @@ async def cmd_give_premium(message: types.Message):
 
 @router.message(Command("genpromo"))
 async def cmd_gen_promo(message: types.Message):
-    if not message.from_user or not admin_service.is_admin(message.from_user.id):
+    if not message.from_user or not container.admin_service().is_admin(message.from_user.id):
         return
-    result = await admin_service.create_promo_from_command(message.text, message.from_user.id)
+    result = await container.admin_service().create_promo_from_command(message.text, message.from_user.id)
     await message.answer(result["text"], parse_mode="HTML")
     if result["ok"]:
         logger.info("Admin genpromo: admin={}, code={}, months={}, max_uses={}",
@@ -448,18 +448,18 @@ async def cmd_gen_promo(message: types.Message):
 
 @router.message(Command("listpromos"))
 async def cmd_list_promos(message: types.Message):
-    if not message.from_user or not admin_service.is_admin(message.from_user.id):
+    if not message.from_user or not container.admin_service().is_admin(message.from_user.id):
         return
-    await message.answer(await admin_service.list_promos_view(), parse_mode="HTML")
+    await message.answer(await container.admin_service().list_promos_view(), parse_mode="HTML")
 
 
 # ─── /delpromo — Promo kodni o'chirish ───────────────────────────────────────
 
 @router.message(Command("delpromo"))
 async def cmd_del_promo(message: types.Message):
-    if not message.from_user or not admin_service.is_admin(message.from_user.id):
+    if not message.from_user or not container.admin_service().is_admin(message.from_user.id):
         return
-    result = await admin_service.deactivate_promo_from_command(message.text, admin_id=message.from_user.id)
+    result = await container.admin_service().deactivate_promo_from_command(message.text, admin_id=message.from_user.id)
     await message.answer(result["text"], parse_mode="HTML")
     if "code" in result:
         logger.info("Admin delpromo: admin={}, code={}, ok={}", message.from_user.id, result["code"], result["ok"])
@@ -469,9 +469,9 @@ async def cmd_del_promo(message: types.Message):
 
 @router.message(Command("revokepremium"))
 async def cmd_revoke_premium(message: types.Message):
-    if not message.from_user or not admin_service.is_admin(message.from_user.id):
+    if not message.from_user or not container.admin_service().is_admin(message.from_user.id):
         return
-    result = await admin_service.revoke_premium_from_command(message.text, admin_id=message.from_user.id)
+    result = await container.admin_service().revoke_premium_from_command(message.text, admin_id=message.from_user.id)
     await message.answer(result["text"], parse_mode="HTML")
     if result["ok"]:
         logger.info("Admin revokepremium: admin={}, user={}", message.from_user.id, result["user_id"])
@@ -481,11 +481,11 @@ async def cmd_revoke_premium(message: types.Message):
 
 @router.message(Command("setad"))
 async def cmd_setad(message: types.Message, state: FSMContext):
-    if not message.from_user or not admin_service.is_admin(message.from_user.id):
+    if not message.from_user or not container.admin_service().is_admin(message.from_user.id):
         return
     args = (message.text or "").strip().split(maxsplit=1)
     if len(args) > 1 and args[1].lower() == "off":
-        await admin_service.remove_ad()
+        await container.admin_service().remove_ad()
         await message.answer("✅ Reklama o'chirildi.", parse_mode="HTML")
         logger.info("Admin setad off: admin={}", message.from_user.id)
         return
@@ -508,10 +508,10 @@ async def cmd_setad_cancel(message: types.Message, state: FSMContext):
 
 @router.message(SetAdStates.waiting_content)
 async def cmd_setad_receive(message: types.Message, state: FSMContext):
-    if not message.from_user or not admin_service.is_admin(message.from_user.id):
+    if not message.from_user or not container.admin_service().is_admin(message.from_user.id):
         await state.clear()
         return
-    result = await admin_service.set_ad_from_message(message)
+    result = await container.admin_service().set_ad_from_message(message)
     await state.clear()
     if result["ok"]:
         await message.answer(
@@ -527,7 +527,7 @@ async def cmd_setad_receive(message: types.Message, state: FSMContext):
 
 @router.message(Command("setadinterval"))
 async def cmd_setad_interval(message: types.Message):
-    if not message.from_user or not admin_service.is_admin(message.from_user.id):
+    if not message.from_user or not container.admin_service().is_admin(message.from_user.id):
         return
     parts = (message.text or "").strip().split()
     if len(parts) < 2 or not parts[1].isdigit():
@@ -536,7 +536,7 @@ async def cmd_setad_interval(message: types.Message):
             parse_mode="HTML",
         )
         return
-    result = await admin_service.set_ad_interval(int(parts[1]))
+    result = await container.admin_service().set_ad_interval(int(parts[1]))
     if result["ok"]:
         await message.answer(
             f"✅ Reklama oralig'i <b>{result['interval']}</b> ta yuklashga o'zgartirildi.",
@@ -554,7 +554,7 @@ async def cmd_auditlog(
     message: types.Message,
     audit_repo: IAuditRepository = Provide[Container.audit_repo],
 ) -> None:
-    if not message.from_user or not admin_service.is_admin(message.from_user.id):
+    if not message.from_user or not container.admin_service().is_admin(message.from_user.id):
         return
     rows = await audit_repo.get_recent_actions(limit=20)
     if not rows:

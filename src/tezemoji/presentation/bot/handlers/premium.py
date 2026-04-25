@@ -10,7 +10,7 @@ from aiogram.types import (
 )
 from loguru import logger
 
-from tezemoji.modules.premium.application import premium_service
+from tezemoji.infrastructure.container import container
 from tezemoji.modules.shared import texts
 
 router = Router()
@@ -32,7 +32,7 @@ async def cmd_premium(message: types.Message, state: FSMContext):
     if not message.from_user:
         return
     await state.clear()
-    view = await premium_service.get_premium_view(message.from_user.id)
+    view = await container.premium_service().get_premium_view(message.from_user.id)
     lang = view["lang"]
     if view["active"]:
         await message.answer(
@@ -42,7 +42,7 @@ async def cmd_premium(message: types.Message, state: FSMContext):
     else:
         await message.answer(
             texts.get_text("premium_plans", lang),
-            reply_markup=premium_service.promo_keyboard(lang),
+            reply_markup=container.premium_service().promo_keyboard(lang),
             parse_mode="HTML",
         )
 
@@ -54,7 +54,7 @@ async def cmd_promo(message: types.Message, state: FSMContext):
     if not message.from_user:
         return
     await state.set_state(PromoStates.waiting_code)
-    view = await premium_service.build_promo_entry_view(message.from_user.id)
+    view = await container.premium_service().build_promo_entry_view(message.from_user.id)
     await message.answer(
         view["text"],
         reply_markup=view["reply_markup"],
@@ -69,7 +69,7 @@ async def handle_buy(callback: CallbackQuery, bot: Bot):
     if not callback.from_user:
         return
     plan_key = callback.data.split(":")[1]  # type: ignore[union-attr]
-    invoice_payload = await premium_service.build_invoice_payload(callback.from_user.id, plan_key)
+    invoice_payload = await container.premium_service().build_invoice_payload(callback.from_user.id, plan_key)
     if not invoice_payload:
         await callback.answer("Unknown plan", show_alert=True)
         return
@@ -101,7 +101,7 @@ async def successful_payment(message: types.Message):
     payload = message.successful_payment.invoice_payload
     charge_id = message.successful_payment.telegram_payment_charge_id
 
-    result = await premium_service.activate_successful_payment(message.from_user.id, payload, charge_id)
+    result = await container.premium_service().activate_successful_payment(message.from_user.id, payload, charge_id)
     if not result:
         logger.error("Unknown payment payload: {}", payload)
         return
@@ -123,7 +123,7 @@ async def handle_enter_promo(callback: CallbackQuery, state: FSMContext):
         return
     await state.set_state(PromoStates.waiting_code)
     await callback.answer()
-    view = await premium_service.build_promo_entry_view(callback.from_user.id)
+    view = await container.premium_service().build_promo_entry_view(callback.from_user.id)
     await callback.message.answer(  # type: ignore[union-attr]
         view["text"],
         reply_markup=view["reply_markup"],
@@ -146,7 +146,7 @@ async def handle_promo_code(message: types.Message, state: FSMContext):
         return
     await state.clear()
     code = message.text.strip().upper()
-    result = await premium_service.redeem_promo(message.from_user.id, code)
+    result = await container.premium_service().redeem_promo(message.from_user.id, code)
     await message.answer(result["text"], parse_mode="HTML")
     if result["ok"]:
         logger.info("Promo activated: user_id={}, code={}, months={}", message.from_user.id, code, result["months"])

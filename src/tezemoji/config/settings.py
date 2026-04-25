@@ -18,8 +18,12 @@ class _Settings(BaseSettings):
     REDIS_DB: int = 0
     REDIS_PASSWORD: str | None = None
     POSTGRES_DSN: str = "postgresql://postgres:***REMOVED***@localhost:5433/tezemojibot"
-    SERVICE_VERSION: str = "2.0.0"
+    SERVICE_VERSION: str = "3.0.0"
     DEPLOYMENT_ENVIRONMENT: str = "production"
+
+    # Sentry
+    SENTRY_DSN: str = ""
+    SENTRY_ENV: str = "production"
 
     # Vault (optional — if absent, secrets load from .env only)
     VAULT_URL: str = ""
@@ -81,6 +85,8 @@ CACHE_TTL: int = 60 * 60 * 24 * 7
 POSTGRES_DSN: str = _s.POSTGRES_DSN
 SERVICE_VERSION: str = _s.SERVICE_VERSION
 DEPLOYMENT_ENVIRONMENT: str = _s.DEPLOYMENT_ENVIRONMENT
+SENTRY_DSN: str = _s.SENTRY_DSN
+SENTRY_ENV: str = _s.SENTRY_ENV
 
 VAULT_URL: str = _s.VAULT_URL
 VAULT_TOKEN: str = _s.VAULT_TOKEN

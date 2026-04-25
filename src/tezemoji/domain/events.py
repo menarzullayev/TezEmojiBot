@@ -28,6 +28,13 @@ class UserRegistered(DomainEvent):
 
 
 @dataclass(frozen=True)
+class ReferralDetected(DomainEvent):
+    user_id: int
+    referrer_id: int
+    occurred_at: datetime.datetime = field(default_factory=_now, compare=False)
+
+
+@dataclass(frozen=True)
 class PremiumActivated(DomainEvent):
     user_id: int
     days: int

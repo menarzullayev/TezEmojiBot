@@ -10,6 +10,7 @@ from loguru import logger
 from tezemoji.config import settings as config
 from tezemoji.domain.events import (
     PremiumActivated,
+    ReferralDetected,
     ReferralMilestoneReached,
     StickerConverted,
     UserBanned,
@@ -57,6 +58,33 @@ async def on_user_registered(event: UserRegistered) -> None:
         event.user_id,
         event.referrer_id,
     )
+
+
+# ── ReferralDetected ──────────────────────────────────────────────────────────
+
+async def on_referral_detected(event: ReferralDetected) -> None:
+    """Add referral and check for milestone rewards."""
+    from tezemoji.infrastructure.db.repositories import user_repository
+    from tezemoji.infrastructure.events import get_event_bus
+    from tezemoji.modules.premium.application.limits import MONTHS_MAP, REFERRAL_MILESTONE
+
+    try:
+        added = await user_repository.add_referral(event.referrer_id, event.user_id)
+        if not added:
+            return
+
+        new_count = await user_repository.get_referral_count(event.referrer_id)
+        if new_count % REFERRAL_MILESTONE == 0:
+            bus = get_event_bus()
+            days = MONTHS_MAP[1]
+            await bus.publish(ReferralMilestoneReached(
+                referrer_id=event.referrer_id,
+                referral_count=new_count,
+                reward_days=days,
+            ))
+            logger.info("Referral milestone triggered for {}: count={}", event.referrer_id, new_count)
+    except Exception as exc:
+        logger.exception("on_referral_detected failed for {}: {}", event.referrer_id, exc)
 
 
 # ── ReferralMilestoneReached ──────────────────────────────────────────────────

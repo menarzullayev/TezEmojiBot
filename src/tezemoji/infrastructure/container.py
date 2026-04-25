@@ -7,14 +7,15 @@ from dependency_injector import containers, providers
 from redis.asyncio import Redis
 
 from tezemoji.config import settings as config
-from tezemoji.infrastructure.db.repositories.adapters import (
-    AdRepositoryAdapter,
-    AnalyticsRepositoryAdapter,
-    AuditRepositoryAdapter,
-    CacheRepositoryAdapter,
-    PremiumRepositoryAdapter,
-    UserRepositoryAdapter,
-)
+from tezemoji.infrastructure.db.repositories.pg.ad_repository import PostgresAdRepository
+from tezemoji.infrastructure.db.repositories.pg.analytics_repository import PostgresAnalyticsRepository
+from tezemoji.infrastructure.db.repositories.pg.audit_repository import PostgresAuditRepository
+from tezemoji.infrastructure.db.repositories.pg.cache_repository import PostgresCacheRepository
+from tezemoji.infrastructure.db.repositories.pg.premium_repository import PostgresPremiumRepository
+from tezemoji.infrastructure.db.repositories.pg.user_repository import PostgresUserRepository
+from tezemoji.modules.admin.application.admin_service import AdminService
+from tezemoji.modules.premium.application.premium_service import PremiumService
+from tezemoji.modules.users.application.user_service import UserService
 from tezemoji.infrastructure.queue.adapters import CeleryTaskQueueAdapter
 from tezemoji.modules.admin.application.commands.ban_user import BanUserHandler, UnbanUserHandler
 from tezemoji.modules.admin.application.commands.create_promo import CreatePromoHandler
@@ -84,12 +85,12 @@ class Container(containers.DeclarativeContainer):
     redis: providers.Resource[Redis] = providers.Resource(_init_redis)
 
     # ── Repository singletons ───────────────────────────────────────────────
-    user_repo: providers.Singleton[UserRepositoryAdapter] = providers.Singleton(UserRepositoryAdapter)
-    premium_repo: providers.Singleton[PremiumRepositoryAdapter] = providers.Singleton(PremiumRepositoryAdapter)
-    cache_repo: providers.Singleton[CacheRepositoryAdapter] = providers.Singleton(CacheRepositoryAdapter)
-    analytics_repo: providers.Singleton[AnalyticsRepositoryAdapter] = providers.Singleton(AnalyticsRepositoryAdapter)
-    ad_repo: providers.Singleton[AdRepositoryAdapter] = providers.Singleton(AdRepositoryAdapter)
-    audit_repo: providers.Singleton[AuditRepositoryAdapter] = providers.Singleton(AuditRepositoryAdapter)
+    user_repo: providers.Singleton[PostgresUserRepository] = providers.Singleton(PostgresUserRepository)
+    premium_repo: providers.Singleton[PostgresPremiumRepository] = providers.Singleton(PostgresPremiumRepository)
+    cache_repo: providers.Singleton[PostgresCacheRepository] = providers.Singleton(PostgresCacheRepository)
+    analytics_repo: providers.Singleton[PostgresAnalyticsRepository] = providers.Singleton(PostgresAnalyticsRepository)
+    ad_repo: providers.Singleton[PostgresAdRepository] = providers.Singleton(PostgresAdRepository)
+    audit_repo: providers.Singleton[PostgresAuditRepository] = providers.Singleton(PostgresAuditRepository)
     task_queue: providers.Singleton[CeleryTaskQueueAdapter] = providers.Singleton(CeleryTaskQueueAdapter)
 
     # ── CQRS buses ─────────────────────────────────────────────────────────
@@ -148,6 +149,28 @@ class Container(containers.DeclarativeContainer):
     )
     build_invoice_payload_handler: providers.Singleton[BuildInvoicePayloadHandler] = providers.Singleton(
         BuildInvoicePayloadHandler,
+        user_repo=user_repo,
+    )
+
+    # ── Services ─────────────────────────────────────────────────────────────
+    premium_service: providers.Singleton[PremiumService] = providers.Singleton(
+        PremiumService,
+        premium_repo=premium_repo,
+        user_repo=user_repo,
+        audit_repo=audit_repo,
+    )
+
+    user_service: providers.Singleton[UserService] = providers.Singleton(
+        UserService,
+        user_repo=user_repo,
+        premium_repo=premium_repo,
+    )
+
+    admin_service: providers.Singleton[AdminService] = providers.Singleton(
+        AdminService,
+        analytics_repo=analytics_repo,
+        audit_repo=audit_repo,
+        premium_repo=premium_repo,
         user_repo=user_repo,
     )
 

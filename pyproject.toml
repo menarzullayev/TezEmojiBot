@@ -47,6 +47,7 @@ dependencies = [
     "opentelemetry-instrumentation-requests==0.42b0",
     "opentelemetry-instrumentation-sqlalchemy==0.42b0",
     "opentelemetry-instrumentation-celery==0.42b0",
+    "sentry-sdk==2.20.0",
 ]
 
 [project.optional-dependencies]

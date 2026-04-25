@@ -14,6 +14,7 @@ from loguru import logger
 from tezemoji.config import settings as config
 from tezemoji.domain.events import (
     PremiumActivated,
+    ReferralDetected,
     ReferralMilestoneReached,
     StickerConverted,
     UserBanned,
@@ -27,6 +28,7 @@ from tezemoji.infrastructure.events import get_event_bus
 from tezemoji.infrastructure.events import handlers as event_handlers
 from tezemoji.infrastructure.observability.logger import setup_logger
 from tezemoji.infrastructure.observability.metrics import bot_updates_total
+from tezemoji.infrastructure.observability.sentry import init_sentry
 from tezemoji.infrastructure.observability.tracing import init_tracing
 from tezemoji.infrastructure.secrets import start_secret_refresh
 from tezemoji.modules.processing.infrastructure.processor import clean_temp_on_startup
@@ -201,6 +203,7 @@ async def register_bot_commands(bot: Bot) -> None:
 
 async def main() -> None:
     setup_logger()
+    init_sentry()
 
     # Inject emoji map into shared texts module (decouples texts.py from config)
     from tezemoji.modules.shared.texts import configure_emoji_map
@@ -248,6 +251,7 @@ async def main() -> None:
     bus.subscribe(StickerConverted,         event_handlers.on_sticker_converted_ad)
     bus.subscribe(StickerConverted,         event_handlers.on_sticker_converted_metrics)
     bus.subscribe(UserRegistered,           event_handlers.on_user_registered)
+    bus.subscribe(ReferralDetected,          event_handlers.on_referral_detected)
     bus.subscribe(ReferralMilestoneReached, event_handlers.on_referral_milestone)
     bus.subscribe(PremiumActivated,         event_handlers.on_premium_activated)
     bus.subscribe(UserBanned,               event_handlers.on_user_banned)
@@ -283,14 +287,23 @@ async def main() -> None:
 async def _run_polling(bot, dp, runner, gateway_runner, secret_loader, app_container) -> None:
     await bot.delete_webhook(drop_pending_updates=True)
     logger.info("Bot {} polling rejimida ishga tushdi", config.BOT_USERNAME)
-    try:
-        await dp.start_polling(
-            bot,
-            allowed_updates=dp.resolve_used_update_types(),
-            polling_timeout=30,
-        )
-    finally:
-        await _shutdown(bot, runner, gateway_runner, secret_loader, app_container)
+    retry_delay = 1
+    max_delay = 60
+
+    while True:
+        try:
+            await dp.start_polling(
+                bot,
+                allowed_updates=dp.resolve_used_update_types(),
+                polling_timeout=30,
+            )
+            break  # Normal exit
+        except Exception as exc:
+            logger.error("Polling error: {}. Retrying in {}s...", exc, retry_delay)
+            await asyncio.sleep(retry_delay)
+            retry_delay = min(retry_delay * 2, max_delay)
+    
+    await _shutdown(bot, runner, gateway_runner, secret_loader, app_container)
 
 
 async def _run_webhook(bot, dp, runner, gateway_runner, secret_loader, app_container) -> None:

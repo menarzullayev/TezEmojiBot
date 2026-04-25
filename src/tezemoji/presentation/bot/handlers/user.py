@@ -53,7 +53,6 @@ from tezemoji.modules.processing.infrastructure.processor import (
     create_workspace,
 )
 from tezemoji.modules.shared import manager, texts
-from tezemoji.modules.users.application import user_service
 
 
 class Onboarding(StatesGroup):
@@ -73,7 +72,7 @@ async def cmd_start(message: types.Message, bot: Bot, state: FSMContext):
     if not message.from_user:
         return
 
-    result = await user_service.register_user_and_handle_referral(
+    result = await container.user_service().register_user_and_handle_referral(
         message.from_user,
         message.text,
         bot,
@@ -81,7 +80,7 @@ async def cmd_start(message: types.Message, bot: Bot, state: FSMContext):
     is_new = result["is_new"]
     deep_link = result["deep_link"]
 
-    view = await user_service.build_welcome_view(
+    view = await container.user_service().build_welcome_view(
         message.from_user.id, 
         is_new, 
         message.from_user.first_name,
@@ -108,7 +107,7 @@ async def cmd_start(message: types.Message, bot: Bot, state: FSMContext):
 async def cmd_lang(message: types.Message):
     if not message.from_user:
         return
-    view = await user_service.build_language_selector_view(message.from_user.id)
+    view = await container.user_service().build_language_selector_view(message.from_user.id)
     await message.answer(view["text"], reply_markup=view["reply_markup"], parse_mode="HTML")
 
 @router.callback_query(F.data.startswith("onboard:"))
@@ -133,7 +132,7 @@ async def handle_onboard_lang(callback: CallbackQuery, bot: Bot, state: FSMConte
     await callback.message.edit_text(
         welcome_text,
         parse_mode="HTML",
-        reply_markup=user_service.ghost_keyboard(new_lang),
+        reply_markup=container.user_service().ghost_keyboard(new_lang),
     )
     logger.info("🌐 Onboarding success: user_id={}, lang={}, ab_variant={}", uid, new_lang, variant)
     user_onboarding_total.labels(step="success", lang=new_lang).inc()
@@ -162,7 +161,7 @@ async def handle_ghost_btn(callback: CallbackQuery):
     if action == "help":
         await callback.message.answer(texts.get_text("help", lang), parse_mode="HTML")
     elif action == "settings":
-        view = await user_service.build_language_selector_view(callback.from_user.id)
+        view = await container.user_service().build_language_selector_view(callback.from_user.id)
         await callback.message.answer(
             view["text"], reply_markup=view["reply_markup"], parse_mode="HTML"
         )
@@ -198,7 +197,7 @@ async def cmd_help(message: types.Message):
 async def cmd_format(message: types.Message):
     if not message.from_user:
         return
-    view = await user_service.build_format_view(message.from_user.id)
+    view = await container.user_service().build_format_view(message.from_user.id)
     await message.answer(view["text"], reply_markup=view["reply_markup"], parse_mode="HTML")
 
 @router.callback_query(F.data.startswith("set_fmt:"))
@@ -224,7 +223,7 @@ async def handle_set_format(callback: CallbackQuery):
 async def cmd_history(message: types.Message):
     if not message.from_user:
         return
-    view = await user_service.get_history_view(message.from_user.id, limit=10)
+    view = await container.user_service().get_history_view(message.from_user.id, limit=10)
     await message.answer(view["text"], parse_mode="HTML")
 
 
@@ -234,7 +233,7 @@ async def cmd_history(message: types.Message):
 async def cmd_stats(message: types.Message):
     if not message.from_user:
         return
-    view = await user_service.get_stats_view(message.from_user.id)
+    view = await container.user_service().get_stats_view(message.from_user.id)
     await message.answer(view["text"], parse_mode="HTML")
 
 
@@ -244,7 +243,7 @@ async def cmd_stats(message: types.Message):
 async def cmd_invite(message: types.Message):
     if not message.from_user:
         return
-    view = await user_service.get_invite_view(message.from_user.id)
+    view = await container.user_service().get_invite_view(message.from_user.id)
     await message.answer(view["text"], parse_mode="HTML")
 
 
@@ -349,7 +348,7 @@ async def handle_custom_emoji_msg(message: types.Message, bot: Bot):
         json.dumps({"emojis": emojis_data}),
     )
 
-    kb = user_service.build_batch_keyboard(batch_uuid)
+    kb = container.user_service().build_batch_keyboard(batch_uuid)
     prompt = texts.get_text("batch_select_format", lang, count=len(emojis_data))
     await message.reply(prompt, reply_markup=kb, parse_mode="HTML")
 
@@ -655,7 +654,7 @@ async def show_format_selection(
         user_repository.save_file_info(sticker_id, sticker.file_id, getattr(sticker, "set_name", None)),
         config.redis_client.setex(f"stype:{sticker_id}", 86400, sticker_type),
     )
-    view = user_service.build_format_selection_view(lang, sticker_id, sticker_type, set_name, preferred_fmt)
+    view = container.user_service().build_format_selection_view(lang, sticker_id, sticker_type, set_name, preferred_fmt)
     try:
         await message.reply(view["text"], reply_markup=view["reply_markup"], parse_mode="HTML")
     except Exception as e:
