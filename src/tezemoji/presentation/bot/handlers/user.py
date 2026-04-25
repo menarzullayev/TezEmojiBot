@@ -656,7 +656,11 @@ async def show_format_selection(
         config.redis_client.setex(f"stype:{sticker_id}", 86400, sticker_type),
     )
     view = user_service.build_format_selection_view(lang, sticker_id, sticker_type, set_name, preferred_fmt)
-    await message.reply(view["text"], reply_markup=view["reply_markup"], parse_mode="HTML")
+    try:
+        await message.reply(view["text"], reply_markup=view["reply_markup"], parse_mode="HTML")
+    except Exception as e:
+        logger.error("Failed to send format selection: error={}, markup={}", e, view["reply_markup"])
+        raise
 
 
 # ─── Format Selection Callback ──────────────────────────────────────────────
