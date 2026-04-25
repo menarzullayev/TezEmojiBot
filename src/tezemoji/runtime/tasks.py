@@ -49,16 +49,29 @@ def process_sticker_task(
     t0 = time.monotonic()
     workspace = None
     try:
-        with tracer.start_as_current_span("process_sticker", attributes={
-            "chat_id": str(chat_id),
-            "sticker_id": str(sticker_id),
-            "sticker_type": sticker_type,
-            "formats_count": len(formats_to_do) if formats_to_do else 0,
-            "quality": quality,
-        }):
+        with tracer.start_as_current_span(
+            "process_sticker",
+            attributes={
+                "chat_id": str(chat_id),
+                "sticker_id": str(sticker_id),
+                "sticker_type": sticker_type,
+                "formats_count": len(formats_to_do) if formats_to_do else 0,
+                "quality": quality,
+            },
+        ):
             run_async_task(
                 _async_process_sticker,
-                chat_id, message_id, file_id, sticker_type, formats_to_do, sticker_id, lang, set_name, show_reselect, quality, idem_key
+                chat_id,
+                message_id,
+                file_id,
+                sticker_type,
+                formats_to_do,
+                sticker_id,
+                lang,
+                set_name,
+                show_reselect,
+                quality,
+                idem_key,
             )
             tasks_total.labels(task_type="sticker", status="success").inc()
             task_duration_seconds.labels(task_type="sticker").observe(time.monotonic() - t0)
@@ -77,8 +90,11 @@ async def _edit_or_send(bot: Bot, chat_id: int, message_id: Optional[int], text:
     if message_id:
         try:
             await bot.edit_message_text(
-                text=text, chat_id=chat_id, message_id=message_id,
-                reply_markup=None, parse_mode="HTML",
+                text=text,
+                chat_id=chat_id,
+                message_id=message_id,
+                reply_markup=None,
+                parse_mode="HTML",
             )
             return
         except Exception:
@@ -121,11 +137,11 @@ async def _async_process_sticker(
     quality="medium",
     idem_key: Optional[str] = None,
 ):
+    from tezemoji.infrastructure.db.repositories import cache_repository
     from tezemoji.modules.processing.infrastructure.processor import (
         create_workspace,
         detect_sticker_type,
     )
-    from tezemoji.infrastructure.db.repositories import cache_repository
 
     bot = Bot(token=config.BOT_TOKEN)
     workspace = create_workspace()
@@ -139,14 +155,16 @@ async def _async_process_sticker(
         # Max 1 edit per 1.5s to avoid Telegram 429
         if now - last_update_time < 1.5 and percent < 100:
             return
-        
+
         last_update_time = now
         bar = texts.get_progress_bar(percent)
         text = texts.get_text("processing", lang, progress_bar=bar, percent=percent)
         if current_format:
             text += f"\n{texts.get_text('converting', lang, format=current_format.upper())}"
         try:
-            await bot.edit_message_text(text=text, chat_id=chat_id, message_id=message_id, parse_mode="HTML")
+            await bot.edit_message_text(
+                text=text, chat_id=chat_id, message_id=message_id, parse_mode="HTML"
+            )
         except Exception:
             pass
 
@@ -164,10 +182,14 @@ async def _async_process_sticker(
                 logger.info("⏩ Redundancy Hit: {} is already {}", sticker_id, f)
                 try:
                     cap = f".{f.upper()}\n📥 @{config.BOT_USERNAME.lstrip('@')}"
-                    if f == "mp4": # webm might be video
-                        await bot.send_video(chat_id, file_id, caption=cap, reply_to_message_id=message_id)
+                    if f == "mp4":  # webm might be video
+                        await bot.send_video(
+                            chat_id, file_id, caption=cap, reply_to_message_id=message_id
+                        )
                     else:
-                        await bot.send_document(chat_id, file_id, caption=cap, reply_to_message_id=message_id)
+                        await bot.send_document(
+                            chat_id, file_id, caption=cap, reply_to_message_id=message_id
+                        )
                     # Cache the original file_id for this format too
                     await cache_repository.save_cached_file(sticker_id, f, file_id, redis=redis)
                     continue
@@ -181,13 +203,17 @@ async def _async_process_sticker(
                 try:
                     cap = f".{f.upper()}\n📥 @{config.BOT_USERNAME.lstrip('@')}"
                     if f == "mp4":
-                        await bot.send_video(chat_id, cached_id, caption=cap, reply_to_message_id=message_id)
+                        await bot.send_video(
+                            chat_id, cached_id, caption=cap, reply_to_message_id=message_id
+                        )
                     else:
-                        await bot.send_document(chat_id, cached_id, caption=cap, reply_to_message_id=message_id)
-                    continue # Skip to_convert list
+                        await bot.send_document(
+                            chat_id, cached_id, caption=cap, reply_to_message_id=message_id
+                        )
+                    continue  # Skip to_convert list
                 except Exception as e:
                     logger.warning("Failed to send cached file {}: {}. Will re-convert.", f, e)
-            
+
             to_convert.append(f)
 
         # ─── Conversion ─────────────────────────────────────────────────────
@@ -231,7 +257,9 @@ async def _async_process_sticker(
             await mark_done(redis, idem_key)
 
         if show_reselect:
-            kb = processing_service.build_reselect_keyboard(sticker_id, lang, sticker_type, set_name)
+            kb = processing_service.build_reselect_keyboard(
+                sticker_id, lang, sticker_type, set_name
+            )
             await bot.send_message(
                 chat_id,
                 texts.get_text("select_another", lang),
@@ -246,8 +274,10 @@ async def _async_process_sticker(
         logger.exception("Celery sticker task error")
         err_str = str(e).lower()
         msg = texts.get_text("error", lang, error=str(e)[:120])
-        if "too large" in err_str: msg = texts.get_text("error_too_large", lang)
-        elif "unsupported" in err_str: msg = texts.get_text("error_unsupported", lang)
+        if "too large" in err_str:
+            msg = texts.get_text("error_too_large", lang)
+        elif "unsupported" in err_str:
+            msg = texts.get_text("error_unsupported", lang)
         await _edit_or_send(bot, chat_id, message_id, msg)
     finally:
         if os.path.exists(workspace):
@@ -264,10 +294,7 @@ async def _async_process_sticker(
 def process_video_to_webm_task(self, chat_id, message_id, file_id, lang):
     t0 = time.monotonic()
     try:
-        run_async_task(
-            _async_process_video,
-            chat_id, message_id, file_id, lang
-        )
+        run_async_task(_async_process_video, chat_id, message_id, file_id, lang)
         tasks_total.labels(task_type="video", status="success").inc()
         task_duration_seconds.labels(task_type="video").observe(time.monotonic() - t0)
     except SoftTimeLimitExceeded:
@@ -280,6 +307,7 @@ def process_video_to_webm_task(self, chat_id, message_id, file_id, lang):
 
 # ─── Scheduled Broadcast Dispatcher ─────────────────────────────────────────
 
+
 @app.task
 def dispatch_scheduled_broadcasts_task():
     run_async_task(_async_dispatch_broadcasts)
@@ -288,6 +316,7 @@ def dispatch_scheduled_broadcasts_task():
 async def _async_dispatch_broadcasts(redis) -> None:
     from tezemoji.infrastructure.container import container
     from tezemoji.infrastructure.db.repositories import broadcast_repository, user_repository
+
     bot = Bot(token=config.BOT_TOKEN)
     try:
         now = datetime.now(timezone.utc).replace(tzinfo=None)  # DB stores naive UTC
@@ -296,9 +325,18 @@ async def _async_dispatch_broadcasts(redis) -> None:
             await broadcast_repository.mark_broadcast_running(bc["id"])
             try:
                 user_ids = await user_repository.get_all_active_user_ids()
-                result = await container.admin_service().execute_broadcast(bot, bc["payload"], user_ids)
-                await broadcast_repository.mark_broadcast_done(bc["id"], result["success"], result["failed"])
-                logger.info("Dispatch broadcast #{}: sent={}, failed={}", bc["id"], result["success"], result["failed"])
+                result = await container.admin_service().execute_broadcast(
+                    bot, bc["payload"], user_ids
+                )
+                await broadcast_repository.mark_broadcast_done(
+                    bc["id"], result["success"], result["failed"]
+                )
+                logger.info(
+                    "Dispatch broadcast #{}: sent={}, failed={}",
+                    bc["id"],
+                    result["success"],
+                    result["failed"],
+                )
             except Exception as e:
                 logger.error("Dispatch broadcast #{} failed: {}", bc["id"], e)
                 await broadcast_repository.mark_broadcast_failed(bc["id"])
@@ -317,7 +355,9 @@ async def _async_process_video(redis, chat_id, message_id, file_id, lang):
         bar = texts.get_progress_bar(percent)
         text = texts.get_text("processing_video", lang, progress_bar=bar, percent=percent)
         try:
-            await bot.edit_message_text(text=text, chat_id=chat_id, message_id=message_id, parse_mode="HTML")
+            await bot.edit_message_text(
+                text=text, chat_id=chat_id, message_id=message_id, parse_mode="HTML"
+            )
         except Exception:
             pass
 
@@ -354,16 +394,23 @@ async def _async_process_video(redis, chat_id, message_id, file_id, lang):
 
     except Exception as e:
         logger.error("Celery video task error: {}", e)
-        await _edit_or_send(bot, chat_id, message_id, texts.get_text("error", lang, error=str(e)[:120]))
+        await _edit_or_send(
+            bot, chat_id, message_id, texts.get_text("error", lang, error=str(e)[:120])
+        )
     finally:
         if os.path.exists(workspace):
             shutil.rmtree(workspace)
         await bot.session.close()
 
+
 @app.task(bind=True)
-def execute_segmented_broadcast_task(self, payloads_by_lang: Dict[str, dict], grouped_users: Dict[str, List[int]], admin_id: int):
+def execute_segmented_broadcast_task(
+    self, payloads_by_lang: Dict[str, dict], grouped_users: Dict[str, List[int]], admin_id: int
+):
     """Entry point for the segmented broadcast task."""
-    run_async_task(_async_segmented_broadcast, payloads_by_lang, grouped_users, admin_id, self.request.id)
+    run_async_task(
+        _async_segmented_broadcast, payloads_by_lang, grouped_users, admin_id, self.request.id
+    )
 
 
 async def _async_segmented_broadcast(
@@ -374,6 +421,7 @@ async def _async_segmented_broadcast(
     task_id: str,
 ) -> None:
     from tezemoji.infrastructure.container import container
+
     bot = Bot(token=config.BOT_TOKEN)
 
     total_users = sum(len(uids) for uids in grouped_users.values())
@@ -383,34 +431,46 @@ async def _async_segmented_broadcast(
 
     processed_payloads = container.admin_service().pre_process_broadcast_payloads(payloads_by_lang)
     fallback_lang = "uz"
-    
+
     progress_key = f"broadcast_progress:{task_id}"
-    
+
     try:
         for lang, user_ids in grouped_users.items():
             # Match lang, fallback to 'uz', or pick first available
             p = (
-                processed_payloads.get(lang) 
-                or processed_payloads.get(fallback_lang) 
+                processed_payloads.get(lang)
+                or processed_payloads.get(fallback_lang)
                 or next(iter(processed_payloads.values()), None)
             )
             if not p:
                 continue
-            
+
             btype = p["type"]
             text = p["text"]
             file_id = p["file_id"]
             entities = p["entities"]
             kb = p["kb"]
-            
+
             for uid in user_ids:
                 try:
                     if btype == "text":
                         await bot.send_message(uid, text, entities=entities, reply_markup=kb)
                     elif btype == "photo":
-                        await bot.send_photo(uid, file_id, caption=text or None, caption_entities=entities or None, reply_markup=kb)
+                        await bot.send_photo(
+                            uid,
+                            file_id,
+                            caption=text or None,
+                            caption_entities=entities or None,
+                            reply_markup=kb,
+                        )
                     elif btype == "video":
-                        await bot.send_video(uid, file_id, caption=text or None, caption_entities=entities or None, reply_markup=kb)
+                        await bot.send_video(
+                            uid,
+                            file_id,
+                            caption=text or None,
+                            caption_entities=entities or None,
+                            reply_markup=kb,
+                        )
                     success_count += 1
                 except TelegramRetryAfter as e:
                     await asyncio.sleep(e.retry_after)
@@ -419,21 +479,33 @@ async def _async_segmented_broadcast(
                         if btype == "text":
                             await bot.send_message(uid, text, entities=entities, reply_markup=kb)
                         elif btype == "photo":
-                            await bot.send_photo(uid, file_id, caption=text or None, caption_entities=entities or None, reply_markup=kb)
+                            await bot.send_photo(
+                                uid,
+                                file_id,
+                                caption=text or None,
+                                caption_entities=entities or None,
+                                reply_markup=kb,
+                            )
                         elif btype == "video":
-                            await bot.send_video(uid, file_id, caption=text or None, caption_entities=entities or None, reply_markup=kb)
+                            await bot.send_video(
+                                uid,
+                                file_id,
+                                caption=text or None,
+                                caption_entities=entities or None,
+                                reply_markup=kb,
+                            )
                         success_count += 1
                     except Exception:
                         failed_count += 1
                 except Exception:
                     failed_count += 1
-                
+
                 processed_count += 1
-                
+
                 # Throttling to respect Telegram limits (max 30 msgs/sec)
                 # 0.035s delay ≈ 28 msgs/sec
                 await asyncio.sleep(0.035)
-                
+
                 # Update progress in Redis every 20 messages or at the end
                 if processed_count % 20 == 0 or processed_count == total_users:
                     progress = {
@@ -441,11 +513,13 @@ async def _async_segmented_broadcast(
                         "success": success_count,
                         "failed": failed_count,
                         "total": total_users,
-                        "percent": int((processed_count / total_users) * 100) if total_users > 0 else 100,
-                        "status": "running" if processed_count < total_users else "done"
+                        "percent": int((processed_count / total_users) * 100)
+                        if total_users > 0
+                        else 100,
+                        "status": "running" if processed_count < total_users else "done",
                     }
                     await redis.setex(progress_key, 3600, json.dumps(progress))
-                    
+
         # Final update
         final_progress = {
             "processed": total_users,
@@ -453,10 +527,10 @@ async def _async_segmented_broadcast(
             "failed": failed_count,
             "total": total_users,
             "percent": 100,
-            "status": "done"
+            "status": "done",
         }
         await redis.setex(progress_key, 3600, json.dumps(final_progress))
-        
+
     except Exception as e:
         logger.error("Segmented broadcast task #{} failed: {}", task_id, e)
         await redis.setex(progress_key, 3600, json.dumps({"status": "failed", "error": str(e)}))
