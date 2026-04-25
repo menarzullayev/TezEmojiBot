@@ -21,6 +21,8 @@ def mock_redis():
     redis.get = AsyncMock(return_value=None)
     redis.setex = AsyncMock()
     redis.delete = AsyncMock()
+    redis.exists = AsyncMock(return_value=False)
+    redis.set = AsyncMock(return_value=True)
     return redis
 
 

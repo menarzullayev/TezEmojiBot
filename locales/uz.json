@@ -13,6 +13,7 @@
   "processing": "Ishlanmoqda... {progress_bar} {percent}%",
   "converting": "Konvertatsiya qilinmoqda: {format}",
   "done": "Tayyor! ✅",
+  "processing_shared": "⚠️ Bu stiker hozirda qayta ishlanmoqda. Iltimos, biroz kuting...",
   "error": "Xatolik yuz berdi: {error}",
   "error_timeout": "❌ Vaqt tugadi. Keyinroq urinib ko'ring.",
   "error_too_large": "❌ Fayl juda katta (max 20 MB).",

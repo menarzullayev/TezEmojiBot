@@ -162,6 +162,7 @@ async def send_processed_files(
     formats_to_do: List[str],
     sticker_type: str,
     redis: Optional[Redis] = None,
+    reply_to_message_id: Optional[int] = None,
 ) -> None:
     for fmt in formats_to_do:
         if fmt == "tgs" and sticker_type != "tgs":
@@ -177,10 +178,16 @@ async def send_processed_files(
 
         try:
             if fmt == "mp4":
-                sent = await bot.send_video(chat_id, FSInputFile(file_path), caption=caption)
+                sent = await bot.send_video(
+                    chat_id, FSInputFile(file_path), caption=caption, 
+                    reply_to_message_id=reply_to_message_id
+                )
                 sent_file_id = sent.video.file_id if sent.video else None
             else:
-                sent = await bot.send_document(chat_id, FSInputFile(file_path), caption=caption)
+                sent = await bot.send_document(
+                    chat_id, FSInputFile(file_path), caption=caption,
+                    reply_to_message_id=reply_to_message_id
+                )
                 sent_file_id = sent.document.file_id if sent.document else None
             if sent_file_id:
                 await cache_repository.save_cached_file(sticker_id, fmt, sent_file_id, redis=redis)

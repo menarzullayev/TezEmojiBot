@@ -1,56 +1,31 @@
-Juda yaxshi savol! Telegram botlarda foydalanuvchini kutib olish (**Onboarding**) jarayoni botning keyingi taqdirini hal qiladigan eng muhim bosqichdir. Professional botlarda bu jarayon foydalanuvchini zeriktirmasligi, ortiqcha xabarlar bilan to'ldirib tashlamasligi va eng asosiysi — tizim uchun kerakli barcha ma'lumotlarni (til, referal, metrikalar) silliq qabul qilib olishi kerak.
+Xush kelibsiz xabaridan so'ng, foydalanuvchi botning asosiy imkoniyatlarini sinab ko'rishga kirishadi. Bu bosqichda botning tezkorligi, barqarorligi va "Smart & Powerful" UX (aqlli va kuchli foydalanuvchi tajribasi) hal qiluvchi rol o'ynaydi. 
 
-Keling, avval **Professional Ssenariy** qanday bo'lishi kerakligini ko'rib chiqamiz, so'ngra siz taqdim etgan kod (`user.py`, `register_user.py`, `user_service.py`) ushbu ssenariyga qanchalik mos kelishini tahlil qilamiz.
+Endi asosiy e'tiborni quyidagi **5 ta muhim qadamga** qaratishimiz kerak:
 
----
+### 1. Asosiy Funksionallikni Qabul Qilish (Input Handling)
+Foydalanuvchi endi stiker, maxsus emoji yoki stiker-pak havolasini yuboradi. 
+* **Darhol Reaksiya:** Xabar kelib tushishi bilan bot zudlik bilan javob qaytarishi (masalan, formati tanlash menyusi yoki "Yuklanmoqda..." statusi) shart. Foydalanuvchi bot "qotib qoldi" deb o'ylamasligi kerak.
+* **Xatolarni Boshqarish (Fallback):** Agar foydalanuvchi rasm, oddiy matn yoki tushunarsiz buyruq yuborsa, bot uzr so'rab, faqat stiker/emoji qabul qilishini qisqa va aniq tushuntirishi kerak.
 
-### 🌟 1. Professional `/start` Ssenariysi (Ideal holat)
+### 2. Format Tanlash va Limitlarni Tekshirish (Format Selection & Limits)
+Stiker yuborilgach, tizim uni qanday formatga (ZIP, MP4, GIF, WebP) o'tkazishni so'raydi.
+* **Limitlar:** Foydalanuvchining kunlik bepul urinishlari (DAILY_FREE_LIMIT) tugamaganligini tekshirish jarayoni aynan shu yerda ishlaydi. 
+* **Monetizatsiya:** Agar limit tugagan bo'lsa, xushmuomalalik bilan Premium obunani taklif qilish va to'lov tizimlariga (masalan, Click yoki Fragment orqali Telegram Stars/Premium sotish mantiqlariga) o'tkazish oynasi chiqishi kerak.
 
-1. **Tezkor va yashirin ro'yxatga olish:** Foydalanuvchi `/start` bosishi bilan uning ma'lumotlari (ID, ism, username) bazaga yozilishi kerak. Agar u referal link yoki promo-kod orqali kelgan bo'lsa, bu ma'lumotlar orqa fonda (foydalanuvchiga bildirmasdan) hisoblanishi kerak.
-2. **Tilni aniqlash va tasdiqlash:** Agar bot ko'p tilli bo'lsa, birinchi qadam tilni tanlash bo'lishi shart. Bunga qadar foydalanuvchiga botdan foydalanishga ruxsat berilmaydi.
-3. **Fokusni saqlash (Interaction Lock):** Til tanlash menyusi chiqqanda, foydalanuvchi boshqa narsa yozsa yoki rasm tashlasa, bot buni e'tiborsiz qoldirishi yoki o'chirib tashlashi kerak (menyu qolib ketmasligi uchun).
-4. **"Smooth UX" (Silliq interfeys):** Til tanlangandan so'ng, yangi xabar yuborish o'rniga, til tanlash xabari **tahrirlanib (edit)** asosiy xush kelibsiz xabariga aylanishi kerak. Bu chat tarixini toza saqlaydi. "Typing..." (yozmoqda) statusini ko'rsatish insoniylik hissini beradi.
-5. **Aniq CTA (Call to Action):** Xush kelibsiz xabarida botning nima qila olishi qisqa va lo'nda yozilishi hamda asosiy menyu yoki yordam tugmalari (Inline) berilishi kerak.
+### 3. Asinxron Konvertatsiya va Polling Barqarorligi
+Stiker yoki videolarni konvertatsiya qilish (ayniqsa TGS dan MP4 ga) server protsessorini eng ko'p band qiladigan jarayondir.
+* **Bloklanmaslik:** Lokal muhitda loyihani tunnelinglarsiz, to'g'ridan-to'g'ri polling rejimida test qilayotganda ham, og'ir konvertatsiya jarayonlari asosiy bot tsiklini bloklab qo'ymasligi shart. Barcha formatlash ishlari Celery worker'lariga fon vazifasi sifatida uzatilishi kerak.
+* **Holatni ko'rsatish:** Jarayon davomida xabarni "Progress bar" (masalan, 10%... 50%...) bilan yangilab turish mijozga sifatli tizimdan foydalanayotganini his qildiradi.
 
----
+### 4. Keshlash (Caching) orqali Yuklamani Kamaytirish
+Agar bitta stikerni oldin kimdir MP4 formatida yuklab olgan bo'lsa, tizim uni qayta konvertatsiya qilmasligi kerak.
+* Buning o'rniga faylning Telegram `file_id` si Redis yoki ma'lumotlar bazasidan (Cache Hit) tezkor topilishi va soniyaning o'ndan bir qismida mijozga uzatilishi kerak. Bu server xarajatlarini keskin kamaytiradi.
 
-### 🔬 2. Sizning kodingiz ideal ssenariyga mos keladimi?
-
-**Qisqa javob:** Ha, 100% mos keladi va hatto undan ham yuqori darajada (A/B testing, Event-driven architecture, Anti-Spam qatlamlari bilan) yozilgan! 
-
-Sizning kodingizda ro'y beradigan **aniq jarayon** quyidagicha ishlaydi:
-
-#### 1-qadam: Yashirin ro'yxatdan o'tish va Deep-Link tahlili (`cmd_start` va `RegisterUserHandler`)
-* Foydalanuvchi `/start` bosganda `register_user_and_handle_referral` ishga tushadi.
-* Kod foydalanuvchi yangimi yoki yo'qligini tekshiradi, bazaga qo'shadi (`upsert_user`).
-* Agar `/start ref_123` yoki `/start promo_X` bilan kirgan bo'lsa, uni tahlil qiladi (`_parse_deep_link`) va kerakli Eventlarni (masalan, `UserRegistered`, `ReferralDetected`) orqa fonda (RabbitMQ/Redis orqali) ishga tushiradi. Foydalanuvchi bu jarayonlarni sezmaydi.
-
-#### 2-qadam: Tilni tekshirish va Onboarding Lock (`cmd_start` va `build_welcome_view`)
-* Kod `lang_confirmed` (til tasdiqlanganmi) degan bayroqni tekshiradi. 
-* Agar foydalanuvchi yangi bo'lsa, bot Telegram bergan `language_code` ga qarab tugmalarni tartiblaydi (masalan, foydalanuvchi ruschadan kirsa, birinchi tugma Rus tili bo'ladi) va til tanlash klaviaturasini chiqaradi.
-* FSM (State Machine) darhol `Onboarding.pending_lang` holatiga o'tadi.
-* **Zo'r jihati:** Agar foydalanuvchi til tanlamasdan botga yozishni boshlasa, `handle_pending_lang_lock` funksiyasi ishlab, foydalanuvchi xabarini jimligina o'chirib tashlaydi (`await message.delete()`). Bu chat ifloslanishining oldini oladi.
-
-#### 3-qadam: Tilni tanlash va Premium UX (`handle_onboard_lang`)
-* Foydalanuvchi til tugmasini (masalan, `onboard:uz`) bosganda, til bazaga saqlanadi va `lang_confirmed = True` qilinadi.
-* **Juda professional yechim:** Bot darhol `ChatAction.TYPING` (yozmoqda...) statusini yoqadi va `0.3 - 0.5` soniya pauza qiladi. Bu haqiqiy odamdek taassurot uyg'otadi va Premium his beradi.
-* Shundan so'ng, yangi xabar yubormasdan, o'sha til tanlash xabari (`edit_text`) Asosiy Xush Kelibsiz xabariga o'zgaradi.
-* Xabarda "Yordam" va "Sozlamalar" ("ghost" tugmalar) chiqadi.
-
-#### 4-qadam: Analitika va Xavfsizlik
-* Jarayon davomida A/B test ishlari amalga oshiriladi (qaysi xush kelibsiz xabari yaxshi ishlashini bilish uchun).
-* Eng oxirida `init_user_throttle(uid)` ishga tushib, foydalanuvchi uchun **Rate Limit (spamdan himoya)** tizimi aktivlashadi.
+### 5. To'liq Qamrovli Kuzatuvchanlik (Strict Observability)
+Tizim miqyoslanib borishi bilan har bir jarayonni nazoratda ushlash kerak bo'ladi.
+* Dasturni test qilish va xatolarni aniqlashda oddiy konsol chiqishlaridan to'liq voz kechgan holda, faqat mukammal sozlangan logging tizimidan foydalanishda davom etish muhim.
+* Kod bazasini toza tutish maqsadida, loglar va bazaga yozish jarayonlarida string ichidagi ortiqcha ta'riflar va izohlarsiz, aniq va qisqa identifikatorlardan (masalan, `user_id`, `emoji_id`, `fmt`) foydalanish tahlil jarayonini optimallashtiradi.
 
 ---
 
-### 🎯 Xulosa va Testga ruxsat
-
-Sizning `/start` logikangiz **eng yuqori standartlarga** (Telegram botlar uchun) javob beradi. Arxitektura (CQRS, Event Bus, FSM) juda toza ishlangan.
-
-**Siz hozir botni ishga tushirib sinab ko'rishingiz mumkin. Test jarayonida quyidagilarga e'tibor qarating:**
-1. Botga `/start` bosing (til tanlash menyusi chiqishi kerak).
-2. Til tugmasini **bosmasdan** turib, botga biron narsa yozing yoki rasm tashlang (bot sizning xabaringizni o'chirib tashlashi kerak).
-3. Til tugmasini bosing ("...yozmoqda" statusi chiqib, xabar chiroyli tarzda o'zgarishini kuzating).
-4. Do'stingizning akkauntidan `/start ref_{sizning_id}` deb kirib ko'ring va referal tizim ishlaganiga ishonch hosil qiling.
-
-Jarayon muvaffaqiyatli o'tishiga shubha yo'q, bemalol testni boshlayvering! Natijalar qanday bo'lganini yozarsiz.
+**Navbatdagi qadam:** Endi botga bitta test stiker yoki maxsus emoji yuborib, uning **Format tanlash menyusi (Format Selection)** to'g'ri chiqishini va konvertatsiya logikasi ishga tushishini test qilib ko'ramizmi?

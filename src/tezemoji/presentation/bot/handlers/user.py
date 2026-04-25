@@ -397,6 +397,14 @@ async def handle_batch_format(callback: CallbackQuery):
     batch_data = json.loads(raw)
     emojis = batch_data["emojis"]
 
+    # Lock check for batch (first emoji as representative or generic lock)
+    # For batch, we lock the batch_uuid to avoid double clicks on the "ALL" button in batch mode.
+    block_key = f"proc_lock:batch:{callback.from_user.id}:{batch_uuid}"
+    if await config.redis_client.exists(block_key):
+        await callback.answer(texts.get_text("processing_shared", lang), show_alert=True)
+        return
+    await config.redis_client.setex(block_key, 300, "locked")
+
     await callback.answer(texts.get_text("batch_queued", lang, count=len(emojis)))
     await config.redis_client.delete(f"batch:{batch_uuid}")
 
@@ -684,6 +692,13 @@ async def handle_format_selection(callback: CallbackQuery, bot: Bot):
     _, fmt, sticker_id = callback.data.split(":", 2)
     lang = await get_lang(callback.from_user.id)
 
+    # 1. Unified Locking (User + Sticker level)
+    # Prevents concurrent "ALL" and individual format requests for the same sticker.
+    lock_key = f"proc_lock:{callback.from_user.id}:{sticker_id}"
+    if await config.redis_client.exists(lock_key):
+        await callback.answer(texts.get_text("processing_shared", lang), show_alert=True)
+        return
+
     allowed, used, limit = await check_limit(callback.from_user.id)
     if not allowed:
         await callback.answer(
@@ -778,17 +793,18 @@ async def process_selected_format(callback, fmt, file_id, sticker_id, lang, set_
     )
 
     try:
-        lock_key = f"proc_lock:{sticker_id}:{fmt}"
-        is_locked = await config.redis_client.set(lock_key, "locked", ex=120, nx=True)
+        # 2. Set the unified lock before enqueuing
+        lock_key = f"proc_lock:{callback.from_user.id}:{sticker_id}"
+        is_locked = await config.redis_client.set(lock_key, "locked", ex=300, nx=True)
         if not is_locked:
-            logger.info("⏳ Processing already in progress for {}:{}", sticker_id, fmt)
+            logger.info("⏳ Processing already in progress for user={} sticker={}", callback.from_user.id, sticker_id)
             await status_msg.edit_text(texts.get_text("processing_shared", lang), parse_mode="HTML")
             return
 
         idem_key = make_key(callback.from_user.id, sticker_id, fmt)
         if not await check_and_reserve(config.redis_client, idem_key):
             await status_msg.edit_text(texts.get_text("processing_shared", lang), parse_mode="HTML")
-            await config.redis_client.delete(lock_key)
+            # Don't delete the lock_key here, let the other task finish it
             return
 
         stype_raw = await config.redis_client.get(f"stype:{sticker_id}")

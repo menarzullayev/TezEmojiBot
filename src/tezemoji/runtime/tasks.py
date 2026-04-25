@@ -125,12 +125,22 @@ async def _async_process_sticker(
         create_workspace,
         detect_sticker_type,
     )
+    from tezemoji.infrastructure.db.repositories import cache_repository
 
     bot = Bot(token=config.BOT_TOKEN)
     workspace = create_workspace()
     raw_path = os.path.join(workspace, "raw_input.tgs")
 
+    last_update_time = 0.0
+
     async def update_progress(percent, current_format=None):
+        nonlocal last_update_time
+        now = time.monotonic()
+        # Max 1 edit per 1.5s to avoid Telegram 429
+        if now - last_update_time < 1.5 and percent < 100:
+            return
+        
+        last_update_time = now
         bar = texts.get_progress_bar(percent)
         text = texts.get_text("processing", lang, progress_bar=bar, percent=percent)
         if current_format:
@@ -141,32 +151,71 @@ async def _async_process_sticker(
             pass
 
     try:
-        await update_progress(15)
+        await update_progress(10)
         tg_file = await bot.get_file(file_id)
         await bot.download_file(tg_file.file_path or "", raw_path)
         sticker_type = detect_sticker_type(raw_path) or sticker_type
 
-        await processing_service.convert_sticker_formats(
-            sticker_type,
-            raw_path,
-            workspace,
-            sticker_id,
-            formats_to_do,
-            update_progress,
-            quality=quality,
-        )
+        # ─── Smart Caching & Redundancy Check ───────────────────────────────
+        to_convert = []
+        for f in formats_to_do:
+            # 1. Skip if input == output (Redundancy Check)
+            if f == sticker_type and f in ("tgs", "webm"):
+                logger.info("⏩ Redundancy Hit: {} is already {}", sticker_id, f)
+                try:
+                    cap = f".{f.upper()}\n📥 @{config.BOT_USERNAME.lstrip('@')}"
+                    if f == "mp4": # webm might be video
+                        await bot.send_video(chat_id, file_id, caption=cap, reply_to_message_id=message_id)
+                    else:
+                        await bot.send_document(chat_id, file_id, caption=cap, reply_to_message_id=message_id)
+                    # Cache the original file_id for this format too
+                    await cache_repository.save_cached_file(sticker_id, f, file_id, redis=redis)
+                    continue
+                except Exception as e:
+                    logger.warning("Failed to send original file {}: {}", f, e)
 
-        await update_progress(90)
-        await processing_service.send_processed_files(
-            bot,
-            chat_id,
-            sticker_id,
-            workspace,
-            formats_to_do,
-            sticker_type,
-            redis=redis,
-        )
+            # 2. Skip if cached (Smart Caching)
+            cached_id, _ = await cache_repository.get_cached_file(sticker_id, f, redis=redis)
+            if cached_id:
+                logger.info("🚀 Smart Cache Hit in worker: {} for {}", f, sticker_id)
+                try:
+                    cap = f".{f.upper()}\n📥 @{config.BOT_USERNAME.lstrip('@')}"
+                    if f == "mp4":
+                        await bot.send_video(chat_id, cached_id, caption=cap, reply_to_message_id=message_id)
+                    else:
+                        await bot.send_document(chat_id, cached_id, caption=cap, reply_to_message_id=message_id)
+                    continue # Skip to_convert list
+                except Exception as e:
+                    logger.warning("Failed to send cached file {}: {}. Will re-convert.", f, e)
+            
+            to_convert.append(f)
 
+        # ─── Conversion ─────────────────────────────────────────────────────
+        if to_convert:
+            await update_progress(20)
+            await processing_service.convert_sticker_formats(
+                sticker_type,
+                raw_path,
+                workspace,
+                sticker_id,
+                to_convert,
+                update_progress,
+                quality=quality,
+            )
+
+            await update_progress(90)
+            await processing_service.send_processed_files(
+                bot,
+                chat_id,
+                sticker_id,
+                workspace,
+                to_convert,
+                sticker_type,
+                redis=redis,
+                reply_to_message_id=message_id,
+            )
+
+        # ─── Finalize ───────────────────────────────────────────────────────
         await bot.edit_message_text(
             text=texts.get_text("done", lang),
             chat_id=chat_id,
@@ -194,24 +243,20 @@ async def _async_process_sticker(
         logger.error("Celery sticker task timeout")
         await _edit_or_send(bot, chat_id, message_id, texts.get_text("error_timeout", lang))
     except Exception as e:
-        logger.error("Celery sticker task error: {}", e)
+        logger.exception("Celery sticker task error")
         err_str = str(e).lower()
-        if "too large" in err_str or "file is too big" in err_str:
-            msg = texts.get_text("error_too_large", lang)
-        elif "unsupported" in err_str or "invalid" in err_str:
-            msg = texts.get_text("error_unsupported", lang)
-        else:
-            msg = texts.get_text("error", lang, error=str(e)[:120])
+        msg = texts.get_text("error", lang, error=str(e)[:120])
+        if "too large" in err_str: msg = texts.get_text("error_too_large", lang)
+        elif "unsupported" in err_str: msg = texts.get_text("error_unsupported", lang)
         await _edit_or_send(bot, chat_id, message_id, msg)
     finally:
         if os.path.exists(workspace):
             shutil.rmtree(workspace)
         try:
-            for f in formats_to_do:
-                await redis.delete(f"proc_lock:{sticker_id}:{f}")
-            await redis.delete(f"proc_lock:{sticker_id}:all")
+            # Release unified lock
+            await redis.delete(f"proc_lock:{chat_id}:{sticker_id}")
         except Exception as e:
-            logger.warning("Failed to release locks: {}", e)
+            logger.warning("Failed to release lock: {}", e)
         await bot.session.close()
 
 
