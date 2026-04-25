@@ -197,18 +197,20 @@ async def test_admin_cmd_broadcast_sends_to_all_users():
         mock_service = mock_method.return_value
         mock_service.parse_broadcast_text = MagicMock(return_value="Hello everyone!")
         mock_service.build_broadcast_prompt = MagicMock(return_value="Prompt")
-        mock_service.execute_broadcast = AsyncMock(return_value={"success": 3, "failed": 0, "total": 3})
-        mock_service.build_broadcast_result = MagicMock(return_value="Result")
+        # Use AsyncMock for the background task trigger
+        mock_service.start_background_segmented_broadcast = AsyncMock(return_value="task-123")
+        mock_service.build_live_broadcast_progress_text = MagicMock(return_value="Progress")
         
         with patch("tezemoji.presentation.bot.handlers.admin.user_repository.get_all_active_user_ids",
-               AsyncMock(return_value=user_ids)):
+               AsyncMock(return_value=user_ids)), \
+             patch("tezemoji.presentation.bot.handlers.admin.config.redis_client.get", 
+               AsyncMock(return_value='{"percent": 100, "status": "done"}')):
             await cmd_broadcast(msg, _mock_state(), bot)
 
-    assert mock_service.execute_broadcast.call_count == 1
-    args, kwargs = mock_service.execute_broadcast.call_args
-    assert args[0] == bot
-    assert args[1]["text"] == "Hello everyone!"
-    assert args[2] == user_ids
+    assert mock_service.start_background_segmented_broadcast.call_count == 1
+    args, kwargs = mock_service.start_background_segmented_broadcast.call_args
+    assert args[0] == {"uz": {"type": "text", "text": "Hello everyone!", "file_id": None, "entities": [], "buttons": []}}
+    assert args[1] == {"uz": user_ids}
 
 
 @pytest.mark.asyncio
@@ -228,15 +230,17 @@ async def test_admin_cmd_broadcast_counts_failures():
         mock_service = mock_method.return_value
         mock_service.parse_broadcast_text = MagicMock(return_value="Test")
         mock_service.build_broadcast_prompt = MagicMock(return_value="Prompt")
-        mock_service.execute_broadcast = AsyncMock(return_value={"success": 2, "failed": 1, "total": 3})
-        mock_service.build_broadcast_result = MagicMock(return_value="Result")
+        mock_service.start_background_segmented_broadcast = AsyncMock(return_value="task-456")
+        mock_service.build_live_broadcast_progress_text = MagicMock(return_value="Result")
 
         with patch("tezemoji.presentation.bot.handlers.admin.user_repository.get_all_active_user_ids",
-               AsyncMock(return_value=[10, 20, 30])):
+               AsyncMock(return_value=[10, 20, 30])), \
+             patch("tezemoji.presentation.bot.handlers.admin.config.redis_client.get", 
+               AsyncMock(return_value='{"percent": 100, "status": "done"}')):
             await cmd_broadcast(msg, _mock_state(), bot)
 
-    # Summary edit_text must have been called after broadcast
-    status_msg.edit_text.assert_called_once()
+    # Summary edit_text must have been called after broadcast monitoring loop detects "done"
+    status_msg.edit_text.assert_called()
 
 
 # ─── /errors ─────────────────────────────────────────────────────────────────

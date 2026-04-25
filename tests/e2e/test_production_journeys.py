@@ -94,18 +94,16 @@ async def test_admin_broadcast_journey_reports_results():
     mock_svc.is_admin.return_value = True
     mock_svc.parse_broadcast_text.return_value = "Hello team"
     mock_svc.build_broadcast_prompt.return_value = "Sending to 3 users..."
-    mock_svc.execute_broadcast = fake_execute_broadcast
-    mock_svc.build_broadcast_result.return_value = "Done"
+    mock_svc.start_background_segmented_broadcast = AsyncMock(return_value="task-999")
+    mock_svc.build_live_broadcast_progress_text.return_value = "Done"
 
     from tezemoji.infrastructure.container import container
-    with container.admin_service.override(mock_svc), patch(
-        "tezemoji.presentation.bot.handlers.admin.user_repository.get_all_active_user_ids",
-        AsyncMock(return_value=[1, 2, 3]),
-    ):
+    with container.admin_service.override(mock_svc), \
+         patch("tezemoji.presentation.bot.handlers.admin.user_repository.get_all_active_user_ids", AsyncMock(return_value=[1, 2, 3])), \
+         patch("tezemoji.presentation.bot.handlers.admin.config.redis_client.get", AsyncMock(return_value='{"percent": 100, "status": "done"}')):
         await cmd_broadcast(message, state, bot)
 
-    status_message.edit_text.assert_called_once()
-    assert bot.send_message.await_count == 3
+    status_message.edit_text.assert_called()
 
 
 @pytest.mark.asyncio
