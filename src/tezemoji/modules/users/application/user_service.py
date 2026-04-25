@@ -180,12 +180,12 @@ def ghost_keyboard(lang: str) -> InlineKeyboardMarkup:
     lk = lang if lang in _help else "uz"
     return InlineKeyboardMarkup(inline_keyboard=[[
         InlineKeyboardButton(
-            text=f"❓ {_help[lk]}",
+            text=_help[lk],
             callback_data="ghost:help",
             icon_custom_emoji_id="5217923139043859867",
         ),
         InlineKeyboardButton(
-            text=f"⚙️ {_settings[lk]}",
+            text=_settings[lk],
             callback_data="ghost:settings",
             icon_custom_emoji_id="5348412779596365405",
         ),

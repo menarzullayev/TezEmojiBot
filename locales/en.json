@@ -1,5 +1,5 @@
 {
-  "welcome": "👋 Hello, {name}! I am {bot_username}.\n\nSend me a premium emoji or sticker, and I will provide it in all formats:\n✅ 📦 .zip (Archive)\n✅ 🎞 .tgs (Lottie)\n✅ 🖼 .webp (Image)\n✅ 🎞 .gif (Animation)\n✅ 📹 .mp4 (Video)\n\nI can also download the entire pack!",
+  "welcome": "👋 Hello, {name}! I am {bot_username}.\n\nSend me a premium emoji or sticker, and I will provide it in all formats:\n✅ .zip (Archive)\n✅ .tgs (Lottie)\n✅ .webp (Image)\n✅ .gif (Animation)\n✅ .mp4 (Video)\n\nI can also download the entire pack!",
   "help": "📖 <b>Guide:</b>\n\n1. Send any animated emoji or sticker to the bot.\n2. Choose the desired format or click 'All'.\n3. The bot will prepare the file and send it to you.\n\n<b>About Formats:</b>\n• <b>TGS</b>: Original Telegram Lottie animation file.\n• <b>ZIP</b>: Archive of TGS and JSON files.\n• <b>WebP</b>: Animated sticker format for Telegram.\n• <b>GIF</b>: Animation that works in any messenger.\n• <b>MP4</b>: In video format (on a non-transparent background).\n\nCommands:\n/lang — Change language\n/format — Set default format\n/quality — Output quality (Low/Medium/High)\n/tosticker — Image → Sticker\n/history — Recent downloads\n/stats — Your statistics\n/invite — Invite friends\n/help — This guide",
   "select_lang": "Please select a language:",
   "lang_updated": "Language successfully changed: 🇺🇸 English",
