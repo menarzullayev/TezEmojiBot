@@ -17,7 +17,6 @@ from tezemoji.presentation.bot.handlers.user import (
     handle_set_lang,
     handle_sticker_msg,
 )
-from tezemoji.presentation.bot.states import Onboarding
 
 # ─── helpers ─────────────────────────────────────────────────────────────────
 
