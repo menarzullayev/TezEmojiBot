@@ -25,8 +25,11 @@ async def test_start_stats_invite_journey():
     mock_svc.get_stats_view = AsyncMock(return_value={"text": "stats", "lang": "uz"})
     mock_svc.get_invite_view = AsyncMock(return_value={"text": "invite", "lang": "uz"})
 
+    mock_bus = AsyncMock()
+    mock_bus.dispatch.return_value = MagicMock(is_new=True, deep_link={"type": None})
+
     from tezemoji.infrastructure.container import container
-    with container.user_service.override(mock_svc):
+    with container.user_service.override(mock_svc), container.command_bus.override(mock_bus):
         state = AsyncMock()
         await cmd_start(message, AsyncMock(), state)
 

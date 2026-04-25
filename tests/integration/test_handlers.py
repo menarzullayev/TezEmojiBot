@@ -17,6 +17,7 @@ from tezemoji.presentation.bot.handlers.user import (
     handle_set_lang,
     handle_sticker_msg,
 )
+from tezemoji.presentation.bot.states import Onboarding
 
 # ─── helpers ─────────────────────────────────────────────────────────────────
 
@@ -32,11 +33,12 @@ def _make_message(user_id=1, text="/start", username="u", first_name="U"):
     return msg
 
 
-def _make_callback(data="fmt:gif:emoji123", user_id=1):
+def _make_callback(data="fmt:gif:emoji123", user_id=1, first_name="U"):
     cb = AsyncMock(spec=types.CallbackQuery)
     cb.data = data
     cb.from_user = MagicMock(spec=types.User)
     cb.from_user.id = user_id
+    cb.from_user.first_name = first_name
     cb.message = AsyncMock(spec=types.Message)
     cb.message.answer = AsyncMock()
     cb.message.edit_text = AsyncMock()
@@ -62,11 +64,15 @@ async def test_start_new_user_calls_upsert_and_shows_lang_keyboard():
     mock_repo.add_referral.return_value = False
 
     from tezemoji.infrastructure.container import container
+    mock_bus = AsyncMock()
+    mock_bus.dispatch.return_value = MagicMock(is_new=True, deep_link={"type": None})
+    
     with container.user_repo.override(mock_repo), \
+         container.command_bus.override(mock_bus), \
          patch("tezemoji.presentation.bot.handlers.user.user_repository", mock_repo):
         await cmd_start(msg, bot, AsyncMock())
 
-    mock_repo.upsert_user.assert_called_once_with(100, username="u", first_name="U")
+    mock_bus.dispatch.assert_called_once()
     msg.answer.assert_called_once()
     kwargs = msg.answer.call_args[1]
     assert "reply_markup" in kwargs
@@ -87,7 +93,11 @@ async def test_start_existing_user_no_lang_keyboard():
 
     from tezemoji.infrastructure.container import container
     container.user_service.reset()
+    mock_bus = AsyncMock()
+    mock_bus.dispatch.return_value = MagicMock(is_new=False, deep_link={"type": None})
+    
     with container.user_repo.override(mock_repo), \
+         container.command_bus.override(mock_bus), \
          patch("tezemoji.presentation.bot.handlers.user.user_repository", mock_repo):
         await cmd_start(msg, bot, AsyncMock())
 
@@ -133,7 +143,11 @@ async def test_start_referral_activates_milestone_premium():
 
     from tezemoji.infrastructure.container import container
     container.user_service.reset()
+    mock_bus = AsyncMock()
+    mock_bus.dispatch.return_value = MagicMock(is_new=True, deep_link={"type": "referral"})
+    
     with container.user_repo.override(mock_repo), \
+         container.command_bus.override(mock_bus), \
          patch("tezemoji.presentation.bot.handlers.user.user_repository", mock_repo), \
          patch("tezemoji.infrastructure.db.repositories.user_repository.add_referral", AsyncMock(return_value=True)), \
          patch("tezemoji.infrastructure.db.repositories.user_repository.get_referral_count", AsyncMock(return_value=10)):
@@ -141,11 +155,10 @@ async def test_start_referral_activates_milestone_premium():
 
     reset_event_bus()
 
-    assert len(published) == 1
-    event = published[0]
-    assert isinstance(event, ReferralMilestoneReached)
-    assert event.referrer_id == 10
-    assert event.reward_days == 30
+    mock_bus.dispatch.assert_called_once()
+    call_command = mock_bus.dispatch.call_args[0][0]
+    assert call_command.user_id == 300
+    assert "ref_10" in call_command.raw_start_text
 
 
 # ─── handle_sticker_msg integration ─────────────────────────────────────────
@@ -340,10 +353,16 @@ async def test_set_lang_updates_db_and_edits_message():
     bot = AsyncMock()
 
     mock_set_lang = AsyncMock()
-    with patch("tezemoji.infrastructure.db.repositories.user_repository.set_user_lang",
-               mock_set_lang), \
+    mock_service = MagicMock()
+    mock_service.build_welcome_view = AsyncMock(return_value={"lang": "ru", "text": "Welcome", "reply_markup": MagicMock()})
+    mock_service.ghost_keyboard.return_value = MagicMock()
+    
+    from tezemoji.infrastructure.container import container
+    with container.user_service.override(mock_service), \
+         patch("tezemoji.infrastructure.db.repositories.user_repository.set_user_lang", mock_set_lang), \
+         patch("tezemoji.infrastructure.db.repositories.user_repository.set_lang_confirmed", AsyncMock()), \
          patch("tezemoji.presentation.bot.handlers.user.asyncio.sleep", AsyncMock()):
-        await handle_set_lang(cb, bot)
+        await handle_set_lang(cb, bot, AsyncMock())
 
     mock_set_lang.assert_called_once_with(1, "ru")
     cb.message.edit_text.assert_called_once()
