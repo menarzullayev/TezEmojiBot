@@ -19,13 +19,12 @@ async def test_premium_free_user_journey_shows_plans():
     message.answer = AsyncMock()
     state = AsyncMock()
 
-    with patch(
-        "tezemoji.modules.premium.application.premium_service.get_premium_view",
-        AsyncMock(return_value={"lang": "uz", "active": False, "expires": None}),
-    ), patch(
-        "tezemoji.modules.premium.application.premium_service.promo_keyboard",
-        return_value="premium-kb",
-    ):
+    mock_svc = MagicMock()
+    mock_svc.get_premium_view = AsyncMock(return_value={"lang": "uz", "active": False, "expires": None})
+    mock_svc.promo_keyboard = MagicMock(return_value="premium-kb")
+
+    from tezemoji.infrastructure.container import container
+    with container.premium_service.override(mock_svc):
         await cmd_premium(message, state)
 
     state.clear.assert_called_once()
@@ -44,19 +43,20 @@ async def test_buy_callback_sends_invoice():
 
     bot = AsyncMock()
 
-    with patch(
-        "tezemoji.modules.premium.application.premium_service.build_invoice_payload",
-        AsyncMock(
-            return_value={
-                "chat_id": 55,
-                "title": "Premium",
-                "description": "desc",
-                "payload": "premium:monthly:55",
-                "currency": "XTR",
-                "prices": 99,
-            }
-        ),
-    ):
+    mock_svc = MagicMock()
+    mock_svc.build_invoice_payload = AsyncMock(
+        return_value={
+            "chat_id": 55,
+            "title": "Premium",
+            "description": "desc",
+            "payload": "premium:monthly:55",
+            "currency": "XTR",
+            "prices": 99,
+        }
+    )
+
+    from tezemoji.infrastructure.container import container
+    with container.premium_service.override(mock_svc):
         await handle_buy(callback, bot)
 
     callback.answer.assert_called_once()
@@ -80,7 +80,25 @@ async def test_admin_broadcast_journey_reports_results():
     state = AsyncMock()
     state.set_state = AsyncMock()
 
-    with patch("tezemoji.modules.admin.application.admin_service.is_admin", return_value=True), patch(
+    async def fake_execute_broadcast(b, payload, user_ids):
+        success = failed = 0
+        for uid in user_ids:
+            try:
+                await b.send_message(uid, payload.get("text", ""))
+                success += 1
+            except Exception:
+                failed += 1
+        return {"success": success, "failed": failed, "total": len(user_ids)}
+
+    mock_svc = MagicMock()
+    mock_svc.is_admin.return_value = True
+    mock_svc.parse_broadcast_text.return_value = "Hello team"
+    mock_svc.build_broadcast_prompt.return_value = "Sending to 3 users..."
+    mock_svc.execute_broadcast = fake_execute_broadcast
+    mock_svc.build_broadcast_result.return_value = "Done"
+
+    from tezemoji.infrastructure.container import container
+    with container.admin_service.override(mock_svc), patch(
         "tezemoji.presentation.bot.handlers.admin.user_repository.get_all_active_user_ids",
         AsyncMock(return_value=[1, 2, 3]),
     ):

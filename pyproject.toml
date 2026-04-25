@@ -145,6 +145,7 @@ asyncio_default_fixture_loop_scope = "function"
 pythonpath = [".", "src"]
 filterwarnings = [
     "ignore::RuntimeWarning:unittest.mock",
+    "ignore:.*uses PyType_Spec.*metaclass.*tp_new.*:DeprecationWarning",
 ]
 
 [tool.coverage.run]

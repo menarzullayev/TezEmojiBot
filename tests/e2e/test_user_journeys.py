@@ -19,26 +19,30 @@ async def test_start_stats_invite_journey():
     message.text = "/start ref_999"
     message.answer = AsyncMock()
 
-    with patch("tezemoji.modules.users.application.user_service.register_user_and_handle_referral", AsyncMock(return_value={"is_new": True, "deep_link": {"type": None}})), \
-         patch("tezemoji.modules.users.application.user_service.build_welcome_view", AsyncMock(return_value={"text": "welcome", "lang": "uz", "reply_markup": None})):
+    mock_svc = MagicMock()
+    mock_svc.register_user_and_handle_referral = AsyncMock(return_value={"is_new": True, "deep_link": {"type": None}})
+    mock_svc.build_welcome_view = AsyncMock(return_value={"text": "welcome", "lang": "uz", "reply_markup": None})
+    mock_svc.get_stats_view = AsyncMock(return_value={"text": "stats", "lang": "uz"})
+    mock_svc.get_invite_view = AsyncMock(return_value={"text": "invite", "lang": "uz"})
+
+    from tezemoji.infrastructure.container import container
+    with container.user_service.override(mock_svc):
         state = AsyncMock()
         await cmd_start(message, AsyncMock(), state)
 
-    assert message.answer.called
+        assert message.answer.called
 
-    stats_message = AsyncMock(spec=types.Message)
-    stats_message.from_user = message.from_user
-    stats_message.answer = AsyncMock()
-    with patch("tezemoji.modules.users.application.user_service.get_stats_view", AsyncMock(return_value={"text": "stats", "lang": "uz"})):
+        stats_message = AsyncMock(spec=types.Message)
+        stats_message.from_user = message.from_user
+        stats_message.answer = AsyncMock()
         await cmd_stats(stats_message)
-    stats_message.answer.assert_called_once_with("stats", parse_mode="HTML")
+        stats_message.answer.assert_called_once_with("stats", parse_mode="HTML")
 
-    invite_message = AsyncMock(spec=types.Message)
-    invite_message.from_user = message.from_user
-    invite_message.answer = AsyncMock()
-    with patch("tezemoji.modules.users.application.user_service.get_invite_view", AsyncMock(return_value={"text": "invite", "lang": "uz"})):
+        invite_message = AsyncMock(spec=types.Message)
+        invite_message.from_user = message.from_user
+        invite_message.answer = AsyncMock()
         await cmd_invite(invite_message)
-    invite_message.answer.assert_called_once_with("invite", parse_mode="HTML")
+        invite_message.answer.assert_called_once_with("invite", parse_mode="HTML")
 
 
 @pytest.mark.asyncio
@@ -49,10 +53,11 @@ async def test_promo_command_enters_waiting_state():
     message.answer = AsyncMock()
     state = AsyncMock()
 
-    with patch(
-        "tezemoji.modules.premium.application.premium_service.build_promo_entry_view",
-        AsyncMock(return_value={"text": "promo", "lang": "uz", "reply_markup": None}),
-    ):
+    mock_svc = MagicMock()
+    mock_svc.build_promo_entry_view = AsyncMock(return_value={"text": "promo", "lang": "uz", "reply_markup": None})
+
+    from tezemoji.infrastructure.container import container
+    with container.premium_service.override(mock_svc):
         await cmd_promo(message, state)
 
     state.set_state.assert_called_once()

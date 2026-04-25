@@ -54,19 +54,19 @@ async def test_start_new_user_calls_upsert_and_shows_lang_keyboard():
     msg = _make_message(user_id=100, text="/start")
     bot = AsyncMock()
 
-    with patch("tezemoji.modules.users.application.user_service.user_repository.user_exists",
-               AsyncMock(return_value=False)), \
-         patch("tezemoji.modules.users.application.user_service.user_repository.upsert_user",
-               AsyncMock()) as mock_upsert, \
-         patch("tezemoji.modules.users.application.user_service.user_repository.get_user_lang",
-               AsyncMock(return_value="uz")), \
-         patch("tezemoji.modules.users.application.user_service.user_repository.get_lang_confirmed",
-               AsyncMock(return_value=False)), \
-         patch("tezemoji.modules.users.application.user_service.user_repository.add_referral",
-               AsyncMock(return_value=False)):
+    mock_repo = AsyncMock()
+    mock_repo.user_exists.return_value = False
+    mock_repo.upsert_user = AsyncMock()
+    mock_repo.get_user_lang.return_value = "uz"
+    mock_repo.get_lang_confirmed.return_value = False
+    mock_repo.add_referral.return_value = False
+
+    from tezemoji.infrastructure.container import container
+    with container.user_repo.override(mock_repo), \
+         patch("tezemoji.presentation.bot.handlers.user.user_repository", mock_repo):
         await cmd_start(msg, bot, AsyncMock())
 
-    mock_upsert.assert_called_once_with(100, username="u", first_name="U")
+    mock_repo.upsert_user.assert_called_once_with(100, username="u", first_name="U")
     msg.answer.assert_called_once()
     kwargs = msg.answer.call_args[1]
     assert "reply_markup" in kwargs
@@ -79,14 +79,16 @@ async def test_start_existing_user_no_lang_keyboard():
     msg = _make_message(user_id=200, text="/start")
     bot = AsyncMock()
 
-    with patch("tezemoji.modules.users.application.user_service.user_repository.user_exists",
-               AsyncMock(return_value=True)), \
-         patch("tezemoji.modules.users.application.user_service.user_repository.upsert_user",
-               AsyncMock()), \
-         patch("tezemoji.modules.users.application.user_service.user_repository.get_user_lang",
-               AsyncMock(return_value="uz")), \
-         patch("tezemoji.modules.users.application.user_service.user_repository.get_lang_confirmed",
-               AsyncMock(return_value=True)):
+    mock_repo = AsyncMock()
+    mock_repo.user_exists.return_value = True
+    mock_repo.upsert_user = AsyncMock()
+    mock_repo.get_user_lang.return_value = "uz"
+    mock_repo.get_lang_confirmed.return_value = True
+
+    from tezemoji.infrastructure.container import container
+    container.user_service.reset()
+    with container.user_repo.override(mock_repo), \
+         patch("tezemoji.presentation.bot.handlers.user.user_repository", mock_repo):
         await cmd_start(msg, bot, AsyncMock())
 
     msg.answer.assert_called_once()
@@ -107,8 +109,9 @@ async def test_start_referral_activates_milestone_premium():
     bot = AsyncMock()
     bot.send_message = AsyncMock()
 
-    from tezemoji.domain.events import ReferralMilestoneReached
-    from tezemoji.infrastructure.events.bus import EventBus, reset_event_bus
+    from tezemoji.domain.events import ReferralMilestoneReached, ReferralDetected
+    from tezemoji.infrastructure.events.bus import reset_event_bus, get_event_bus
+    from tezemoji.infrastructure.events.handlers import on_referral_detected
 
     reset_event_bus()
     published: list = []
@@ -116,20 +119,24 @@ async def test_start_referral_activates_milestone_premium():
     async def capture_handler(event):
         published.append(event)
 
-    bus = EventBus()
+    bus = get_event_bus()
     bus.subscribe(ReferralMilestoneReached, capture_handler)
+    bus.subscribe(ReferralDetected, on_referral_detected)
 
-    with patch("tezemoji.modules.users.application.user_service.user_repository.user_exists",
-               AsyncMock(return_value=False)), \
-         patch("tezemoji.modules.users.application.user_service.user_repository.upsert_user",
-               AsyncMock()), \
-         patch("tezemoji.modules.users.application.user_service.user_repository.get_user_lang",
-               AsyncMock(return_value="uz")), \
-         patch("tezemoji.modules.users.application.user_service.user_repository.add_referral",
-               AsyncMock(return_value=True)), \
-         patch("tezemoji.modules.users.application.user_service.user_repository.get_referral_count",
-               AsyncMock(return_value=10)), \
-         patch("tezemoji.modules.users.application.user_service.get_event_bus", return_value=bus):
+    mock_repo = AsyncMock()
+    mock_repo.user_exists.return_value = False
+    mock_repo.upsert_user = AsyncMock()
+    mock_repo.get_user_lang.return_value = "uz"
+    mock_repo.get_lang_confirmed.return_value = False
+    mock_repo.add_referral.return_value = True
+    mock_repo.get_referral_count.return_value = 10
+
+    from tezemoji.infrastructure.container import container
+    container.user_service.reset()
+    with container.user_repo.override(mock_repo), \
+         patch("tezemoji.presentation.bot.handlers.user.user_repository", mock_repo), \
+         patch("tezemoji.infrastructure.db.repositories.user_repository.add_referral", AsyncMock(return_value=True)), \
+         patch("tezemoji.infrastructure.db.repositories.user_repository.get_referral_count", AsyncMock(return_value=10)):
         await cmd_start(msg, bot, AsyncMock())
 
     reset_event_bus()
