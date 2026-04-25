@@ -168,7 +168,7 @@ def onboarding_keyboard(active_lang: str = "uz") -> InlineKeyboardMarkup:
     ])
 
 
-async def build_welcome_view(user_id: int, is_new: bool, tg_lang: str | None = None) -> dict:
+async def build_welcome_view(user_id: int, is_new: bool, first_name: str, tg_lang: str | None = None) -> dict:
     lang = await user_repository.get_user_lang(user_id)
     lang_confirmed = await user_repository.get_lang_confirmed(user_id)
     if not lang_confirmed:
@@ -182,7 +182,7 @@ async def build_welcome_view(user_id: int, is_new: bool, tg_lang: str | None = N
     # Onboarding complete: full welcome
     return {
         "lang": lang,
-        "text": texts.get_text("welcome", lang, bot_username=config.BOT_USERNAME),
+        "text": texts.get_text("welcome", lang, bot_username=config.BOT_USERNAME, name=first_name),
         "reply_markup": None,
     }
 

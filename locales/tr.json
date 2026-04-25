@@ -1,5 +1,5 @@
 {
-  "welcome": "👋 Merhaba! Ben {bot_username}.\n\nBana premium emoji veya sticker gönderin, size tüm formatlarda sunayım:\n✅ 📦 .zip (Arşiv)\n✅ 🎞 .tgs (Lottie)\n✅ 🖼 .webp (Resim)\n✅ 🎞 .gif (Animasyon)\n✅ 📹 .mp4 (Video)\n\nAyrıca tüm paketi de indirebilirim!",
+  "welcome": "👋 Merhaba, {name}! Ben {bot_username}.\n\nBana premium emoji veya sticker gönderin, size tüm formatlarda sunayım:\n✅ �� .zip (Arşiv)\n✅ 🎞 .tgs (Lottie)\n✅ 🖼 .webp (Resim)\n✅ 🎞 .gif (Animasyon)\n✅ 📹 .mp4 (Video)\n\nAyrıca tüm paketi de indirebilirim!",
   "help": "📖 <b>Kullanım Kılavuzu:</b>\n\n1. Bota herhangi bir animasyonlu emoji veya sticker gönderin.\n2. İstediğiniz formatı seçin veya 'Hepsi' butonuna basın.\n3. Bot dosyayı hazırlayıp size gönderir.\n\n<b>Formatlar hakkında:</b>\n• <b>TGS</b>: Telegram orijinal Lottie animasyon dosyası.\n• <b>ZIP</b>: TGS ve JSON dosyalarının arşivi.\n• <b>WebP</b>: Telegram için animasyonlu sticker formatı.\n• <b>GIF</b>: Her mesajlaşma uygulamasında çalışan animasyon.\n• <b>MP4</b>: Video formatında (şeffaf olmayan arka plan).\n\nKomutlar:\n/lang — Dil değiştir\n/format — Varsayılan format\n/quality — Kalite seçimi (Low/Medium/High)\n/tosticker — Resim → Sticker\n/history — Son indirmeler\n/stats — İstatistikleriniz\n/invite — Arkadaş davet et\n/help — Bu kılavuz",
   "select_lang": "Lütfen dil seçin:",
   "lang_updated": "Dil başarıyla değiştirildi: 🇹🇷 Türkçe",
@@ -85,5 +85,5 @@
   "error_generic": "❌ Bir hata oluştu. Lütfen daha sonra tekrar deneyin.",
   "error_banned": "❌ Engellendiniz.",
   "lang_select_prompt": "{en_b}🇬🇧 Please select your language{en_e}\n{uz_b}🇺🇿 Iltimos, tilni tanlang{uz_e}\n{ru_b}🇷🇺 Пожалуйста, выберите язык{ru_e}\n{tr_b}🇹🇷 Lütfen dilinizi seçin{tr_e}",
-  "welcome_after_lang": "👋 <b>TezEmojiBot'a hoş geldiniz!</b>\n\nHerhangi bir Telegram <b>sticker</b> veya <b>premium emoji</b> gönderin — istediğiniz formata çevireyim.\n\n🎯 Başlamak için bir sticker gönderin."
+  "welcome_after_lang": "👋 Merhaba, <b>{name}</b>! <b>TezEmojiBot'a hoş geldiniz!</b>\n\nHerhangi bir Telegram <b>sticker</b> veya <b>premium emoji</b> gönderin — istediğiniz formata çevireyim.\n\n🎯 Başlamak için bir sticker gönderin."
 }

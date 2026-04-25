@@ -69,7 +69,12 @@ async def cmd_start(message: types.Message, bot: Bot):
         bot,
     )
 
-    view = await user_service.build_welcome_view(message.from_user.id, is_new, getattr(message.from_user, "language_code", None))
+    view = await user_service.build_welcome_view(
+        message.from_user.id, 
+        is_new, 
+        message.from_user.first_name,
+        getattr(message.from_user, "language_code", None)
+    )
     lang = view["lang"]
     logger.info("👤 /start: user_id={}, username={}, lang={}, is_new={}",
                 message.from_user.id, message.from_user.username, lang, is_new)
@@ -99,7 +104,7 @@ async def handle_onboard_lang(callback: CallbackQuery):
     await user_repository.set_lang_confirmed(uid)
     await callback.answer()
     await callback.message.edit_text(
-        texts.get_text("welcome_after_lang", new_lang),
+        texts.get_text("welcome_after_lang", new_lang, name=callback.from_user.first_name),
         parse_mode="HTML",
     )
     logger.info("🌐 Onboarding til: user_id={}, lang={}", uid, new_lang)

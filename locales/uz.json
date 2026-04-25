@@ -1,5 +1,5 @@
 {
-  "welcome": "👋 Salom! Men {bot_username} man.\n\nMenga premium emoji yoki stiker yuboring, men sizga barcha formatlarda taqdim etaman:\n✅ 📦 .zip (Arxiv)\n✅ 🎞 .tgs (Lottie)\n✅ 🖼 .webp (Rasm)\n✅ 🎞 .gif (Animatsiya)\n✅ 📹 .mp4 (Video)\n\nShuningdek, butun packni yuklab olishim ham mumkin!",
+  "welcome": "👋 Salom, {name}! Men {bot_username} man.\n\nMenga premium emoji yoki stiker yuboring, men sizga barcha formatlarda taqdim etaman:\n✅ �� .zip (Arxiv)\n✅ 🎞 .tgs (Lottie)\n✅ 🖼 .webp (Rasm)\n✅ 🎞 .gif (Animatsiya)\n✅ 📹 .mp4 (Video)\n\nShuningdek, butun packni yuklab olishim ham mumkin!",
   "help": "📖 <b>Yo'riqnoma:</b>\n\n1. Botga istalgan animatsiyali emoji yoki stiker yuboring.\n2. Kerakli formatni tanlang yoki 'Hammasi' tugmasini bosing.\n3. Bot faylni tayyorlab sizga yuboradi.\n\n<b>Formatlar haqida:</b>\n• <b>TGS</b>: Telegram original Lottie animatsiya fayli.\n• <b>ZIP</b>: TGS va JSON fayllari arxivi.\n• <b>WebP</b>: Telegram uchun animatsiyali stiker formati.\n• <b>GIF</b>: Har qanday messenjerda ishlaydigan animatsiya.\n• <b>MP4</b>: Video formatida (shaffof bo'lmagan fonda).\n\nBuyruqlar:\n/lang — Tilni o'zgartirish\n/format — Default formatni o'rnatish\n/quality — Sifat tanlash (Low/Medium/High)\n/tosticker — Rasm → Stikerlash\n/history — Oxirgi yuklashlar\n/stats — Statistikangiz\n/invite — Do'stlarni taklif qiling\n/help — Ushbu yo'riqnoma",
   "select_lang": "Iltimos, tilni tanlang:",
   "lang_updated": "Til muvaffaqiyatli o'zgartirildi: 🇺🇿 O'zbekcha",
@@ -85,5 +85,5 @@
   "error_generic": "❌ Xatolik yuz berdi. Keyinroq qayta urinib ko'ring.",
   "error_banned": "❌ Siz bloklangansiz.",
   "lang_select_prompt": "{en_b}🇬🇧 Please select your language{en_e}\n{uz_b}🇺🇿 Iltimos, tilni tanlang{uz_e}\n{ru_b}🇷🇺 Пожалуйста, выберите язык{ru_e}\n{tr_b}🇹🇷 Lütfen dilinizi seçin{tr_e}",
-  "welcome_after_lang": "👋 <b>TezEmojiBot'ga xush kelibsiz!</b>\n\nIstalgan Telegram <b>stiker</b> yoki <b>premium emoji</b> yuboring — men kerakli formatga o'girib beraman.\n\n🎯 Boshlash uchun bitta stiker yuboring."
+  "welcome_after_lang": "👋 Salom, <b>{name}</b>! <b>TezEmojiBot'ga xush kelibsiz!</b>\n\nIstalgan Telegram <b>stiker</b> yoki <b>premium emoji</b> yuboring — men kerakli formatga o'girib beraman.\n\n🎯 Boshlash uchun bitta stiker yuboring."
 }
