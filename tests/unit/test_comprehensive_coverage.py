@@ -1,62 +1,35 @@
 from __future__ import annotations
 
-import json
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from aiogram import Bot, types
 from aiogram.fsm.context import FSMContext
-from aiogram.types import CallbackQuery, Message, User, Video, Animation, Document
-from aiohttp import web
+from aiogram.types import CallbackQuery, Message, User
 
+from tezemoji.presentation.bot.handlers.admin import (
+    BroadcastStates,
+    cmd_admin,
+    cmd_ban,
+    cmd_broadcast,
+    cmd_give_premium,
+    cmd_ping,
+    cmd_server,
+    cmd_unban,
+    handle_bclang_toggle,
+)
 from tezemoji.presentation.bot.handlers.user import (
-    cmd_format,
     cmd_help,
     cmd_history,
     cmd_invite,
-    cmd_lang,
-    cmd_quality,
     cmd_start,
     cmd_stats,
-    cmd_tosticker,
-    cmd_tosticker_receive,
     handle_any_msg,
-    handle_cancel,
     handle_custom_emoji_msg,
     handle_format_selection,
     handle_ghost_btn,
     handle_onboard_lang,
-    handle_pack_link_msg,
-    handle_set_format,
     handle_set_lang,
-    handle_set_quality,
-    handle_sticker_msg,
-    handle_video_msg,
 )
-from tezemoji.presentation.bot.handlers.admin import (
-    BroadcastStates,
-    cmd_admin,
-    cmd_auditlog,
-    cmd_ban,
-    cmd_broadcast,
-    cmd_clear_cache,
-    cmd_del_promo,
-    cmd_errors,
-    cmd_gen_promo,
-    cmd_give_premium,
-    cmd_list_promos,
-    cmd_ping,
-    cmd_revoke_premium,
-    cmd_sched_broadcast,
-    cmd_server,
-    cmd_unban,
-    cmd_user_profile,
-    handle_bclang_toggle,
-    handle_broadcast_dynamic_content,
-    handle_sched_broadcast_content,
-    SetAdStates,
-)
-
 
 # ─── Helpers ─────────────────────────────────────────────────────────────────
 

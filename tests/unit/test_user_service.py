@@ -3,7 +3,6 @@ from __future__ import annotations
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from aiogram import Bot
 
 from tezemoji.modules.users.application.user_service import (
     build_format_selection_view,
@@ -31,7 +30,7 @@ async def test_register_user_and_handle_referral(mock_bot):
     
     with patch("tezemoji.infrastructure.db.repositories.user_repository.user_exists", AsyncMock(return_value=False)):
         with patch("tezemoji.infrastructure.db.repositories.user_repository.upsert_user", AsyncMock()):
-            with patch("tezemoji.infrastructure.events.get_event_bus") as mock_bus:
+            with patch("tezemoji.infrastructure.events.get_event_bus"):
                 res = await register_user_and_handle_referral(user, "/start", mock_bot)
                 assert res["is_new"] is True
 

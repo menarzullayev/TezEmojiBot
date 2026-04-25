@@ -1,27 +1,26 @@
 from __future__ import annotations
 
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, patch
 
 import pytest
 
 from tezemoji.modules.admin.application.admin_service import (
+    ban_user_from_command,
     build_admin_dashboard_text,
-    build_ping_text,
+    create_promo_from_command,
+    deactivate_promo_from_command,
     format_uptime,
+    generate_promo_code,
     get_admin_dashboard,
     get_runtime_health_snapshot,
-    is_admin,
-    parse_give_premium,
-    grant_premium_from_command,
-    generate_promo_code,
-    parse_gen_promo,
-    create_promo_from_command,
-    list_promos_view,
-    deactivate_promo_from_command,
-    revoke_premium_from_command,
-    ban_user_from_command,
-    unban_user_from_command,
     get_user_profile_view,
+    grant_premium_from_command,
+    is_admin,
+    list_promos_view,
+    parse_gen_promo,
+    parse_give_premium,
+    revoke_premium_from_command,
+    unban_user_from_command,
 )
 
 
