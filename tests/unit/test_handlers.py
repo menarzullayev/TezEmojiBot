@@ -149,7 +149,7 @@ async def test_handle_animated_sticker_shows_format_keyboard():
 def test_welcome_text_all_languages():
     """Welcome text should be defined for all three languages."""
     for lang in ("uz", "ru", "en"):
-        text = texts.get_text("welcome", lang, bot_username="@TestBot")
+        text = texts.get_text("welcome", lang, bot_username="@TestBot", name="TestUser")
         assert "@TestBot" in text
         assert len(text) > 10
 

@@ -33,7 +33,7 @@ def test_strip_html_preserves_content():
 # ─── get_text ─────────────────────────────────────────────────────────────────
 
 def test_get_text_returns_string():
-    result = get_text("welcome", "uz", bot_username="@TestBot")
+    result = get_text("welcome", "uz", bot_username="@TestBot", name="TestUser")
     assert isinstance(result, str)
     assert "@TestBot" in result
 
