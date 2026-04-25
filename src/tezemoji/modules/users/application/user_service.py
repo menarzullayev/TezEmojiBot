@@ -176,10 +176,10 @@ def language_keyboard(active_lang: str = "uz") -> InlineKeyboardMarkup:
         keys.insert(0, active_lang)
 
     buttons = {
-        "uz": InlineKeyboardButton(text="O'zbekcha", callback_data="setlang:uz"),
-        "ru": InlineKeyboardButton(text="Русский", callback_data="setlang:ru"),
-        "en": InlineKeyboardButton(text="English", callback_data="setlang:en"),
-        "tr": InlineKeyboardButton(text="Türkçe", callback_data="setlang:tr"),
+        "uz": InlineKeyboardButton(text="O'zbekcha", callback_data="setlang:uz", icon_custom_emoji_id=config.EMOJI_TO_ID.get("🇺🇿")),
+        "ru": InlineKeyboardButton(text="Русский", callback_data="setlang:ru", icon_custom_emoji_id=config.EMOJI_TO_ID.get("🇷🇺")),
+        "en": InlineKeyboardButton(text="English", callback_data="setlang:en", icon_custom_emoji_id=config.EMOJI_TO_ID.get("🇺🇸")),
+        "tr": InlineKeyboardButton(text="Türkçe", callback_data="setlang:tr", icon_custom_emoji_id=config.EMOJI_TO_ID.get("🇹🇷")),
     }
     return InlineKeyboardMarkup(inline_keyboard=[
         [buttons[keys[0]], buttons[keys[1]]],
@@ -195,10 +195,10 @@ def onboarding_keyboard(active_lang: str = "uz") -> InlineKeyboardMarkup:
         keys.insert(0, active_lang)
 
     buttons = {
-        "uz": InlineKeyboardButton(text="O'zbekcha", callback_data="onboard:uz"),
-        "en": InlineKeyboardButton(text="English", callback_data="onboard:en"),
-        "ru": InlineKeyboardButton(text="Русский", callback_data="onboard:ru"),
-        "tr": InlineKeyboardButton(text="Türkçe", callback_data="onboard:tr"),
+        "uz": InlineKeyboardButton(text="O'zbekcha", callback_data="onboard:uz", icon_custom_emoji_id=config.EMOJI_TO_ID.get("🇺🇿")),
+        "en": InlineKeyboardButton(text="English", callback_data="onboard:en", icon_custom_emoji_id=config.EMOJI_TO_ID.get("🇺🇸")),
+        "ru": InlineKeyboardButton(text="Русский", callback_data="onboard:ru", icon_custom_emoji_id=config.EMOJI_TO_ID.get("🇷🇺")),
+        "tr": InlineKeyboardButton(text="Türkçe", callback_data="onboard:tr", icon_custom_emoji_id=config.EMOJI_TO_ID.get("🇹🇷")),
     }
     return InlineKeyboardMarkup(inline_keyboard=[
         [buttons[keys[0]], buttons[keys[1]]],
@@ -220,10 +220,12 @@ def ghost_keyboard(lang: str) -> InlineKeyboardMarkup:
         InlineKeyboardButton(
             text=_help[lk],
             callback_data="ghost:help",
+            icon_custom_emoji_id="5217923139043859867",
         ),
         InlineKeyboardButton(
             text=_settings[lk],
             callback_data="ghost:settings",
+            icon_custom_emoji_id="5348412779596365405",
         ),
     ]])
 
@@ -306,12 +308,12 @@ def build_batch_keyboard(batch_uuid: str) -> InlineKeyboardMarkup:
         "emoji": "5368324170671202286",
     }
     def btn(label: str, fmt: str) -> InlineKeyboardButton:
-        return InlineKeyboardButton(text=label, callback_data=f"bfmt:{fmt}:{batch_uuid}")
+        return InlineKeyboardButton(text=label, callback_data=f"bfmt:{fmt}:{batch_uuid}", icon_custom_emoji_id=icons.get(fmt))
     return InlineKeyboardMarkup(inline_keyboard=[
         [btn("ZIP", "zip"), btn("GIF", "gif"), btn("MP4", "mp4")],
         [btn("WebP", "webp"), btn("PNG", "png"), btn("APNG", "apng")],
         [btn("Emoji", "emoji")],
-        [InlineKeyboardButton(text="ALL", callback_data=f"bfmt:all:{batch_uuid}")],
+        [InlineKeyboardButton(text="ALL", callback_data=f"bfmt:all:{batch_uuid}", icon_custom_emoji_id=config.EMOJI_TO_ID.get("✅"))],
     ])
 
 
@@ -329,11 +331,12 @@ def build_format_keyboard(sticker_id: str, lang: str, sticker_type: str, set_nam
 
     def btn(text: str, fmt: str) -> InlineKeyboardButton:
         label = f"★ {text}" if preferred_fmt == fmt else text
-        return InlineKeyboardButton(text=label, callback_data=f"fmt:{fmt}:{sticker_id}")
+        return InlineKeyboardButton(text=label, callback_data=f"fmt:{fmt}:{sticker_id}", icon_custom_emoji_id=icons.get(fmt))
 
     all_btn = InlineKeyboardButton(
         text="★ ALL" if preferred_fmt else "ALL",
         callback_data=f"fmt:all:{sticker_id}",
+        icon_custom_emoji_id=config.EMOJI_TO_ID.get("✅"),
     )
     if sticker_type == "static_webp":
         rows = [
@@ -355,6 +358,7 @@ def build_format_keyboard(sticker_id: str, lang: str, sticker_type: str, set_nam
         rows.append([InlineKeyboardButton(
             text=texts.get_text("pack_btn", lang),
             callback_data=f"pack_preview:{set_name}",
+            icon_custom_emoji_id=config.EMOJI_TO_ID.get("📦"),
         )])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 

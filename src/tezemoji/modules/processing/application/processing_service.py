@@ -37,13 +37,14 @@ def build_reselect_keyboard(
         return InlineKeyboardButton(
             text=label,
             callback_data=f"fmt:{fmt}:{sticker_id}",
+            icon_custom_emoji_id=emoji_map.get(fmt),
         )
 
     if sticker_type == "static_webp":
         rows = [
             [btn("PNG", "png"), btn("WebP", "webp"), btn("ZIP", "zip")],
             [btn("Emoji", "emoji")],
-            [InlineKeyboardButton(text="ALL", callback_data=f"fmt:all:{sticker_id}")],
+            [InlineKeyboardButton(text="ALL", callback_data=f"fmt:all:{sticker_id}", icon_custom_emoji_id=config.EMOJI_TO_ID.get("✅"))],
         ]
     else:
         row2 = [btn("WebP", "webp"), btn("PNG", "png"), btn("APNG", "apng")]
@@ -53,13 +54,14 @@ def build_reselect_keyboard(
             [btn("ZIP", "zip"), btn("GIF", "gif"), btn("MP4", "mp4")],
             row2,
             [btn("Emoji", "emoji")],
-            [InlineKeyboardButton(text="ALL", callback_data=f"fmt:all:{sticker_id}")],
+            [InlineKeyboardButton(text="ALL", callback_data=f"fmt:all:{sticker_id}", icon_custom_emoji_id=config.EMOJI_TO_ID.get("✅"))],
         ]
 
     if set_name:
         rows.append([InlineKeyboardButton(
             text=texts.get_text("pack_btn", lang),
             callback_data=f"pack_preview:{set_name}",
+            icon_custom_emoji_id=config.EMOJI_TO_ID.get("📦"),
         )])
 
     return InlineKeyboardMarkup(inline_keyboard=rows)

@@ -32,8 +32,17 @@ class ErrorMiddleware(BaseMiddleware):
             span = trace.get_current_span()
             if span.is_recording():
                 span.record_exception(exc)
+            
             logger.exception("Unhandled error in handler for user {}", user_id)
-            await _reply(event, get_text("error_generic", lang))
+            
+            # Show technical error to the user for debugging
+            from aiogram.exceptions import TelegramAPIError
+            if isinstance(exc, TelegramAPIError):
+                error_detail = f"\n\n<code>{exc.method}: {exc.message}</code>"
+            else:
+                error_detail = f"\n\n<code>{type(exc).__name__}: {str(exc)[:200]}</code>"
+                
+            await _reply(event, get_text("error_generic", lang) + error_detail)
 
 
 def _get_user_id(event: Message | CallbackQuery | object) -> int | None:
