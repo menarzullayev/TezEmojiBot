@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import asyncio
+import json
 import os
 import shutil
 import time
@@ -8,8 +10,10 @@ from datetime import UTC, datetime
 from aiogram import Bot
 from aiogram.types import FSInputFile
 from celery.exceptions import SoftTimeLimitExceeded
+from aiogram.exceptions import TelegramRetryAfter
 from loguru import logger
 from opentelemetry import trace
+from redis.asyncio import Redis
 
 from tezemoji.config import settings as config
 from tezemoji.domain.events import StickerConverted
@@ -272,4 +276,100 @@ async def _async_process_video(redis, chat_id, message_id, raw_path, workspace, 
     finally:
         if os.path.exists(workspace):
             shutil.rmtree(workspace)
+        await bot.session.close()
+
+@app.task(bind=True)
+def execute_segmented_broadcast_task(self, payloads_by_lang: dict[str, dict], grouped_users: dict[str, list[int]], admin_id: int):
+    """Entry point for the segmented broadcast task."""
+    run_async_task(_async_segmented_broadcast, payloads_by_lang, grouped_users, admin_id, self.request.id)
+
+
+async def _async_segmented_broadcast(
+    redis: Redis,
+    payloads_by_lang: dict[str, dict],
+    grouped_users: dict[str, list[int]],
+    admin_id: int,
+    task_id: str,
+) -> None:
+    from tezemoji.modules.admin.application import admin_service
+    bot = Bot(token=config.BOT_TOKEN)
+    
+    total_users = sum(len(uids) for uids in grouped_users.values())
+    processed_count = 0
+    success_count = 0
+    failed_count = 0
+    
+    # Pre-process payloads
+    processed_payloads = admin_service.pre_process_broadcast_payloads(payloads_by_lang)
+    fallback_lang = "uz"
+    
+    progress_key = f"broadcast_progress:{task_id}"
+    
+    try:
+        for lang, user_ids in grouped_users.items():
+            # Match lang, fallback to 'uz', or pick first available
+            p = processed_payloads.get(lang) or processed_payloads.get(fallback_lang) or next(iter(processed_payloads.values()), None)
+            if not p: continue
+            
+            btype = p["type"]
+            text = p["text"]
+            file_id = p["file_id"]
+            entities = p["entities"]
+            kb = p["kb"]
+            
+            for uid in user_ids:
+                try:
+                    if btype == "text":
+                        await bot.send_message(uid, text, entities=entities, reply_markup=kb)
+                    elif btype == "photo":
+                        await bot.send_photo(uid, file_id, caption=text or None, caption_entities=entities or None, reply_markup=kb)
+                    elif btype == "video":
+                        await bot.send_video(uid, file_id, caption=text or None, caption_entities=entities or None, reply_markup=kb)
+                    success_count += 1
+                except TelegramRetryAfter as e:
+                    await asyncio.sleep(e.retry_after)
+                    # Retry once
+                    try:
+                        if btype == "text": await bot.send_message(uid, text, entities=entities, reply_markup=kb)
+                        elif btype == "photo": await bot.send_photo(uid, file_id, caption=text or None, caption_entities=entities or None, reply_markup=kb)
+                        elif btype == "video": await bot.send_video(uid, file_id, caption=text or None, caption_entities=entities or None, reply_markup=kb)
+                        success_count += 1
+                    except Exception:
+                        failed_count += 1
+                except Exception:
+                    failed_count += 1
+                
+                processed_count += 1
+                
+                # Throttling to respect Telegram limits (max 30 msgs/sec)
+                # 0.035s delay ≈ 28 msgs/sec
+                await asyncio.sleep(0.035)
+                
+                # Update progress in Redis every 20 messages or at the end
+                if processed_count % 20 == 0 or processed_count == total_users:
+                    progress = {
+                        "processed": processed_count,
+                        "success": success_count,
+                        "failed": failed_count,
+                        "total": total_users,
+                        "percent": int((processed_count / total_users) * 100) if total_users > 0 else 100,
+                        "status": "running" if processed_count < total_users else "done"
+                    }
+                    await redis.setex(progress_key, 3600, json.dumps(progress))
+                    
+        # Final update
+        final_progress = {
+            "processed": total_users,
+            "success": success_count,
+            "failed": failed_count,
+            "total": total_users,
+            "percent": 100,
+            "status": "done"
+        }
+        await redis.setex(progress_key, 3600, json.dumps(final_progress))
+        
+    except Exception as e:
+        logger.error("Segmented broadcast task #{} failed: {}", task_id, e)
+        await redis.setex(progress_key, 3600, json.dumps({"status": "failed", "error": str(e)}))
+    finally:
         await bot.session.close()

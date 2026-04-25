@@ -50,12 +50,15 @@ async def _get_rate_limit(user_id: int) -> float:
 
 
 class ThrottlingMiddleware(BaseMiddleware):
-    """Rate-limits each user based on their role (dynamic) or a fixed value (static).
+    """Rate-limits each user via a Redis token bucket.
 
     Pass `rate_limit=None` (default) for dynamic per-role limits read from DB.
     Pass an explicit float to use a fixed limit (used in tests / legacy callers).
     Commands (/start, /lang, /help) are always exempt.
     A rate of 0.0 means the user is exempt from throttling entirely.
+
+    The token bucket is pre-initialized during onboarding (init_user_throttle)
+    so the defense layer is ready before the user sends their first sticker.
     """
 
     EXEMPT_COMMANDS: ClassVar[set[str]] = {"/start", "/lang", "/help", "/settings"}
@@ -88,12 +91,12 @@ class ThrottlingMiddleware(BaseMiddleware):
         if rate == 0.0:
             return await handler(event, data)
 
-        ttl = max(1, int(rate))
-        key = f"throttle:{user.id}"
+        # Token bucket enforcement — pre-initialized during onboarding
         try:
-            already_set = await config.redis_client.set(key, 1, ex=ttl, nx=True)
-            if not already_set:
-                return  # drop silently
+            from tezemoji.infrastructure.resilience.throttling import check_throttle
+            allowed = await check_throttle(user.id, rate=rate, capacity=10)
+            if not allowed:
+                return  # drop silently — token bucket exhausted
         except Exception:
             pass  # Redis down → allow through
 

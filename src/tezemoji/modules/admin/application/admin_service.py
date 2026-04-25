@@ -22,6 +22,7 @@ from tezemoji.infrastructure.db.repositories import (
 )
 from tezemoji.infrastructure.observability.logger import get_recent_errors
 from tezemoji.modules.premium.application.limits import MONTHS_MAP, VALID_MONTHS
+from tezemoji.modules.shared import texts
 from tezemoji.modules.shared.texts import apply_premium_emojis
 
 
@@ -480,7 +481,51 @@ async def execute_broadcast(bot: Bot, payload: dict, user_ids: list[int]) -> dic
     return {"success": success, "failed": failed, "total": len(user_ids)}
 
 
+def pre_process_broadcast_payloads(payloads_by_lang: dict[str, dict]) -> dict[str, dict]:
+    """Pre-build keyboards and entities for each payload to optimize processing."""
+    processed = {}
+    for lang, payload in payloads_by_lang.items():
+        kb = build_broadcast_keyboard(payload.get("buttons", []))
+        raw_entities = payload.get("entities", [])
+        entities = [MessageEntity(**e) for e in raw_entities] if raw_entities else None
+        processed[lang] = {
+            "type": payload.get("type", "text"),
+            "text": payload.get("text", ""),
+            "file_id": payload.get("file_id"),
+            "entities": entities,
+            "kb": kb
+        }
+    return processed
+
+
+async def start_background_segmented_broadcast(payloads_by_lang: dict[str, dict], grouped_users: dict[str, list[int]], admin_id: int) -> str:
+    """Dispatches the segmented broadcast to Celery and returns the task ID."""
+    from tezemoji.runtime.tasks import execute_segmented_broadcast_task
+    task = execute_segmented_broadcast_task.delay(payloads_by_lang, grouped_users, admin_id)
+    return task.id
+
+
+def build_live_broadcast_progress_text(progress: dict) -> str:
+    """Format the real-time progress message for admins."""
+    percent = progress.get("percent", 0)
+    bar = texts.get_progress_bar(percent)
+    status_icon = "🟢" if progress.get("status") == "running" else "✅"
+    if progress.get("status") == "failed":
+        status_icon = "❌"
+        
+    return apply_premium_emojis(
+        f"{status_icon} <b>Broadcast Pro: Live Progress</b>\n\n"
+        f"📊 Holat: <code>{progress.get('status', 'starting').upper()}</code>\n"
+        f"📈 Progress: <code>{percent}%</code>\n"
+        f"{bar}\n\n"
+        f"✅ Muvaffaqiyatli: <code>{progress.get('success', 0)}</code>\n"
+        f"❌ Xatolik: <code>{progress.get('failed', 0)}</code>\n"
+        f"👥 Jami: <code>{progress.get('total', 0)}</code>"
+    )
+
+
 async def execute_segmented_broadcast(bot: Bot, payloads_by_lang: dict[str, dict], grouped_users: dict[str, list[int]]) -> dict:
+
     success = 0
     failed = 0
     total = 0

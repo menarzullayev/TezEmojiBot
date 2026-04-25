@@ -37,7 +37,7 @@ from tezemoji.infrastructure.db.repositories import (
     user_repository,
 )
 from tezemoji.infrastructure.idempotency import check_and_reserve, make_key
-from tezemoji.infrastructure.observability.metrics import cache_ops_total
+from tezemoji.infrastructure.observability.metrics import ab_variant_shown, cache_ops_total, user_onboarding_total
 from tezemoji.modules.premium.application.limits import (
     build_premium_keyboard,
     check_limit,
@@ -49,8 +49,13 @@ from tezemoji.modules.processing.infrastructure.processor import (
     create_workspace,
     detect_sticker_type,
 )
+from tezemoji.infrastructure.resilience.throttling import init_user_throttle
 from tezemoji.modules.shared import manager, texts
 from tezemoji.modules.users.application import user_service
+
+class Onboarding(StatesGroup):
+    pending_lang = State()
+    ready = State()
 
 router = Router()
 
@@ -61,29 +66,36 @@ async def get_lang(user_id):
 # ─── /start Command ─────────────────────────────────────────────────────────
 
 @router.message(Command("start"))
-async def cmd_start(message: types.Message, bot: Bot):
+async def cmd_start(message: types.Message, bot: Bot, state: FSMContext):
     if not message.from_user:
         return
 
-    is_new = await user_service.register_user_and_handle_referral(
+    result = await user_service.register_user_and_handle_referral(
         message.from_user,
         message.text,
         bot,
     )
+    is_new = result["is_new"]
+    deep_link = result["deep_link"]
 
     view = await user_service.build_welcome_view(
         message.from_user.id, 
         is_new, 
         message.from_user.first_name,
-        getattr(message.from_user, "language_code", None)
+        getattr(message.from_user, "language_code", None),
+        deep_link=deep_link,
     )
     lang = view["lang"]
-    logger.info("👤 /start: user_id={}, username={}, lang={}, is_new={}",
-                message.from_user.id, message.from_user.username, lang, is_new)
+    logger.info("👤 /start: user_id={}, username={}, lang={}, is_new={}, deep_link={}",
+                message.from_user.id, message.from_user.username, lang, is_new, deep_link)
+    if is_new:
+        user_onboarding_total.labels(step="start", lang="unknown").inc()
     if view["reply_markup"] is not None:
+        await state.set_state(Onboarding.pending_lang)
         await message.answer(view["text"], reply_markup=view["reply_markup"], parse_mode="HTML")
     else:
-        await message.answer(view["text"], parse_mode="HTML")
+        await state.set_state(Onboarding.ready)
+        await message.answer(view["text"], reply_markup=view.get("reply_markup"), parse_mode="HTML")
 
 
 # ─── /lang Command ──────────────────────────────────────────────────────────
@@ -96,7 +108,7 @@ async def cmd_lang(message: types.Message):
     await message.answer(view["text"], reply_markup=view["reply_markup"], parse_mode="HTML")
 
 @router.callback_query(F.data.startswith("onboard:"))
-async def handle_onboard_lang(callback: CallbackQuery, bot: Bot):
+async def handle_onboard_lang(callback: CallbackQuery, bot: Bot, state: FSMContext):
     """Step 2 of onboarding: lang selected → edit msg → short welcome + single CTA."""
     if not callback.data or not isinstance(callback.message, types.Message):
         return
@@ -108,12 +120,31 @@ async def handle_onboard_lang(callback: CallbackQuery, bot: Bot):
     # UX: "typing" delay — gives a premium, human-like feel
     await bot.send_chat_action(chat_id=callback.message.chat.id, action=ChatAction.TYPING)
     await asyncio.sleep(random.uniform(0.3, 0.5))
+    # A/B test: deterministic variant selection per user
+    welcome_text = texts.get_ab_text(
+        "welcome_after_lang", uid, new_lang, name=callback.from_user.first_name
+    )
+    variant = texts.get_ab_variant(uid, experiment="welcome_after_lang")
+    ab_variant_shown.labels(experiment="welcome_after_lang", variant=variant, lang=new_lang).inc()
     await callback.message.edit_text(
-        texts.get_text("welcome_after_lang", new_lang, name=callback.from_user.first_name),
+        welcome_text,
         parse_mode="HTML",
         reply_markup=user_service.ghost_keyboard(new_lang),
     )
-    logger.info("🌐 Onboarding til: user_id={}, lang={}", uid, new_lang)
+    logger.info("🌐 Onboarding success: user_id={}, lang={}, ab_variant={}", uid, new_lang, variant)
+    user_onboarding_total.labels(step="success", lang=new_lang).inc()
+    await state.set_state(Onboarding.ready)
+    # Early Rate Limiting: Initialize token bucket for the user
+    await init_user_throttle(uid)
+
+
+@router.message(Onboarding.pending_lang)
+async def handle_pending_lang_lock(message: types.Message):
+    """Lock interaction until language is selected."""
+    try:
+        await message.delete()
+    except Exception:
+        pass
 
 
 @router.callback_query(F.data.startswith("ghost:"))
@@ -889,6 +920,15 @@ async def handle_pack_download(callback: CallbackQuery, bot: Bot):
             await status_msg.delete()
         except Exception:
             pass
+
+
+@router.message(F.text, Onboarding.ready)
+async def handle_text_fallback(message: types.Message):
+    """Contextual error handling: user sent text instead of a sticker/emoji."""
+    if message.text.startswith("/"):
+        return
+    lang = await get_lang(message.from_user.id)
+    await message.reply(texts.get_text("error_not_sticker", lang), parse_mode="HTML")
 
 
 # ─── Inline Mode ────────────────────────────────────────────────────────────

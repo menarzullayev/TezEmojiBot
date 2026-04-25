@@ -19,9 +19,10 @@ async def test_start_stats_invite_journey():
     message.text = "/start ref_999"
     message.answer = AsyncMock()
 
-    with patch("tezemoji.modules.users.application.user_service.register_user_and_handle_referral", AsyncMock(return_value=True)), \
+    with patch("tezemoji.modules.users.application.user_service.register_user_and_handle_referral", AsyncMock(return_value={"is_new": True, "deep_link": {"type": None}})), \
          patch("tezemoji.modules.users.application.user_service.build_welcome_view", AsyncMock(return_value={"text": "welcome", "lang": "uz", "reply_markup": None})):
-        await cmd_start(message, AsyncMock())
+        state = AsyncMock()
+        await cmd_start(message, AsyncMock(), state)
 
     assert message.answer.called
 

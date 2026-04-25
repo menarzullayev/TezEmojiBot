@@ -25,6 +25,20 @@ bot_updates_total = Counter(
     registry=registry,
 )
 
+user_onboarding_total = Counter(
+    "tezemojibot_user_onboarding_total",
+    "Foydalanuvchi onboarding bosqichlari",
+    ["step", "lang"],
+    registry=registry,
+)
+
+ab_variant_shown = Counter(
+    "tezemojibot_ab_variant_shown_total",
+    "A/B test variant ko'rsatilganligi",
+    ["experiment", "variant", "lang"],
+    registry=registry,
+)
+
 tasks_total = Counter(
     "tezemojibot_tasks_total",
     "Celery task'lari soni",

@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 
 from aiogram import BaseMiddleware, Bot, Dispatcher, types
+from aiogram.fsm.storage.redis import RedisStorage
 from aiogram.types import (
     BotCommand,
     BotCommandScopeAllPrivateChats,
@@ -59,7 +60,19 @@ class UpdateLoggingMiddleware(BaseMiddleware):
 
 
 def create_dispatcher(app_container) -> Dispatcher:
-    dp = Dispatcher()
+    # FSM state persistence — survives bot restarts
+    _redis_fsm_url = (
+        f"redis://:{config.REDIS_PASSWORD}@{config.REDIS_HOST}:{config.REDIS_PORT}/{config.REDIS_DB}"
+        if config.REDIS_PASSWORD
+        else f"redis://{config.REDIS_HOST}:{config.REDIS_PORT}/{config.REDIS_DB}"
+    )
+    storage = RedisStorage.from_url(
+        _redis_fsm_url,
+        state_ttl=86400,   # 24h — stale sessions auto-expire
+        data_ttl=86400,
+    )
+    logger.info("FSM storage: RedisStorage (TTL=24h)")
+    dp = Dispatcher(storage=storage)
     dp.update.outer_middleware(UpdateLoggingMiddleware())
     dp.message.outer_middleware(ErrorMiddleware())
     dp.callback_query.outer_middleware(ErrorMiddleware())

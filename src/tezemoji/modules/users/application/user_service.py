@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from loguru import logger
 from aiogram import Bot
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
@@ -16,7 +17,46 @@ from tezemoji.modules.premium.application.limits import (
 from tezemoji.modules.shared import texts
 
 
-async def register_user_and_handle_referral(user, raw_text: str | None, bot: Bot) -> bool:
+def parse_deep_link(raw_text: str | None) -> dict:
+    """Parse /start deep link parameter into structured context.
+
+    Supported formats:
+      - ref_123456          → {"type": "referral", "referrer_id": 123456}
+      - promo_XXXXXX        → {"type": "promo", "code": "TEZ-XXXXXX"}
+      - campaign_summer2026 → {"type": "campaign", "name": "summer2026"}
+      - (empty / unknown)   → {"type": None}
+    """
+    parts = (raw_text or "").split(maxsplit=1)
+    if len(parts) != 2:
+        return {"type": None}
+
+    param = parts[1]
+
+    if param.startswith("ref_"):
+        try:
+            return {"type": "referral", "referrer_id": int(param[4:])}
+        except ValueError:
+            return {"type": None}
+
+    if param.startswith("promo_"):
+        code = param[6:].upper()
+        # Normalize: "TEZ123" → "TEZ-123", keep "TEZ-123" as is
+        if not code.startswith("TEZ-"):
+            code = f"TEZ-{code}"
+        return {"type": "promo", "code": code}
+
+    if param.startswith("campaign_"):
+        return {"type": "campaign", "name": param[9:]}
+
+    return {"type": None}
+
+
+async def register_user_and_handle_referral(user, raw_text: str | None, bot: Bot) -> dict:
+    """Register user, handle referral/deep-link, return structured result.
+
+    Returns:
+        {"is_new": bool, "deep_link": dict}
+    """
     is_new = not await user_repository.user_exists(user.id)
     await user_repository.upsert_user(
         user.id,
@@ -25,29 +65,27 @@ async def register_user_and_handle_referral(user, raw_text: str | None, bot: Bot
     )
 
     bus = get_event_bus()
+    deep_link = parse_deep_link(raw_text)
 
     if is_new:
-        # Publish UserRegistered event — handlers log it
         await bus.publish(UserRegistered(user_id=user.id))
 
-    text_parts = (raw_text or "").split(maxsplit=1)
-    if not is_new or len(text_parts) != 2 or not text_parts[1].startswith("ref_"):
-        return is_new
+    if deep_link["type"] != "referral" or not is_new:
+        logger.debug("Deep link context: user_id={}, ctx={}", user.id, deep_link)
+        return {"is_new": is_new, "deep_link": deep_link}
 
-    try:
-        referrer_id = int(text_parts[1][4:])
-    except ValueError:
-        return is_new
+    # Handle referral
+    referrer_id = deep_link["referrer_id"]
     if referrer_id == user.id:
-        return is_new
+        return {"is_new": is_new, "deep_link": deep_link}
 
     added = await user_repository.add_referral(referrer_id, user.id)
     if not added:
-        return is_new
+        return {"is_new": is_new, "deep_link": deep_link}
 
     new_count = await user_repository.get_referral_count(referrer_id)
     if new_count % REFERRAL_MILESTONE != 0:
-        return is_new
+        return {"is_new": is_new, "deep_link": deep_link}
 
     # Publish milestone event — handler activates premium + notifies referrer
     days = MONTHS_MAP[1]
@@ -56,7 +94,7 @@ async def register_user_and_handle_referral(user, raw_text: str | None, bot: Bot
         referral_count=new_count,
         reward_days=days,
     ))
-    return is_new
+    return {"is_new": is_new, "deep_link": deep_link}
 
 
 async def get_stats_view(user_id: int) -> dict:
@@ -192,7 +230,13 @@ def ghost_keyboard(lang: str) -> InlineKeyboardMarkup:
     ]])
 
 
-async def build_welcome_view(user_id: int, is_new: bool, first_name: str, tg_lang: str | None = None) -> dict:
+async def build_welcome_view(
+    user_id: int,
+    is_new: bool,
+    first_name: str,
+    tg_lang: str | None = None,
+    deep_link: dict | None = None,
+) -> dict:
     lang = await user_repository.get_user_lang(user_id)
     lang_confirmed = await user_repository.get_lang_confirmed(user_id)
     if not lang_confirmed:
@@ -204,9 +248,18 @@ async def build_welcome_view(user_id: int, is_new: bool, first_name: str, tg_lan
             "reply_markup": onboarding_keyboard(target_lang),
         }
     # Onboarding complete: full welcome + ghost secondary nav
+    welcome_text = texts.get_text("welcome", lang, bot_username=config.BOT_USERNAME, name=first_name)
+
+    # Dynamic context block for deep links
+    dl = deep_link or {}
+    if dl.get("type") == "promo":
+        welcome_text += "\n\n" + texts.get_text("deep_link_promo", lang, code=dl["code"])
+    elif dl.get("type") == "campaign":
+        welcome_text += "\n\n" + texts.get_text("deep_link_campaign", lang, name=dl["name"])
+
     return {
         "lang": lang,
-        "text": texts.get_text("welcome", lang, bot_username=config.BOT_USERNAME, name=first_name),
+        "text": welcome_text,
         "reply_markup": ghost_keyboard(lang),
     }
 

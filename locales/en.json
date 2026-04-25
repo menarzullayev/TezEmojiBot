@@ -1,5 +1,5 @@
 {
-  "welcome": "👋 Hello, {name}! I am {bot_username}.\n\nSend me a premium emoji or sticker, and I will provide it in all formats:\n✅ .zip (Archive)\n✅ .tgs (Lottie)\n✅ .webp (Image)\n✅ .gif (Animation)\n✅ .mp4 (Video)\n\nI can also download the entire pack!",
+  "welcome": "👋 Hello, {name}! I am {bot_username}.\n\nSend me a premium emoji or sticker, and I will provide it in all formats:\n✅ .zip (Archive)\n✅ .tgs (Lottie)\n✅ .webp (Image)\n✅ .gif (Animation)\n✅ .mp4 (Video)\n\nI can also download the entire pack!\n\n👇 To get started, send a sticker using the field below.",
   "help": "📖 <b>Guide:</b>\n\n1. Send any animated emoji or sticker to the bot.\n2. Choose the desired format or click 'All'.\n3. The bot will prepare the file and send it to you.\n\n<b>About Formats:</b>\n• <b>TGS</b>: Original Telegram Lottie animation file.\n• <b>ZIP</b>: Archive of TGS and JSON files.\n• <b>WebP</b>: Animated sticker format for Telegram.\n• <b>GIF</b>: Animation that works in any messenger.\n• <b>MP4</b>: In video format (on a non-transparent background).\n\nCommands:\n/lang — Change language\n/format — Set default format\n/quality — Output quality (Low/Medium/High)\n/tosticker — Image → Sticker\n/history — Recent downloads\n/stats — Your statistics\n/invite — Invite friends\n/help — This guide",
   "select_lang": "Please select a language:",
   "lang_updated": "Language successfully changed: 🇺🇸 English",
@@ -17,6 +17,7 @@
   "error_timeout": "❌ Timed out. Please try again later.",
   "error_too_large": "❌ File too large (max 20 MB).",
   "error_unsupported": "❌ Unsupported format.",
+  "error_not_sticker": "This is just plain text 😅. Please send me a Telegram sticker.",
   "queue": "⏳ Bot is busy. You are in queue...",
   "turn": "Your turn has come! Let's start...",
   "cancel": "Cancel",
@@ -85,5 +86,9 @@
   "error_generic": "❌ Something went wrong. Please try again later.",
   "error_banned": "❌ You are banned.",
   "lang_select_prompt": "{en_b}🇬🇧 Please select your language{en_e}\n{uz_b}🇺🇿 Iltimos, tilni tanlang{uz_e}\n{ru_b}🇷🇺 Пожалуйста, выберите язык{ru_e}\n{tr_b}🇹🇷 Lütfen dilinizi seçin{tr_e}",
-  "welcome_after_lang": "👋 Hello, <b>{name}</b>! <b>Welcome to TezEmojiBot!</b>\n\nSend any Telegram <b>sticker</b> or <b>premium emoji</b> — I'll convert it to your desired format.\n\n🎯 To get started, send a sticker."
+  "welcome_after_lang": "👋 Hello, <b>{name}</b>! <b>Welcome to TezEmojiBot!</b>\n\nSend any Telegram <b>sticker</b> or <b>premium emoji</b> — I'll convert it to your desired format.\n\n👇 To get started, send a sticker using the field below.",
+  "deep_link_promo": "🎁 You've received Premium features via promo code! Code: <code>{code}</code>",
+  "deep_link_campaign": "🎊 <b>{name}</b> campaign — special features await you!",
+  "welcome_after_lang_v1": "👋 Hello, <b>{name}</b>! <b>Welcome to TezEmojiBot!</b>\n\nSend any Telegram <b>sticker</b> or <b>premium emoji</b> — I'll convert it to your desired format.\n\n👇 To get started, send a sticker using the field below.",
+  "welcome_after_lang_v2": "👋 <b>{name}</b>, all set!\n\nSend me any <b>sticker</b> — I'll convert it in 5 seconds.\n\n✅ ZIP · TGS · GIF · WebP · MP4\n\n👇 Drop a sticker now!"
 }

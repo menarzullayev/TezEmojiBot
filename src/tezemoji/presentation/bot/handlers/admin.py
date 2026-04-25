@@ -1,15 +1,20 @@
 from __future__ import annotations
 
+import asyncio
+import json
+import logging
 import re
 import time
+from typing import Any
 
 from aiogram import Bot, F, Router, types
-from aiogram.filters import Command
+from aiogram.filters import Command, StateFilter
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from dependency_injector.wiring import Provide, inject
 from loguru import logger
 
+from tezemoji.config import settings as config
 from tezemoji.infrastructure.container import Container
 from tezemoji.infrastructure.db.repositories import (
     broadcast_repository,
@@ -280,16 +285,45 @@ async def handle_broadcast_dynamic_content(message: types.Message, state: FSMCon
             parse_mode="HTML"
         )
     else:
+        # All payloads collected: start background broadcast
         await state.clear()
         grouped_users = await user_repository.get_active_users_grouped_by_lang()
         total_users = sum(len(users) for users in grouped_users.values())
-        status_msg = await message.answer(admin_service.build_broadcast_prompt(total_users), parse_mode="HTML")
-        result = await admin_service.execute_segmented_broadcast(bot, payloads, grouped_users)
-        await status_msg.edit_text(
-            admin_service.build_broadcast_result(result["success"], result["failed"], result["total"]),
-            parse_mode="HTML",
+        
+        # Dispatch background task
+        task_id = await admin_service.start_background_segmented_broadcast(payloads, grouped_users, message.from_user.id)
+        
+        # Initial status message
+        status_msg = await message.answer(
+            admin_service.build_live_broadcast_progress_text({"status": "starting", "total": total_users}),
+            parse_mode="HTML"
         )
-        logger.info("Segmented Broadcast: admin={}, sent={}, failed={}", message.from_user.id, result["success"], result["failed"])
+        
+        # Monitoring loop
+        progress_key = f"broadcast_progress:{task_id}"
+        last_percent = -1
+        
+        for _ in range(300): # Max 10-15 minutes of live monitoring (300 * 2-3s)
+            await asyncio.sleep(2.5)
+            raw_progress = await config.redis_client.get(progress_key)
+            if not raw_progress:
+                continue
+                
+            progress = json.loads(raw_progress)
+            current_percent = progress.get("percent", 0)
+            
+            # Update UI only if progress changed or it's done
+            if current_percent != last_percent or progress.get("status") != "running":
+                await status_msg.edit_text(
+                    admin_service.build_live_broadcast_progress_text(progress),
+                    parse_mode="HTML"
+                )
+                last_percent = current_percent
+                
+            if progress.get("status") in ["done", "failed"]:
+                break
+                
+        logger.info("Segmented Broadcast Pro initiated: admin={}, task_id={}", message.from_user.id, task_id)
 
 
 # ─── /schedbroadcast — Rejalashtirilgan broadcast ────────────────────────────

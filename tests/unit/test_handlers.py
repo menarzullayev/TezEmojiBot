@@ -29,12 +29,12 @@ async def test_cmd_start_new_user():
 
     with patch(
         "tezemoji.modules.users.application.user_service.register_user_and_handle_referral",
-        AsyncMock(return_value=True),
+        AsyncMock(return_value={"is_new": True, "deep_link": {"type": None}}),
     ), patch(
         "tezemoji.modules.users.application.user_service.build_welcome_view",
         AsyncMock(return_value={"lang": "uz", "text": "welcome", "reply_markup": MagicMock()}),
     ):
-        await cmd_start(message, AsyncMock())
+        await cmd_start(message, AsyncMock(), AsyncMock())
 
     assert message.answer.called
     call_kwargs = message.answer.call_args[1]
@@ -55,16 +55,16 @@ async def test_cmd_start_existing_user():
 
     with patch(
         "tezemoji.modules.users.application.user_service.register_user_and_handle_referral",
-        AsyncMock(return_value=False),
+        AsyncMock(return_value={"is_new": False, "deep_link": {"type": None}}),
     ), patch(
         "tezemoji.modules.users.application.user_service.build_welcome_view",
         AsyncMock(return_value={"lang": "uz", "text": "welcome", "reply_markup": None}),
     ):
-        await cmd_start(message, AsyncMock())
+        await cmd_start(message, AsyncMock(), AsyncMock())
 
     assert message.answer.called
     call_kwargs = message.answer.call_args[1]
-    assert "reply_markup" not in call_kwargs
+    assert call_kwargs.get("reply_markup") is None
 
 
 @pytest.mark.asyncio
@@ -80,12 +80,12 @@ async def test_start_welcome_text_contains_bot_name():
 
     with patch(
         "tezemoji.modules.users.application.user_service.register_user_and_handle_referral",
-        AsyncMock(return_value=False),
+        AsyncMock(return_value={"is_new": False, "deep_link": {"type": None}}),
     ), patch(
         "tezemoji.modules.users.application.user_service.build_welcome_view",
         AsyncMock(return_value={"lang": "uz", "text": f"hello {config.BOT_USERNAME}", "reply_markup": None}),
     ):
-        await cmd_start(message, AsyncMock())
+        await cmd_start(message, AsyncMock(), AsyncMock())
 
     sent_text = message.answer.call_args[0][0]
     assert config.BOT_USERNAME in sent_text

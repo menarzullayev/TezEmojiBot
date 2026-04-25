@@ -64,7 +64,7 @@ async def test_start_new_user_calls_upsert_and_shows_lang_keyboard():
                AsyncMock(return_value=False)), \
          patch("tezemoji.modules.users.application.user_service.user_repository.add_referral",
                AsyncMock(return_value=False)):
-        await cmd_start(msg, bot)
+        await cmd_start(msg, bot, AsyncMock())
 
     mock_upsert.assert_called_once_with(100, username="u", first_name="U")
     msg.answer.assert_called_once()
@@ -87,7 +87,7 @@ async def test_start_existing_user_no_lang_keyboard():
                AsyncMock(return_value="uz")), \
          patch("tezemoji.modules.users.application.user_service.user_repository.get_lang_confirmed",
                AsyncMock(return_value=True)):
-        await cmd_start(msg, bot)
+        await cmd_start(msg, bot, AsyncMock())
 
     msg.answer.assert_called_once()
     kwargs = msg.answer.call_args[1]
@@ -130,7 +130,7 @@ async def test_start_referral_activates_milestone_premium():
          patch("tezemoji.modules.users.application.user_service.user_repository.get_referral_count",
                AsyncMock(return_value=10)), \
          patch("tezemoji.modules.users.application.user_service.get_event_bus", return_value=bus):
-        await cmd_start(msg, bot)
+        await cmd_start(msg, bot, AsyncMock())
 
     reset_event_bus()
 
