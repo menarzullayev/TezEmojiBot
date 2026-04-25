@@ -181,15 +181,41 @@ async def cmd_broadcast(message: types.Message, state: FSMContext, bot: Bot):
                 entities.append(d)
 
         user_ids = await user_repository.get_all_active_user_ids()
-        status_msg = await message.answer(container.admin_service().build_broadcast_prompt(len(user_ids)), parse_mode="HTML")
+        total_users = len(user_ids)
+        status_msg = await message.answer(container.admin_service().build_broadcast_prompt(total_users), parse_mode="HTML")
+        
         payload = {"type": "text", "text": inline_text, "file_id": None, "entities": entities, "buttons": []}
-        result = await container.admin_service().execute_broadcast(bot, payload, user_ids)
-        await status_msg.edit_text(
-            container.admin_service().build_broadcast_result(result["success"], result["failed"], result["total"]),
-            parse_mode="HTML",
-        )
-        logger.info("Broadcast: admin={}, sent={}, failed={}", message.from_user.id, result["success"], result["failed"])
+        
+        # Dispatch background task via segmented logic (single segment 'uz')
+        payloads = {"uz": payload}
+        grouped_users = {"uz": user_ids}
+        task_id = await container.admin_service().start_background_segmented_broadcast(payloads, grouped_users, message.from_user.id)
+        
+        # Monitoring loop
+        progress_key = f"broadcast_progress:{task_id}"
+        last_percent = -1
+        
+        for _ in range(300):
+            await asyncio.sleep(2.5)
+            raw_progress = await config.redis_client.get(progress_key)
+            if not raw_progress: continue
+            
+            progress = json.loads(raw_progress)
+            current_percent = progress.get("percent", 0)
+            
+            if current_percent != last_percent or progress.get("status") != "running":
+                await status_msg.edit_text(
+                    container.admin_service().build_live_broadcast_progress_text(progress),
+                    parse_mode="HTML"
+                )
+                last_percent = current_percent
+                
+            if progress.get("status") in ["done", "failed"]:
+                break
+                
+        logger.info("Simple broadcast initiated: admin={}, task_id={}", message.from_user.id, task_id)
         return
+
 
     # FSM mode: prompt for language selection
     await state.set_state(BroadcastStates.waiting_lang_selection)

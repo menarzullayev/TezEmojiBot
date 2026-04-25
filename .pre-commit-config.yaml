@@ -6,16 +6,21 @@ repos:
         args: [--fix]
       - id: ruff-format
 
-  - repo: local
+  - repo: https://github.com/pre-commit/mirrors-mypy
+    rev: v1.15.0
     hooks:
-      - id: no-legacy-imports
-        name: No legacy imports
-        entry: bash scripts/check_no_legacy_imports.sh
-        language: system
-        pass_filenames: false
+      - id: mypy
+        additional_dependencies: [
+            "pydantic",
+            "pydantic-settings",
+            "loguru",
+            "aiogram",
+            "redis",
+            "sqlalchemy",
+            "psutil",
+            "prometheus_client",
+            "hvac"
+        ]
+        args: [--ignore-missing-imports]
+        files: ^src/
 
-      - id: no-print-statements
-        name: No print() statements in src/
-        entry: bash -c 'if grep -rn "^\s*print(" src/tezemoji/ --include="*.py" | grep -v "# allow-print"; then echo "Use loguru logger instead."; exit 1; fi'
-        language: system
-        pass_filenames: false

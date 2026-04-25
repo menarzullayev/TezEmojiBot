@@ -306,19 +306,44 @@ class AdminService:
         return result
 
     async def execute_broadcast(self, bot: Bot, payload: dict, user_ids: List[int]) -> dict:
+        import asyncio
+        from aiogram.exceptions import TelegramRetryAfter
+
         success = failed = 0
         btype, text, file_id = payload.get("type", "text"), payload.get("text", ""), payload.get("file_id")
         raw_entities, buttons = payload.get("entities", []), payload.get("buttons", [])
         kb = self.build_broadcast_keyboard(buttons)
         entities = [MessageEntity(**e) for e in raw_entities] if raw_entities else None
+
         for uid in user_ids:
             try:
-                if btype == "text": await bot.send_message(uid, text, entities=entities, reply_markup=kb)
-                elif btype == "photo": await bot.send_photo(uid, cast(Union[str, InputFile], file_id), caption=text or None, caption_entities=entities or None, reply_markup=kb)
-                elif btype == "video": await bot.send_video(uid, cast(Union[str, InputFile], file_id), caption=text or None, caption_entities=entities or None, reply_markup=kb)
+                if btype == "text":
+                    await bot.send_message(uid, text, entities=entities, reply_markup=kb)
+                elif btype == "photo":
+                    await bot.send_photo(uid, cast(Union[str, InputFile], file_id), caption=text or None, caption_entities=entities or None, reply_markup=kb)
+                elif btype == "video":
+                    await bot.send_video(uid, cast(Union[str, InputFile], file_id), caption=text or None, caption_entities=entities or None, reply_markup=kb)
                 success += 1
-            except Exception: failed += 1
+            except TelegramRetryAfter as e:
+                await asyncio.sleep(e.retry_after)
+                try:
+                    if btype == "text":
+                        await bot.send_message(uid, text, entities=entities, reply_markup=kb)
+                    elif btype == "photo":
+                        await bot.send_photo(uid, cast(Union[str, InputFile], file_id), caption=text or None, caption_entities=entities or None, reply_markup=kb)
+                    elif btype == "video":
+                        await bot.send_video(uid, cast(Union[str, InputFile], file_id), caption=text or None, caption_entities=entities or None, reply_markup=kb)
+                    success += 1
+                except Exception:
+                    failed += 1
+            except Exception:
+                failed += 1
+
+            # Rate limiting: max 20 msgs/sec
+            await asyncio.sleep(0.05)
+
         return {"success": success, "failed": failed, "total": len(user_ids)}
+
 
     async def execute_segmented_broadcast(self, bot: Bot, payloads_by_lang: Dict[str, dict], grouped_users: Dict[str, List[int]]) -> dict:
         total_success = total_failed = total_count = 0
