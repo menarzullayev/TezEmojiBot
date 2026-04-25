@@ -90,12 +90,13 @@ async def cmd_start(message: types.Message, bot: Bot, state: FSMContext):
                 message.from_user.id, message.from_user.username, lang, is_new, deep_link)
     if is_new:
         user_onboarding_total.labels(step="start", lang="unknown").inc()
-    if view["reply_markup"] is not None:
+    lang_confirmed = await user_repository.get_lang_confirmed(message.from_user.id)
+    if view["reply_markup"] is not None and not lang_confirmed:
         await state.set_state(Onboarding.pending_lang)
-        await message.answer(view["text"], reply_markup=view["reply_markup"], parse_mode="HTML")
     else:
         await state.set_state(Onboarding.ready)
-        await message.answer(view["text"], reply_markup=view.get("reply_markup"), parse_mode="HTML")
+
+    await message.answer(view["text"], reply_markup=view.get("reply_markup"), parse_mode="HTML")
 
 
 # ─── /lang Command ──────────────────────────────────────────────────────────

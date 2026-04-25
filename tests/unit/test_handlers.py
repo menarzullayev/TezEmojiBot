@@ -33,6 +33,9 @@ async def test_cmd_start_new_user():
     ), patch(
         "tezemoji.modules.users.application.user_service.build_welcome_view",
         AsyncMock(return_value={"lang": "uz", "text": "welcome", "reply_markup": MagicMock()}),
+    ), patch(
+        "tezemoji.infrastructure.db.repositories.user_repository.get_lang_confirmed",
+        AsyncMock(return_value=False),
     ):
         await cmd_start(message, AsyncMock(), AsyncMock())
 
@@ -59,6 +62,9 @@ async def test_cmd_start_existing_user():
     ), patch(
         "tezemoji.modules.users.application.user_service.build_welcome_view",
         AsyncMock(return_value={"lang": "uz", "text": "welcome", "reply_markup": None}),
+    ), patch(
+        "tezemoji.infrastructure.db.repositories.user_repository.get_lang_confirmed",
+        AsyncMock(return_value=True),
     ):
         await cmd_start(message, AsyncMock(), AsyncMock())
 
@@ -84,6 +90,9 @@ async def test_start_welcome_text_contains_bot_name():
     ), patch(
         "tezemoji.modules.users.application.user_service.build_welcome_view",
         AsyncMock(return_value={"lang": "uz", "text": f"hello {config.BOT_USERNAME}", "reply_markup": None}),
+    ), patch(
+        "tezemoji.infrastructure.db.repositories.user_repository.get_lang_confirmed",
+        AsyncMock(return_value=True),
     ):
         await cmd_start(message, AsyncMock(), AsyncMock())
 
