@@ -202,10 +202,19 @@ async def register_bot_commands(bot: Bot) -> None:
 async def main() -> None:
     setup_logger()
 
+    # Inject emoji map into shared texts module (decouples texts.py from config)
+    from tezemoji.modules.shared.texts import configure_emoji_map
+    configure_emoji_map(config.EMOJI_TO_ID)
+
     # Secret management — Vault (if configured) or .env fallback
     secret_loader = None
-    if config.VAULT_URL and config.VAULT_TOKEN:
-        secret_loader = start_secret_refresh(config.VAULT_URL, config.VAULT_TOKEN)
+    if config.VAULT_URL and (config.VAULT_TOKEN or (config.VAULT_ROLE_ID and config.VAULT_SECRET_ID)):
+        secret_loader = start_secret_refresh(
+            config.VAULT_URL,
+            vault_token=config.VAULT_TOKEN,
+            role_id=config.VAULT_ROLE_ID,
+            secret_id=config.VAULT_SECRET_ID,
+        )
         logger.info("Vault secret management active ({})", config.VAULT_URL)
     else:
         logger.info("Vault not configured — using .env secrets")
@@ -245,31 +254,89 @@ async def main() -> None:
     bus.subscribe(UserUnbanned,             event_handlers.on_user_unbanned)
     logger.info("Event bus handlers registered")
 
+    # Inject live event_bus into register_user_handler (replaces Object(None) placeholder)
+    from dependency_injector import providers as di_providers
+
+    from tezemoji.modules.users.application.commands.register_user import RegisterUserHandler
+    container.register_user_handler.override(
+        di_providers.Singleton(RegisterUserHandler, user_repo=container.user_repo, event_bus=di_providers.Object(bus))
+    )
+
+    # Wire CQRS buses — must happen after container.wire() so handlers are fully resolved
+    from tezemoji.infrastructure.container import _wire_buses
+    _wire_buses(container)
+    logger.info("CQRS buses wired")
+
     bot = Bot(token=config.BOT_TOKEN)
     dp = create_dispatcher(container)
     await register_bot_commands(bot)
-    await bot.delete_webhook(drop_pending_updates=True)
 
     runner = await run_internal_server()
     gateway_runner = await run_gateway()
-    logger.info("Bot {} polling rejimida ishga tushdi", config.BOT_USERNAME)
 
+    if config.BOT_MODE == "webhook":
+        await _run_webhook(bot, dp, runner, gateway_runner, secret_loader, container)
+    else:
+        await _run_polling(bot, dp, runner, gateway_runner, secret_loader, container)
+
+
+async def _run_polling(bot, dp, runner, gateway_runner, secret_loader, app_container) -> None:
+    await bot.delete_webhook(drop_pending_updates=True)
+    logger.info("Bot {} polling rejimida ishga tushdi", config.BOT_USERNAME)
     try:
         await dp.start_polling(
             bot,
             allowed_updates=dp.resolve_used_update_types(),
-            polling_timeout=30,  # long-poll window: fewer empty round-trips
+            polling_timeout=30,
         )
     finally:
-        logger.info("Bot to'xtatilmoqda")
-        if secret_loader is not None:
-            secret_loader.stop()
-        shutdown_resources = container.shutdown_resources()
-        if shutdown_resources is not None:
-            await shutdown_resources
-        await runner.cleanup()
-        await gateway_runner.cleanup()
-        await bot.session.close()
+        await _shutdown(bot, runner, gateway_runner, secret_loader, app_container)
+
+
+async def _run_webhook(bot, dp, runner, gateway_runner, secret_loader, app_container) -> None:
+    from aiogram.webhook.aiohttp_server import SimpleRequestHandler, setup_application
+    from aiohttp import web
+
+    webhook_url = f"{config.WEBHOOK_BASE_URL}{config.WEBHOOK_PATH}"
+    await bot.set_webhook(
+        url=webhook_url,
+        secret_token=config.WEBHOOK_SECRET or None,
+        drop_pending_updates=True,
+    )
+    logger.info("Webhook set: {}", webhook_url)
+
+    app = web.Application()
+    SimpleRequestHandler(
+        dispatcher=dp,
+        bot=bot,
+        secret_token=config.WEBHOOK_SECRET or None,
+    ).register(app, path=config.WEBHOOK_PATH)
+    setup_application(app, dp, bot=bot)
+
+    webhook_runner = web.AppRunner(app)
+    await webhook_runner.setup()
+    site = web.TCPSite(webhook_runner, "0.0.0.0", config.WEBHOOK_PORT)
+    await site.start()
+    logger.info("Webhook server listening on port {}", config.WEBHOOK_PORT)
+
+    stop_event = asyncio.Event()
+    try:
+        await stop_event.wait()
+    finally:
+        await webhook_runner.cleanup()
+        await _shutdown(bot, runner, gateway_runner, secret_loader, app_container)
+
+
+async def _shutdown(bot, runner, gateway_runner, secret_loader, app_container) -> None:
+    logger.info("Bot to'xtatilmoqda")
+    if secret_loader is not None:
+        secret_loader.stop()
+    shutdown_resources = app_container.shutdown_resources()
+    if shutdown_resources is not None:
+        await shutdown_resources
+    await runner.cleanup()
+    await gateway_runner.cleanup()
+    await bot.session.close()
 
 
 def run() -> None:

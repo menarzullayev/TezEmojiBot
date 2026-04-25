@@ -1,0 +1,10 @@
+---
+- name: Full server setup
+  hosts: botservers
+  become: yes
+  roles:
+    - common
+    - postgres
+    - redis
+    - traefik
+    - bot

@@ -1,0 +1,48 @@
+---
+- name: Update apt cache
+  apt:
+    update_cache: yes
+    cache_valid_time: 3600
+
+- name: Install base packages
+  apt:
+    name:
+      - curl
+      - git
+      - ufw
+      - python3.12
+      - python3.12-venv
+      - python3.12-dev
+      - gcc
+      - cmake
+      - ffmpeg
+      - postgresql-client
+    state: present
+
+- name: Configure UFW — deny all inbound by default
+  ufw:
+    state: enabled
+    policy: deny
+    direction: incoming
+
+- name: UFW — allow SSH
+  ufw:
+    rule: allow
+    port: 22
+    proto: tcp
+
+- name: UFW — allow HTTP
+  ufw:
+    rule: allow
+    port: 80
+    proto: tcp
+
+- name: UFW — allow HTTPS
+  ufw:
+    rule: allow
+    port: 443
+    proto: tcp
+
+- name: Set timezone to UTC
+  timezone:
+    name: UTC

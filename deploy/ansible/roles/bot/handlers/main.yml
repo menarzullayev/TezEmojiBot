@@ -1,0 +1,14 @@
+---
+- name: reload systemd
+  systemd:
+    daemon_reload: yes
+
+- name: restart tezemojibot
+  systemd:
+    name: tezemojibot
+    state: restarted
+
+- name: restart tezemojibot_worker
+  systemd:
+    name: tezemojibot_worker
+    state: restarted

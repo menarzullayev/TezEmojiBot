@@ -24,6 +24,23 @@ class _Settings(BaseSettings):
     # Vault (optional — if absent, secrets load from .env only)
     VAULT_URL: str = ""
     VAULT_TOKEN: str = ""
+    VAULT_ROLE_ID: str = ""
+    VAULT_SECRET_ID: str = ""
+
+    # Bot mode: "polling" (local dev) or "webhook" (production with Traefik/Nginx)
+    BOT_MODE: str = "polling"
+    WEBHOOK_BASE_URL: str = ""
+    WEBHOOK_PATH: str = "/webhook"
+    WEBHOOK_SECRET: str = ""
+    WEBHOOK_PORT: int = 8443
+
+    # Event broker: "memory" | "rabbitmq" | "kafka"
+    EVENT_BUS_BACKEND: str = "memory"
+    RABBITMQ_URL: str = ""
+    KAFKA_BOOTSTRAP: str = ""
+
+    # DB read replica (optional — falls back to primary if empty)
+    POSTGRES_READ_DSN: str = ""
 
     # API Gateway
     API_KEY: str = ""            # X-API-Key required on protected endpoints
@@ -67,6 +84,20 @@ DEPLOYMENT_ENVIRONMENT: str = _s.DEPLOYMENT_ENVIRONMENT
 
 VAULT_URL: str = _s.VAULT_URL
 VAULT_TOKEN: str = _s.VAULT_TOKEN
+VAULT_ROLE_ID: str = _s.VAULT_ROLE_ID
+VAULT_SECRET_ID: str = _s.VAULT_SECRET_ID
+
+BOT_MODE: str = _s.BOT_MODE
+WEBHOOK_BASE_URL: str = _s.WEBHOOK_BASE_URL
+WEBHOOK_PATH: str = _s.WEBHOOK_PATH
+WEBHOOK_SECRET: str = _s.WEBHOOK_SECRET
+WEBHOOK_PORT: int = _s.WEBHOOK_PORT
+
+EVENT_BUS_BACKEND: str = _s.EVENT_BUS_BACKEND
+RABBITMQ_URL: str = _s.RABBITMQ_URL
+KAFKA_BOOTSTRAP: str = _s.KAFKA_BOOTSTRAP
+
+POSTGRES_READ_DSN: str = _s.POSTGRES_READ_DSN
 
 API_KEY: str = _s.API_KEY
 API_GATEWAY_PORT: int = _s.API_GATEWAY_PORT

@@ -1,0 +1,78 @@
+---
+- name: Create bot user
+  user:
+    name: "{{ bot_user }}"
+    shell: /bin/bash
+    create_home: yes
+    system: no
+
+- name: Clone/update repository
+  git:
+    repo: "{{ bot_repo_url }}"
+    dest: "{{ bot_dir }}"
+    version: "{{ bot_version | default('main') }}"
+    force: yes
+  become_user: "{{ bot_user }}"
+
+- name: Create Python venv
+  command: "{{ python_bin }} -m venv {{ bot_dir }}/venv"
+  become_user: "{{ bot_user }}"
+  args:
+    creates: "{{ bot_dir }}/venv"
+
+- name: Install Python dependencies
+  pip:
+    chdir: "{{ bot_dir }}"
+    virtualenv: "{{ bot_dir }}/venv"
+    extra_args: "-e .[dev]"
+    editable: yes
+  become_user: "{{ bot_user }}"
+
+- name: Create required directories
+  file:
+    path: "{{ bot_dir }}/{{ item }}"
+    state: directory
+    owner: "{{ bot_user }}"
+    mode: "0755"
+  loop:
+    - downloads
+    - temp
+    - logs
+    - db
+
+- name: Write .env from template
+  template:
+    src: .env.j2
+    dest: "{{ bot_dir }}/.env"
+    owner: "{{ bot_user }}"
+    mode: "0600"
+  notify: restart tezemojibot
+
+- name: Run database migrations
+  command: "{{ bot_dir }}/venv/bin/alembic upgrade head"
+  become_user: "{{ bot_user }}"
+  args:
+    chdir: "{{ bot_dir }}"
+  environment:
+    PYTHONPATH: "{{ bot_dir }}/src"
+
+- name: Install systemd service files
+  template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    mode: "0644"
+  loop:
+    - tezemojibot.service
+    - tezemojibot_worker.service
+    - tezemojibot_beat.service
+  notify: reload systemd
+
+- name: Enable and start services
+  systemd:
+    name: "{{ item }}"
+    enabled: yes
+    state: started
+  loop:
+    - tezemojibot
+    - tezemojibot_worker
+    - tezemojibot_beat

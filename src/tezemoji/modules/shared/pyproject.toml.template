@@ -1,0 +1,21 @@
+# Template for extracting modules/shared/ to a standalone Private PyPI package.
+# Activate by: cp this file to src/tezemoji_shared/pyproject.toml and rename the package.
+#
+# Prerequisites before activation:
+#   1. texts.py must have configure_emoji_map() injected at startup (done in Phase 10)
+#   2. All imports from tezemoji.config in shared/ must be removed (done in Phase 10)
+#   3. Locales must be bundled as package data or loaded from an external path
+
+[project]
+name = "tezemoji-shared"
+version = "1.0.0"
+description = "Shared CQRS, DTO, and i18n utilities for TezEmojiBot microservices"
+requires-python = ">=3.12"
+dependencies = []  # Zero external dependencies — stdlib only
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["tezemoji_shared*"]
+
+[tool.setuptools.package-data]
+"tezemoji_shared" = ["locales/*.json"]

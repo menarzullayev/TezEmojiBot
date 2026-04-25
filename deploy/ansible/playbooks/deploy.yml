@@ -1,0 +1,6 @@
+---
+- name: App-only redeploy (no infra changes)
+  hosts: botservers
+  become: yes
+  roles:
+    - bot

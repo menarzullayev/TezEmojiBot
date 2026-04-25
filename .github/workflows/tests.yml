@@ -56,6 +56,13 @@ jobs:
       - name: Install Python dependencies
         run: pip install --no-compile -e ".[dev]"
 
+      - name: No print() statements in src/
+        run: |
+          if grep -rn "^\s*print(" src/tezemoji/ --include="*.py" | grep -v "# allow-print"; then
+            echo "ERROR: print() found. Use loguru logger. Add '# allow-print' to intentional occurrences."
+            exit 1
+          fi
+
       - name: Lint (Ruff)
         run: ruff check src/tezemoji tests
 
@@ -68,7 +75,7 @@ jobs:
             --cov=src/tezemoji \
             --cov-report=term-missing \
             --cov-report=xml:coverage.xml \
-            --cov-fail-under=55 \
+            --cov-fail-under=80 \
             -q
 
       - name: Upload coverage report
@@ -147,12 +154,11 @@ jobs:
       - name: Migration rollback test
         run: alembic downgrade -1 && alembic upgrade head
 
-  # ── Job 3: Type check (advisory, non-blocking) ─────────────────────────────
+  # ── Job 3: Type check (mandatory) ─────────────────────────────────────────
   typecheck:
-    name: Type Check (advisory)
+    name: Type Check
     runs-on: [self-hosted, linux, x64, tezemojibot]
     timeout-minutes: 15
-    continue-on-error: true
     env:
       BOT_TOKEN: "test-token"
       MYPYPATH: "src"
@@ -173,5 +179,94 @@ jobs:
       - name: Install dependencies
         run: pip install --no-compile -e ".[dev]" mypy
 
-      - name: Typecheck (advisory)
+      - name: Typecheck
         run: mypy src/tezemoji --explicit-package-bases --ignore-missing-imports
+
+  # ── Job 4: k6 load smoke test ─────────────────────────────────────────────
+  load-smoke:
+    name: k6 Load Smoke
+    needs: [integration]
+    runs-on: [self-hosted, linux, x64, tezemojibot]
+    timeout-minutes: 10
+    env:
+      BOT_TOKEN: "test-token"
+      ADMIN_IDS: "123456789"
+      REDIS_HOST: "127.0.0.1"
+      REDIS_PORT: "16379"
+      REDIS_DB: "0"
+      REDIS_PASSWORD: ""
+      POSTGRES_DSN: "postgresql://postgres:postgres@127.0.0.1:15432/tezemojibot"
+      SERVICE_VERSION: "3.0.0"
+      VAULT_URL: ""
+      VAULT_TOKEN: ""
+      API_KEY: "test-key"
+      API_GATEWAY_PORT: "8080"
+      BASE_URL: "http://localhost:8080"
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_USER: postgres
+          POSTGRES_DB: tezemojibot
+        ports:
+          - 15432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d tezemojibot"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 16379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install Python dependencies
+        run: pip install --no-compile -e ".[dev]"
+
+      - name: Run DB migrations
+        run: alembic upgrade head
+
+      - name: Install k6
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y gpg curl
+          curl -fsSL https://dl.k6.io/key.gpg | sudo gpg --dearmor -o /usr/share/keyrings/k6-archive-keyring.gpg
+          echo "deb [signed-by=/usr/share/keyrings/k6-archive-keyring.gpg] https://dl.k6.io/deb stable main" | sudo tee /etc/apt/sources.list.d/k6.list
+          sudo apt-get update -qq && sudo apt-get install -y k6
+
+      - name: Start API gateway (background)
+        run: |
+          python -m tezemoji.cli run-api &
+          sleep 5
+
+      - name: k6 smoke test (1 VU, 30s)
+        run: |
+          k6 run --vus 1 --duration 30s --env BASE_URL=$BASE_URL tests/load/simple_stress.js
+
+  # ── Job 5: Deploy (manual trigger only) ───────────────────────────────────
+  deploy:
+    name: Deploy to Production
+    needs: [quality, integration, typecheck]
+    runs-on: [self-hosted, linux, x64, tezemojibot]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Ansible deploy
+        run: ansible-playbook deploy/ansible/playbooks/deploy.yml -i deploy/ansible/inventory/production
+        env:
+          ANSIBLE_HOST_KEY_CHECKING: "False"

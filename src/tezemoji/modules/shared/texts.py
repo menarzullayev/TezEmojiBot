@@ -5,10 +5,17 @@ import json
 import re
 from pathlib import Path
 
-from tezemoji.config.settings import EMOJI_TO_ID
-
 _LOCALES_DIR = Path(__file__).resolve().parents[4] / "locales"
 _DEFAULT_LANG = "uz"
+
+# Injected at startup via configure_emoji_map() — zero config dependency in this module
+_EMOJI_TO_ID: dict[str, str] = {}
+
+
+def configure_emoji_map(emoji_map: dict[str, str]) -> None:
+    """Inject Premium emoji ID mapping at startup. Call once from bot_app.py:main()."""
+    global _EMOJI_TO_ID
+    _EMOJI_TO_ID = emoji_map
 
 
 def _load_locales() -> dict[str, dict[str, str]]:
@@ -41,7 +48,7 @@ def apply_premium_emojis(text: str) -> str:
         if part.startswith("<tg-emoji"):
             result.append(part)
         else:
-            for char, eid in EMOJI_TO_ID.items():
+            for char, eid in _EMOJI_TO_ID.items():
                 # Match emoji followed by an optional variation selector (FE0F)
                 pattern = re.escape(char) + r"\ufe0f?"
                 part = re.sub(pattern, f"<tg-emoji emoji-id='{eid}'>{char}</tg-emoji>", part)

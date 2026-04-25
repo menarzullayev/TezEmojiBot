@@ -13,3 +13,9 @@ repos:
         entry: bash scripts/check_no_legacy_imports.sh
         language: system
         pass_filenames: false
+
+      - id: no-print-statements
+        name: No print() statements in src/
+        entry: bash -c 'if grep -rn "^\s*print(" src/tezemoji/ --include="*.py" | grep -v "# allow-print"; then echo "Use loguru logger instead."; exit 1; fi'
+        language: system
+        pass_filenames: false

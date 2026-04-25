@@ -1,0 +1,19 @@
+---
+- name: Install Docker (required for Traefik container)
+  apt:
+    name:
+      - docker.io
+      - docker-compose-plugin
+    state: present
+
+- name: Start Docker service
+  systemd:
+    name: docker
+    enabled: yes
+    state: started
+
+- name: Add bot user to docker group
+  user:
+    name: "{{ bot_user }}"
+    groups: docker
+    append: yes

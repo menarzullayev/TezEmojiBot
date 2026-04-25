@@ -9,9 +9,26 @@ from loguru import logger
 class VaultClient:
     """Thin sync wrapper around hvac. Used at startup and in background refresh."""
 
-    def __init__(self, url: str, token: str, mount_point: str = "secret") -> None:
-        self._client = hvac.Client(url=url, token=token)
+    def __init__(
+        self,
+        url: str,
+        token: str | None = None,
+        role_id: str | None = None,
+        secret_id: str | None = None,
+        mount_point: str = "secret",
+    ) -> None:
+        self._client = hvac.Client(url=url)
         self._mount = mount_point
+
+        if role_id and secret_id:
+            try:
+                result = self._client.auth.approle.login(role_id=role_id, secret_id=secret_id)
+                self._client.token = result["auth"]["client_token"]
+                logger.info("Vault: authenticated via AppRole")
+            except Exception as exc:
+                logger.warning("Vault: AppRole auth failed — {}", exc)
+        elif token:
+            self._client.token = token
 
     def is_authenticated(self) -> bool:
         try:

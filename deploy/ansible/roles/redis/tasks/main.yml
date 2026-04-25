@@ -1,0 +1,25 @@
+---
+- name: Install Redis
+  apt:
+    name: redis-server
+    state: present
+
+- name: Configure Redis (requirepass)
+  lineinfile:
+    path: /etc/redis/redis.conf
+    regexp: "^#?requirepass"
+    line: "requirepass {{ redis_password }}"
+  when: redis_password is defined and redis_password != ""
+  notify: restart redis
+
+- name: Start and enable Redis
+  systemd:
+    name: redis-server
+    enabled: yes
+    state: started
+
+handlers:
+  - name: restart redis
+    systemd:
+      name: redis-server
+      state: restarted

@@ -1,0 +1,5 @@
+bot_repo_url: "https://github.com/YOUR_ORG/TezEmojiBot.git"
+bot_version: "main"
+bot_user: tezemoji
+bot_dir: /opt/tezemojibot
+python_bin: /usr/bin/python3.12

@@ -1,0 +1,27 @@
+---
+- name: Install PostgreSQL
+  apt:
+    name:
+      - postgresql-16
+      - libpq-dev
+    state: present
+
+- name: Start and enable PostgreSQL
+  systemd:
+    name: postgresql
+    enabled: yes
+    state: started
+
+- name: Create bot database user
+  become_user: postgres
+  postgresql_user:
+    name: tezemoji
+    password: "{{ postgres_password }}"
+    state: present
+
+- name: Create bot database
+  become_user: postgres
+  postgresql_db:
+    name: tezemojibot
+    owner: tezemoji
+    state: present

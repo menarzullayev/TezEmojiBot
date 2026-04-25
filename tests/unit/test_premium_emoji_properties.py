@@ -1,11 +1,10 @@
 from __future__ import annotations
 
-"""Property-based tests for the centralized premium emoji system.
-
-Validates EMOJI_TO_ID structure and apply_premium_emojis() injection engine.
-"""
 from tezemoji.config.settings import EMOJI_TO_ID
-from tezemoji.modules.shared.texts import apply_premium_emojis
+from tezemoji.modules.shared.texts import apply_premium_emojis, configure_emoji_map
+
+# Inject emoji map so apply_premium_emojis() works in tests (Phase 10 decoupling)
+configure_emoji_map(EMOJI_TO_ID)
 
 # ─── EMOJI_TO_ID structural invariants ───────────────────────────────────────
 

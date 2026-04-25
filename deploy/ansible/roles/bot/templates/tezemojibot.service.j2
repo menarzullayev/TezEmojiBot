@@ -1,0 +1,16 @@
+[Unit]
+Description=TezEmojiBot — Telegram bot
+After=network.target postgresql.service redis.service
+
+[Service]
+User={{ bot_user }}
+WorkingDirectory={{ bot_dir }}
+EnvironmentFile={{ bot_dir }}/.env
+ExecStart={{ bot_dir }}/venv/bin/python -m tezemoji.runtime.bot_entrypoint
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

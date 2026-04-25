@@ -21,14 +21,57 @@ x-bot-base: &bot-base
 # ─── Services ─────────────────────────────────────────────────────────────────
 services:
 
+  # ── Traefik reverse proxy (SSL termination, rate limiting, routing) ─────────
+  traefik:
+    image: traefik:v3.1
+    command:
+      - "--api.insecure=false"
+      - "--providers.docker=true"
+      - "--providers.docker.exposedbydefault=false"
+      - "--entrypoints.web.address=:80"
+      - "--entrypoints.websecure.address=:443"
+      - "--entrypoints.web.http.redirections.entrypoint.to=websecure"
+      - "--certificatesresolvers.letsencrypt.acme.email=${ACME_EMAIL:-admin@example.com}"
+      - "--certificatesresolvers.letsencrypt.acme.storage=/letsencrypt/acme.json"
+      - "--certificatesresolvers.letsencrypt.acme.tlschallenge=true"
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - "/var/run/docker.sock:/var/run/docker.sock:ro"
+      - "letsencrypt_data:/letsencrypt"
+    restart: unless-stopped
+    profiles:
+      - production
+
   # ── Bot polling (scale=1 always) ────────────────────────────────────────────
   bot:
     <<: *bot-base
     command: ["python3", "-m", "tezemoji.runtime.bot_entrypoint"]
     ports:
       - "9091:9091"   # Prometheus metrics + /ready healthcheck
+      - "8080:8080"   # API gateway (Traefik routes /api/ here)
+      - "8443:8443"   # Webhook server (Traefik routes /webhook here, BOT_MODE=webhook)
     deploy:
       replicas: 1
+    labels:
+      - "traefik.enable=true"
+      # API gateway routes
+      - "traefik.http.routers.api.rule=Host(`${BOT_DOMAIN:-bot.example.com}`) && PathPrefix(`/api/`)"
+      - "traefik.http.routers.api.entrypoints=websecure"
+      - "traefik.http.routers.api.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.api.service=api-svc"
+      - "traefik.http.services.api-svc.loadbalancer.server.port=8080"
+      # Rate limiting middleware
+      - "traefik.http.middlewares.api-ratelimit.ratelimit.average=100"
+      - "traefik.http.middlewares.api-ratelimit.ratelimit.burst=50"
+      - "traefik.http.routers.api.middlewares=api-ratelimit"
+      # Webhook route
+      - "traefik.http.routers.webhook.rule=Host(`${BOT_DOMAIN:-bot.example.com}`) && Path(`/webhook`)"
+      - "traefik.http.routers.webhook.entrypoints=websecure"
+      - "traefik.http.routers.webhook.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.webhook.service=webhook-svc"
+      - "traefik.http.services.webhook-svc.loadbalancer.server.port=8443"
 
   # ── Celery worker (scale freely: make docker-scale-worker N=4) ──────────────
   worker:
@@ -83,3 +126,4 @@ services:
 volumes:
   postgres_data:
   redis_data:
+  letsencrypt_data:
