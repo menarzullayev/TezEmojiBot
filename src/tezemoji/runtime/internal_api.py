@@ -39,6 +39,10 @@ async def handle_metrics(_request: web.Request) -> web.Response:
     )
 
 
+async def handle_ping(_request: web.Request) -> web.Response:
+    return web.json_response({"status": "pong"}, status=200)
+
+
 async def handle_health(_request: web.Request) -> web.Response:
     db_ok = get_pool() is not None
     redis_ok = False
@@ -77,6 +81,7 @@ async def handle_ready(_request: web.Request) -> web.Response:
 
 def create_internal_app() -> web.Application:
     app = web.Application()
+    app.router.add_get("/ping", handle_ping)
     app.router.add_get("/metrics", handle_metrics)
     app.router.add_get("/health", handle_health)
     app.router.add_get("/ready", handle_ready)
