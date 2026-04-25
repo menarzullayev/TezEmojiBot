@@ -8,9 +8,9 @@ import time
 from datetime import UTC, datetime
 
 from aiogram import Bot
+from aiogram.exceptions import TelegramRetryAfter
 from aiogram.types import FSInputFile
 from celery.exceptions import SoftTimeLimitExceeded
-from aiogram.exceptions import TelegramRetryAfter
 from loguru import logger
 from opentelemetry import trace
 from redis.asyncio import Redis
@@ -308,8 +308,13 @@ async def _async_segmented_broadcast(
     try:
         for lang, user_ids in grouped_users.items():
             # Match lang, fallback to 'uz', or pick first available
-            p = processed_payloads.get(lang) or processed_payloads.get(fallback_lang) or next(iter(processed_payloads.values()), None)
-            if not p: continue
+            p = (
+                processed_payloads.get(lang) 
+                or processed_payloads.get(fallback_lang) 
+                or next(iter(processed_payloads.values()), None)
+            )
+            if not p:
+                continue
             
             btype = p["type"]
             text = p["text"]
@@ -330,9 +335,12 @@ async def _async_segmented_broadcast(
                     await asyncio.sleep(e.retry_after)
                     # Retry once
                     try:
-                        if btype == "text": await bot.send_message(uid, text, entities=entities, reply_markup=kb)
-                        elif btype == "photo": await bot.send_photo(uid, file_id, caption=text or None, caption_entities=entities or None, reply_markup=kb)
-                        elif btype == "video": await bot.send_video(uid, file_id, caption=text or None, caption_entities=entities or None, reply_markup=kb)
+                        if btype == "text":
+                            await bot.send_message(uid, text, entities=entities, reply_markup=kb)
+                        elif btype == "photo":
+                            await bot.send_photo(uid, file_id, caption=text or None, caption_entities=entities or None, reply_markup=kb)
+                        elif btype == "video":
+                            await bot.send_video(uid, file_id, caption=text or None, caption_entities=entities or None, reply_markup=kb)
                         success_count += 1
                     except Exception:
                         failed_count += 1

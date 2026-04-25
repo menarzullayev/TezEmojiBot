@@ -926,6 +926,8 @@ async def handle_pack_download(callback: CallbackQuery, bot: Bot):
 @router.message(F.text, Onboarding.ready)
 async def handle_text_fallback(message: types.Message):
     """Contextual error handling: user sent text instead of a sticker/emoji."""
+    if not message.text or not message.from_user:
+        return
     if message.text.startswith("/"):
         return
     lang = await get_lang(message.from_user.id)

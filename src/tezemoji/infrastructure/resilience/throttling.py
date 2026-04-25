@@ -2,12 +2,13 @@ from __future__ import annotations
 
 import time
 from loguru import logger
+from typing import Any
 from redis.asyncio import Redis
 
 from tezemoji.config import settings as config
 
 
-async def init_user_throttle(user_id: int, capacity: int = 10, redis: Redis | None = None) -> None:
+async def init_user_throttle(user_id: int, capacity: int = 10, redis: Any = None) -> None:
     """
     Initialize a token bucket for the user in Redis.
     This prepares the defense layer early during onboarding.
@@ -31,7 +32,7 @@ async def check_throttle(
     user_id: int, 
     rate: float = 0.5, 
     capacity: int = 10, 
-    redis: Redis | None = None
+    redis: Any = None
 ) -> bool:
     """
     Check if the user is allowed to send a message (consume 1 token).
