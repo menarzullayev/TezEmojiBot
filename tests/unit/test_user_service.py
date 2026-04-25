@@ -72,7 +72,43 @@ async def test_build_welcome_view_new(user_service):
 
 
 @pytest.mark.asyncio
-async def test_build_format_selection_view(user_service):
-    res = user_service.build_format_selection_view("uz", "id123", "static_webp", "set123", "png")
+async def test_get_invite_view(user_service):
+    user_service._user_repo.get_user_lang = AsyncMock(return_value="uz")
+    user_service._user_repo.get_referral_count = AsyncMock(return_value=5)
+    res = await user_service.get_invite_view(123)
+    assert "t.me" in res["text"]
+    assert "5" in res["text"]
+
+
+def test_language_keyboard(user_service):
+    kb = user_service.language_keyboard("uz")
+    assert kb.inline_keyboard
+    assert len(kb.inline_keyboard) == 2
+
+
+def test_ghost_keyboard(user_service):
+    kb = user_service.ghost_keyboard("uz")
+    assert kb.inline_keyboard
+    assert len(kb.inline_keyboard) == 1
+
+
+@pytest.mark.asyncio
+async def test_build_language_selector_view(user_service):
+    user_service._user_repo.get_user_lang = AsyncMock(return_value="uz")
+    res = await user_service.build_language_selector_view(123)
+    assert res["reply_markup"] is not None
+
+
+@pytest.mark.asyncio
+async def test_build_format_view(user_service):
+    user_service._user_repo.get_user_lang = AsyncMock(return_value="uz")
+    user_service._user_repo.get_preferred_format = AsyncMock(return_value="png")
+    res = await user_service.build_format_view(123)
     assert "PNG" in res["text"]
     assert res["reply_markup"] is not None
+
+
+def test_build_batch_keyboard(user_service):
+    kb = user_service.build_batch_keyboard("uuid123")
+    assert kb.inline_keyboard
+    assert any("uuid123" in b.callback_data for row in kb.inline_keyboard for b in row)
