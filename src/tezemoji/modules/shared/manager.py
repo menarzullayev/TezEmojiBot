@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+import asyncio
+from typing import Any
+
 from loguru import logger
 
 # Store running tasks: {user_id: asyncio.Task}
-_active_tasks = {}
+_active_tasks: dict[int, asyncio.Task[Any]] = {}
 
 def register_task(user_id, task):
     """Registers a task for a user. Cancels existing task if any."""
