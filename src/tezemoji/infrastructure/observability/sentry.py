@@ -19,7 +19,9 @@ def init_sentry() -> None:
         environment=config.SENTRY_ENV,
         release=f"tezemojibot@{config.SERVICE_VERSION}",
         traces_sample_rate=0.1,
-        profiles_sample_rate=0.1,
+        # sentry-sdk 3: profile the sampled traces (replaces profiles_sample_rate)
+        profile_session_sample_rate=0.1,
+        profile_lifecycle="trace",
     )
     logger.info("Sentry initialized for environment: {}", config.SENTRY_ENV)
 
