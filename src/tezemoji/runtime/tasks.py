@@ -8,11 +8,11 @@ import time
 from datetime import datetime, timezone
 from typing import Dict, List, Optional
 
+import structlog
 from aiogram import Bot
 from aiogram.exceptions import TelegramRetryAfter
 from aiogram.types import FSInputFile
 from celery.exceptions import SoftTimeLimitExceeded
-from loguru import logger
 from opentelemetry import trace
 from redis.asyncio import Redis
 
@@ -28,6 +28,8 @@ from tezemoji.infrastructure.queue.celery_app import app
 from tezemoji.modules.processing.application import processing_service
 from tezemoji.modules.shared import texts
 from tezemoji.runtime.worker_runtime import run_async_task
+
+logger = structlog.get_logger(__name__)
 
 
 @app.task(bind=True)
@@ -113,14 +115,14 @@ async def _publish_sticker_converted(user_id: int, sticker_id: str, fmt: str, qu
         )
         await get_event_bus().publish(event)
     except Exception as exc:
-        logger.warning("StickerConverted event publish failed: {}", exc)
+        logger.warning("sticker_converted_publish_failed", error=str(exc))
 
 
 async def _redis_cache(emoji_id: str, fmt: str, file_id: str) -> None:
     try:
         await config.redis_client.setex(f"cache:{emoji_id}:{fmt}", config.CACHE_TTL, file_id)
     except Exception as e:
-        logger.warning("Redis cache write failed: {}", e)
+        logger.warning("redis_cache_write_failed", error=str(e))
 
 
 async def _async_process_sticker(
@@ -179,7 +181,7 @@ async def _async_process_sticker(
         for f in formats_to_do:
             # 1. Skip if input == output (Redundancy Check)
             if f == sticker_type and f in ("tgs", "webm"):
-                logger.info("⏩ Redundancy Hit: {} is already {}", sticker_id, f)
+                logger.info("redundancy_hit", sticker_id=sticker_id, output_format=f)
                 try:
                     cap = f".{f.upper()}\n📥 @{config.BOT_USERNAME.lstrip('@')}"
                     if f == "mp4":  # webm might be video
@@ -194,12 +196,12 @@ async def _async_process_sticker(
                     await cache_repository.save_cached_file(sticker_id, f, file_id, redis=redis)
                     continue
                 except Exception as e:
-                    logger.warning("Failed to send original file {}: {}", f, e)
+                    logger.warning("original_file_send_failed", output_format=f, error=str(e))
 
             # 2. Skip if cached (Smart Caching)
             cached_id, _ = await cache_repository.get_cached_file(sticker_id, f, redis=redis)
             if cached_id:
-                logger.info("🚀 Smart Cache Hit in worker: {} for {}", f, sticker_id)
+                logger.info("worker_cache_hit", output_format=f, sticker_id=sticker_id)
                 try:
                     cap = f".{f.upper()}\n📥 @{config.BOT_USERNAME.lstrip('@')}"
                     if f == "mp4":
@@ -212,7 +214,11 @@ async def _async_process_sticker(
                         )
                     continue  # Skip to_convert list
                 except Exception as e:
-                    logger.warning("Failed to send cached file {}: {}. Will re-convert.", f, e)
+                    logger.warning(
+                        "cached_file_send_failed_reconverting",
+                        output_format=f,
+                        error=str(e),
+                    )
 
             to_convert.append(f)
 
@@ -268,10 +274,10 @@ async def _async_process_sticker(
             )
 
     except TimeoutError:
-        logger.error("Celery sticker task timeout")
+        logger.error("sticker_task_timeout")
         await _edit_or_send(bot, chat_id, message_id, texts.get_text("error_timeout", lang))
     except Exception as e:
-        logger.exception("Celery sticker task error")
+        logger.exception("sticker_task_failed")
         err_str = str(e).lower()
         msg = texts.get_text("error", lang, error=str(e)[:120])
         if "too large" in err_str:
@@ -286,7 +292,7 @@ async def _async_process_sticker(
             # Release unified lock
             await redis.delete(f"proc_lock:{chat_id}:{sticker_id}")
         except Exception as e:
-            logger.warning("Failed to release lock: {}", e)
+            logger.warning("lock_release_failed", error=str(e))
         await bot.session.close()
 
 
@@ -332,13 +338,13 @@ async def _async_dispatch_broadcasts(redis) -> None:
                     bc["id"], result["success"], result["failed"]
                 )
                 logger.info(
-                    "Dispatch broadcast #{}: sent={}, failed={}",
-                    bc["id"],
-                    result["success"],
-                    result["failed"],
+                    "broadcast_dispatched",
+                    broadcast_id=bc["id"],
+                    success=result["success"],
+                    failed=result["failed"],
                 )
             except Exception as e:
-                logger.error("Dispatch broadcast #{} failed: {}", bc["id"], e)
+                logger.error("broadcast_dispatch_failed", broadcast_id=bc["id"], error=str(e))
                 await broadcast_repository.mark_broadcast_failed(bc["id"])
     finally:
         await bot.session.close()
@@ -393,7 +399,7 @@ async def _async_process_video(redis, chat_id, message_id, file_id, lang):
             await _edit_or_send(bot, chat_id, message_id, texts.get_text("video_error", lang))
 
     except Exception as e:
-        logger.error("Celery video task error: {}", e)
+        logger.error("video_task_failed", error=str(e))
         await _edit_or_send(
             bot, chat_id, message_id, texts.get_text("error", lang, error=str(e)[:120])
         )
@@ -532,7 +538,7 @@ async def _async_segmented_broadcast(
         await redis.setex(progress_key, 3600, json.dumps(final_progress))
 
     except Exception as e:
-        logger.error("Segmented broadcast task #{} failed: {}", task_id, e)
+        logger.error("segmented_broadcast_failed", task_id=task_id, error=str(e))
         await redis.setex(progress_key, 3600, json.dumps({"status": "failed", "error": str(e)}))
     finally:
         await bot.session.close()

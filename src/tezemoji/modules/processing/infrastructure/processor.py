@@ -10,11 +10,13 @@ from typing import Dict, List
 
 import imageio
 import numpy as np
-from loguru import logger
+import structlog
 from PIL import Image
 from rlottie_python import LottieAnimation
 
 from tezemoji.config import settings as config
+
+logger = structlog.get_logger(__name__)
 
 LANCZOS = Image.Resampling.LANCZOS
 
@@ -40,7 +42,7 @@ def export_static_to_png(input_path: str, png_path: str) -> bool:
         img.save(png_path, "PNG", optimize=False, compress_level=1)
         return True
     except Exception as e:
-        logger.error("Static PNG export error: {}", e)
+        logger.error("static_png_export_failed", error=str(e))
         return False
 
 
@@ -55,7 +57,7 @@ def export_tgs_frame_png(tgs_path: str, png_path: str) -> bool:
         img.save(png_path, "PNG", optimize=False, compress_level=1)
         return True
     except Exception as e:
-        logger.error("TGS frame PNG export error: {}", e)
+        logger.error("tgs_png_export_failed", error=str(e))
         return False
 
 
@@ -83,7 +85,7 @@ def export_webm_frame_png(webm_path: str, png_path: str) -> bool:
         )
         return result.returncode == 0 and os.path.exists(png_path) and os.path.getsize(png_path) > 0
     except Exception as e:
-        logger.error("WebM frame PNG export error: {}", e)
+        logger.error("webm_png_export_failed", error=str(e))
         return False
 
 
@@ -111,15 +113,15 @@ async def process_webm_to_raster(input_path, gif_path, webp_path):
         _, stderr_webp = await process_webp.communicate()
 
         if process_gif.returncode != 0:
-            logger.error("FFmpeg GIF error: {}", stderr_gif.decode())
+            logger.error("ffmpeg_gif_failed", stderr=stderr_gif.decode())
             return False
         if process_webp.returncode != 0:
-            logger.error("FFmpeg WebP error: {}", stderr_webp.decode())
+            logger.error("ffmpeg_webp_failed", stderr=stderr_webp.decode())
             return False
 
         return True
     except Exception as e:
-        logger.error("WebM raster async error: {}", e)
+        logger.error("webm_raster_failed", error=str(e))
         return False
 
 
@@ -137,11 +139,11 @@ async def process_webm_to_video(input_path, mp4_path):
         _, stderr = await process.communicate()
 
         if process.returncode != 0:
-            logger.error("FFmpeg video error: {}", stderr.decode())
+            logger.error("ffmpeg_video_failed", stderr=stderr.decode())
             return False
         return True
     except Exception as e:
-        logger.error("WebM video async error: {}", e)
+        logger.error("webm_video_failed", error=str(e))
         return False
 
 
@@ -168,11 +170,11 @@ async def convert_video_to_webm(input_path, output_path):
         _, stderr = await process.communicate()
 
         if process.returncode != 0:
-            logger.error("FFmpeg video-to-webm error: {}", stderr.decode())
+            logger.error("ffmpeg_video_to_webm_failed", stderr=stderr.decode())
             return False
         return True
     except Exception as e:
-        logger.error("Video to WebM conversion error: {}", e)
+        logger.error("video_to_webm_failed", error=str(e))
         return False
 
 
@@ -183,7 +185,7 @@ def process_webm_to_zip(input_path, output_zip):
             zipf.write(input_path, os.path.basename(input_path))
         return True
     except Exception as e:
-        logger.error("WebM ZIP error: {}", e)
+        logger.error("webm_zip_failed", error=str(e))
         return False
 
 
@@ -198,10 +200,10 @@ def process_tgs(tgs_path, json_path, output_zip):
             zipf.write(tgs_path, os.path.basename(tgs_path))
             zipf.write(json_path, os.path.basename(json_path))
 
-        logger.debug("TGS → ZIP muvaffaqiyatli: {}", os.path.basename(output_zip))
+        logger.debug("tgs_zip_created", archive=os.path.basename(output_zip))
         return True
     except Exception as e:
-        logger.error("TGS qayta ishlashda xato: {}", e)
+        logger.error("tgs_processing_failed", error=str(e))
         return False
 
 
@@ -215,7 +217,12 @@ def export_to_raster(tgs_path, gif_path, webp_path):
         fps = anim.lottie_animation_get_framerate() or 30
         total_frames = anim.lottie_animation_get_totalframe()
 
-        logger.debug("Streaming raster export: {}x{}, {} frames", width, height, total_frames)
+        logger.debug(
+            "streaming_raster_export_started",
+            width=width,
+            height=height,
+            frames=total_frames,
+        )
         duration_ms = max(20, int(1000 / min(fps, 50)))
 
         # 1. GIF: collect RGBA frames then save via Pillow with disposal=2
@@ -257,7 +264,7 @@ def export_to_raster(tgs_path, gif_path, webp_path):
         gc.collect() # Clean up frames from memory
         return True
     except Exception as e:
-        logger.error("Raster streaming error: {}", e)
+        logger.error("raster_streaming_failed", error=str(e))
         return False
 
 
@@ -276,7 +283,12 @@ def render_to_video(tgs_path, mp4_path):
         total_frames = anim.lottie_animation_get_totalframe()
         fps = anim.lottie_animation_get_framerate() or 30
 
-        logger.debug("Streaming video render: {}x{}, {} frames", width, height, total_frames)
+        logger.debug(
+            "streaming_video_render_started",
+            width=width,
+            height=height,
+            frames=total_frames,
+        )
 
         # Pre-create background to reuse (Saves RAM/CPU)
         bg = Image.new("RGB", (width, height), (255, 255, 255))
@@ -302,7 +314,7 @@ def render_to_video(tgs_path, mp4_path):
         gc.collect()
         return True
     except Exception as e:
-        logger.error("Video streaming error: {}", e)
+        logger.error("video_streaming_failed", error=str(e))
         return False
 
 
@@ -388,7 +400,7 @@ def export_tgs_to_apng(tgs_path: str, apng_path: str, size: int = 512) -> bool:
         gc.collect()
         return os.path.exists(apng_path) and os.path.getsize(apng_path) > 0
     except Exception as e:
-        logger.error("APNG export error: {}", e)
+        logger.error("apng_export_failed", error=str(e))
         return False
 
 
@@ -408,7 +420,7 @@ def export_webm_to_apng(webm_path: str, apng_path: str, size: int = 512) -> bool
         )
         return result.returncode == 0 and os.path.exists(apng_path) and os.path.getsize(apng_path) > 0
     except Exception as e:
-        logger.error("WebM→APNG error: {}", e)
+        logger.error("webm_to_apng_failed", error=str(e))
         return False
 
 
@@ -425,7 +437,7 @@ def export_tgs_frame_emoji(tgs_path: str, out_path: str) -> bool:
         im.save(out_path, "PNG")
         return True
     except Exception as e:
-        logger.error("TGS emoji export error: {}", e)
+        logger.error("tgs_emoji_export_failed", error=str(e))
         return False
 
 
@@ -456,7 +468,7 @@ def export_webm_frame_emoji(webm_path: str, out_path: str) -> bool:
         )
         return result.returncode == 0 and os.path.exists(out_path) and os.path.getsize(out_path) > 0
     except Exception as e:
-        logger.error("WebM emoji export error: {}", e)
+        logger.error("webm_emoji_export_failed", error=str(e))
         return False
 
 
@@ -468,7 +480,7 @@ def export_static_emoji(input_path: str, out_path: str) -> bool:
         img.save(out_path, "PNG")
         return True
     except Exception as e:
-        logger.error("Static emoji export error: {}", e)
+        logger.error("static_emoji_export_failed", error=str(e))
         return False
 
 
@@ -490,7 +502,7 @@ def image_to_sticker(input_path: str, output_path: str, size: int = 512) -> bool
         canvas.save(output_path, "WEBP", lossless=True)
         return os.path.exists(output_path) and os.path.getsize(output_path) > 0
     except Exception as e:
-        logger.error("Image→sticker error: {}", e)
+        logger.error("image_to_sticker_failed", error=str(e))
         return False
 
 
@@ -505,7 +517,7 @@ def export_static_to_png_quality(input_path: str, png_path: str, size: int = 512
         img.save(png_path, "PNG", optimize=False, compress_level=1)
         return True
     except Exception as e:
-        logger.error("Static PNG quality export error: {}", e)
+        logger.error("static_png_quality_export_failed", error=str(e))
         return False
 
 
@@ -520,5 +532,5 @@ def export_tgs_frame_png_quality(tgs_path: str, png_path: str, size: int = 512) 
         im.save(png_path, "PNG", optimize=False, compress_level=1)
         return True
     except Exception as e:
-        logger.error("TGS PNG quality export error: {}", e)
+        logger.error("tgs_png_quality_export_failed", error=str(e))
         return False

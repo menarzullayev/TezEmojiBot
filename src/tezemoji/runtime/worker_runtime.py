@@ -6,8 +6,10 @@ import time
 from collections.abc import Callable, Coroutine
 from typing import Any, Optional
 
-from loguru import logger
+import structlog
 from redis.asyncio import Redis
+
+logger = structlog.get_logger(__name__)
 
 # Context variable to hold the Redis client for the current task/loop
 _worker_redis_cv: contextvars.ContextVar[Redis] = contextvars.ContextVar("_worker_redis_cv")
@@ -51,14 +53,14 @@ def run_async_task(coro_func: Callable[..., Coroutine[Any, Any, Any]], *args, **
         try:
             await init_db()
         except Exception as e:
-            logger.error("WORKER_INIT_FAILURE: Database initialization failed: {}", e)
+            logger.error("worker_db_init_failed", error=str(e))
             raise
 
         # 2. Create loop-bound Redis client
         try:
             redis = await get_worker_redis()
         except Exception as e:
-            logger.error("WORKER_INIT_FAILURE: Redis client creation failed: {}", e)
+            logger.error("worker_redis_init_failed", error=str(e))
             await close_db()
             raise
         
@@ -69,7 +71,7 @@ def run_async_task(coro_func: Callable[..., Coroutine[Any, Any, Any]], *args, **
             return await coro_func(redis, *args, **kwargs)
         except Exception as e:
             if "Event loop is closed" in str(e):
-                logger.error("CRITICAL_LOOP_ERROR: Event loop closed unexpectedly during task: {}", e)
+                logger.error("worker_event_loop_closed", error=str(e))
             raise
         finally:
             # 5. Resource Cleanup in strict reverse order
@@ -81,18 +83,21 @@ def run_async_task(coro_func: Callable[..., Coroutine[Any, Any, Any]], *args, **
             try:
                 await redis.aclose()
             except Exception as re:
-                logger.error("WORKER_CLEANUP_FAILURE: Failed to close worker Redis client: {}", re)
+                logger.error("worker_redis_close_failed", error=re)
             
             # Close Database
             try:
                 await close_db()
             except Exception as de:
-                logger.error("WORKER_CLEANUP_FAILURE: Failed to close database: {}", de)
+                logger.error("worker_db_close_failed", error=de)
                 
-            logger.debug("Task resources cleaned up in {:.3f}s", time.monotonic() - t0)
+            logger.debug(
+                "worker_task_cleanup_done",
+                duration_s=format(time.monotonic() - t0, ".3f"),
+            )
 
     try:
         return asyncio.run(_wrapper())
     except Exception as e:
-        logger.error("WORKER_RUNTIME_EXCEPTION: Task runner failed: {}", e)
+        logger.error("worker_task_runner_failed", error=str(e))
         raise

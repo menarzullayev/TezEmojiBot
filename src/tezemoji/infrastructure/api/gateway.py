@@ -5,8 +5,8 @@ from __future__ import annotations
 
 import asyncio
 
+import structlog
 from aiohttp import web
-from loguru import logger
 
 from tezemoji.infrastructure.api.middleware import (
     auth_middleware,
@@ -15,6 +15,8 @@ from tezemoji.infrastructure.api.middleware import (
 )
 from tezemoji.infrastructure.api.v1 import routes as v1
 from tezemoji.infrastructure.api.v2 import routes as v2
+
+logger = structlog.get_logger(__name__)
 
 GATEWAY_HOST = "0.0.0.0"
 GATEWAY_PORT = 8080
@@ -44,9 +46,9 @@ async def run_gateway() -> web.AppRunner:
     await runner.setup()
     site = web.TCPSite(runner, GATEWAY_HOST, GATEWAY_PORT)
     await site.start()
-    logger.info("API Gateway running: http://{}:{}", GATEWAY_HOST, GATEWAY_PORT)
-    logger.info("  v1: /api/v1/{{health,stats,users/<id>,bot}}")
-    logger.info("  v2: /api/v2/{{health,stats,users/<id>}}")
+    logger.info("api_gateway_running", gateway_host=GATEWAY_HOST, gateway_port=GATEWAY_PORT)
+    logger.info("api_gateway_v1_routes")
+    logger.info("api_gateway_v2_routes")
     return runner
 
 

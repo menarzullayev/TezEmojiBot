@@ -3,9 +3,11 @@ from __future__ import annotations
 import time
 from typing import Any
 
-from loguru import logger
+import structlog
 
 from tezemoji.config import settings as config
+
+logger = structlog.get_logger(__name__)
 
 # Lua script for atomic token bucket rate limiting
 THROTTLE_LUA = """
@@ -50,9 +52,9 @@ async def init_user_throttle(user_id: int, capacity: int = 10, redis: Any = None
     try:
         now = time.time()
         await redis_client.setex(key, 86400, f"{capacity}:{now}")
-        logger.debug("🛡 Throttling initialized for user_id={}", user_id)
+        logger.debug("throttle_initialized", user_id=user_id)
     except Exception as e:
-        logger.error("Failed to init throttle for user {}: {}", user_id, e)
+        logger.error("throttle_init_failed", user_id=user_id, error=str(e))
 
 async def check_throttle(
     user_id: int, 
@@ -72,5 +74,5 @@ async def check_throttle(
         result = await redis_client.eval(THROTTLE_LUA, 1, key, rate, capacity, now, 1)
         return bool(result)
     except Exception as e:
-        logger.error("Throttling check error for user {}: {}", user_id, e)
+        logger.error("throttle_check_failed", user_id=user_id, error=str(e))
         return True  # Fail open

@@ -2,11 +2,13 @@ from __future__ import annotations
 
 from typing import Any, Awaitable, Callable, ClassVar, Dict, Optional, Set
 
+import structlog
 from aiogram import BaseMiddleware
 from aiogram.types import Message, TelegramObject
-from loguru import logger
 
 from tezemoji.config import settings as config
+
+logger = structlog.get_logger(__name__)
 
 
 async def _get_role(user_id: int) -> str:
@@ -44,7 +46,7 @@ async def _get_rate_limit(user_id: int) -> float:
 
         return await get_rate_limit(role)
     except Exception as exc:
-        logger.warning("Rate limit lookup failed for user {}: {}", user_id, exc)
+        logger.warning("rate_limit_lookup_failed", user_id=user_id, error=str(exc))
         return 1.0
 
 

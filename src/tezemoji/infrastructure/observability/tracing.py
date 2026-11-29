@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Dict, List, Optional, Union, cast
 
-from loguru import logger
+import structlog
 from opentelemetry import trace
 from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import TracerProvider
@@ -13,6 +13,8 @@ from opentelemetry.sdk.trace.export import BatchSpanProcessor
 from opentelemetry.sdk.trace.sampling import ALWAYS_OFF, ALWAYS_ON, ParentBased, TraceIdRatioBased
 
 from tezemoji.config import settings as config
+
+logger = structlog.get_logger(__name__)
 
 try:
     from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import OTLPSpanExporter
@@ -83,12 +85,12 @@ def _instrument_once() -> None:
         try:
             RequestsInstrumentor().instrument()
         except Exception as exc:
-            logger.debug("Requests instrumentation skipped: {}", exc)
+            logger.debug("requests_instrumentation_skipped", error=str(exc))
     if _has_celery_instr:
         try:
             CeleryInstrumentor().instrument()
         except Exception as exc:
-            logger.debug("Celery instrumentation skipped: {}", exc)
+            logger.debug("celery_instrumentation_skipped", error=str(exc))
 
     _instrumentation_done = True
 
@@ -109,14 +111,14 @@ def init_tracing(service_name: Optional[str] = None) -> TracerProvider:
             )
             trace_provider.add_span_processor(BatchSpanProcessor(exporter))
             logger.info(
-                "OTLP exporter initialized for {} -> {}",
-                service_name,
-                config.OTEL_EXPORTER_OTLP_ENDPOINT,
+                "otlp_exporter_initialized",
+                service_name=service_name,
+                endpoint=config.OTEL_EXPORTER_OTLP_ENDPOINT,
             )
         except Exception as exc:
-            logger.warning("OTLP exporter failed for {}: {}", service_name, exc)
+            logger.warning("otlp_exporter_failed", service_name=service_name, error=str(exc))
     else:
-        logger.warning("OTLP exporter unavailable; spans stay local in {}", service_name)
+        logger.warning("otlp_exporter_unavailable_spans_local", service_name=service_name)
 
     trace.set_tracer_provider(trace_provider)
     _instrument_once()

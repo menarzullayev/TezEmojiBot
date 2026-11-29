@@ -4,9 +4,11 @@ import asyncio
 from collections import defaultdict
 from typing import Any, Awaitable, Callable, Dict, List, Protocol, Type, runtime_checkable
 
-from loguru import logger
+import structlog
 
 from tezemoji.domain.events import DomainEvent
+
+logger = structlog.get_logger(__name__)
 
 Handler = Callable[[Any], Awaitable[Any]]
 
@@ -25,9 +27,9 @@ async def _safe_handle(handler: Handler, event: DomainEvent) -> None:
         await handler(event)
     except Exception:
         logger.exception(
-            "Broker handler {} failed for event {}",
-            getattr(handler, "__name__", repr(handler)),
-            type(event).__name__,
+            "broker_handler_failed",
+            handler=getattr(handler, "__name__", repr(handler)),
+            event_type=type(event).__name__,
         )
 
 
@@ -39,7 +41,11 @@ class InMemoryBroker:
 
     def subscribe(self, event_type: Type[DomainEvent], handler: Handler) -> None:
         self._handlers[event_type].append(handler)
-        logger.debug("Broker: subscribed {} → {}", event_type.__name__, getattr(handler, "__name__", repr(handler)))
+        logger.debug(
+            "broker_subscribed",
+            event_type=event_type.__name__,
+            handler=getattr(handler, "__name__", repr(handler)),
+        )
 
     async def publish(self, event: DomainEvent) -> None:
         handlers = self._handlers.get(type(event), [])
@@ -59,10 +65,13 @@ class RabbitMQBroker:
         self._url = connection_url
 
     def subscribe(self, event_type: Type[DomainEvent], handler: Handler) -> None:
-        logger.warning("RabbitMQBroker.subscribe() not yet implemented — falling back silently")
+        logger.warning("rabbitmq_subscribe_not_implemented")
 
     async def publish(self, event: DomainEvent) -> None:
-        logger.warning("RabbitMQBroker.publish() not yet implemented — event {} dropped", type(event).__name__)
+        logger.warning(
+            "rabbitmq_publish_not_implemented_event_dropped",
+            event_type=type(event).__name__,
+        )
 
     async def publish_many(self, events: List[DomainEvent]) -> None:
         for event in events:

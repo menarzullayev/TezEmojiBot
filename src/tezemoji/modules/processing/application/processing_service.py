@@ -6,15 +6,17 @@ import os
 import shutil
 from typing import List, Optional, Tuple
 
+import structlog
 from aiogram import Bot
 from aiogram.types import FSInputFile, InlineKeyboardButton, InlineKeyboardMarkup
-from loguru import logger
 from redis.asyncio import Redis
 
 from tezemoji.config import settings as config
 from tezemoji.infrastructure.db.repositories import cache_repository
 from tezemoji.modules.processing.infrastructure import processor
 from tezemoji.modules.shared import texts
+
+logger = structlog.get_logger(__name__)
 
 
 def build_reselect_keyboard(
@@ -192,7 +194,7 @@ async def send_processed_files(
             if sent_file_id:
                 await cache_repository.save_cached_file(sticker_id, fmt, sent_file_id, redis=redis)
         except Exception as exc:
-            logger.error("Send error for format {}: {}", fmt, exc)
+            logger.error("format_send_failed", output_format=fmt, error=str(exc))
 
 
 async def convert_video_message(raw_path: str, workspace: str) -> Tuple[bool, str]:

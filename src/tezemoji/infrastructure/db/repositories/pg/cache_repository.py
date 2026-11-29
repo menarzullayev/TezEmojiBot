@@ -3,11 +3,13 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Optional, Tuple
 
-from loguru import logger
+import structlog
 
 from tezemoji.config import settings as config
 from tezemoji.domain.interfaces import ICacheRepository
 from tezemoji.infrastructure.db.core import db_session
+
+logger = structlog.get_logger(__name__)
 
 
 class PostgresCacheRepository(ICacheRepository):
@@ -20,7 +22,7 @@ class PostgresCacheRepository(ICacheRepository):
             if cached_id:
                 return cached_id, "redis"
         except Exception as exc:
-            logger.error("Redis error: {}", exc)
+            logger.error("redis_error", error=str(exc))
 
         async with db_session() as conn:
             row = await conn.fetchrow(
@@ -47,7 +49,7 @@ class PostgresCacheRepository(ICacheRepository):
         try:
             await redis_client.setex(redis_key, config.CACHE_TTL, file_id)
         except Exception as exc:
-            logger.error("Redis save error: {}", exc)
+            logger.error("redis_save_error", error=str(exc))
 
     async def delete_cached_file(self, emoji_id: str, format_name: str) -> None:
         redis_client = config.redis_client

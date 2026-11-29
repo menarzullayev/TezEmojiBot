@@ -59,7 +59,7 @@ jobs:
       - name: No print() statements in src/
         run: |
           if grep -rn "^\s*print(" src/tezemoji/ --include="*.py" | grep -v "# allow-print"; then
-            echo "ERROR: print() found. Use loguru logger. Add '# allow-print' to intentional occurrences."
+            echo "ERROR: print() found. Use the structlog logger. Add '# allow-print' to intentional occurrences."
             exit 1
           fi
 

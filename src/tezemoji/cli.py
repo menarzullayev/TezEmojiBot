@@ -5,12 +5,14 @@ import asyncio
 from collections.abc import Sequence
 from typing import Optional
 
-from loguru import logger
+import structlog
 
 from tezemoji.infrastructure.observability.logger import setup_logger
 from tezemoji.infrastructure.queue.celery_app import app
 from tezemoji.runtime.bot_app import run as run_bot_runtime
 from tezemoji.runtime.internal_api import serve_internal_api
+
+logger = structlog.get_logger(__name__)
 
 
 def run_bot() -> None:
@@ -36,7 +38,7 @@ def run_api() -> None:
         setup_logger()
         asyncio.run(serve_internal_api())
     except KeyboardInterrupt:
-        logger.info("Internal API stopped")
+        logger.info("internal_api_stopped")
 
 
 def build_parser() -> argparse.ArgumentParser:

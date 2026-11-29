@@ -5,7 +5,7 @@ from __future__ import annotations
 Each handler is independent. Failure in one does not affect others.
 """
 
-from loguru import logger
+import structlog
 
 from tezemoji.config import settings as config
 from tezemoji.domain.events import (
@@ -18,6 +18,8 @@ from tezemoji.domain.events import (
     UserUnbanned,
 )
 from tezemoji.infrastructure.observability.metrics import tasks_total
+
+logger = structlog.get_logger(__name__)
 
 # ── StickerConverted ──────────────────────────────────────────────────────────
 
@@ -44,7 +46,7 @@ async def on_sticker_converted_ad(event: StickerConverted) -> None:
             finally:
                 await bot.session.close()
     except Exception as exc:
-        logger.warning("on_sticker_converted_ad failed for {}: {}", event.user_id, exc)
+        logger.warning("sticker_converted_ad_failed", user_id=event.user_id, error=str(exc))
 
 
 async def on_sticker_converted_metrics(event: StickerConverted) -> None:
@@ -55,11 +57,7 @@ async def on_sticker_converted_metrics(event: StickerConverted) -> None:
 # ── UserRegistered ────────────────────────────────────────────────────────────
 
 async def on_user_registered(event: UserRegistered) -> None:
-    logger.info(
-        "New user registered: user_id={}, referrer_id={}",
-        event.user_id,
-        event.referrer_id,
-    )
+    logger.info("user_registered", user_id=event.user_id, referrer_id=event.referrer_id)
 
 
 # ── ReferralDetected ──────────────────────────────────────────────────────────
@@ -84,9 +82,17 @@ async def on_referral_detected(event: ReferralDetected) -> None:
                 referral_count=new_count,
                 reward_days=days,
             ))
-            logger.info("Referral milestone triggered for {}: count={}", event.referrer_id, new_count)
+            logger.info(
+                "referral_milestone_triggered",
+                referrer_id=event.referrer_id,
+                referral_count=new_count,
+            )
     except Exception as exc:
-        logger.exception("on_referral_detected failed for {}: {}", event.referrer_id, exc)
+        logger.exception(
+            "referral_detected_handler_failed",
+            referrer_id=event.referrer_id,
+            error=str(exc),
+        )
 
 
 # ── ReferralMilestoneReached ──────────────────────────────────────────────────
@@ -116,20 +122,23 @@ async def on_referral_milestone(event: ReferralMilestoneReached) -> None:
         finally:
             await bot.session.close()
         logger.info(
-            "Referral milestone: referrer={}, count={}, days={}",
-            event.referrer_id, event.referral_count, event.reward_days,
+            "referral_milestone_reached",
+            referrer_id=event.referrer_id,
+            referral_count=event.referral_count,
+            reward_days=event.reward_days,
         )
     except Exception as exc:
-        logger.exception("on_referral_milestone failed for {}: {}", event.referrer_id, exc)
+        logger.exception(
+            "referral_milestone_handler_failed",
+            referrer_id=event.referrer_id,
+            error=str(exc),
+        )
 
 
 # ── PremiumActivated ──────────────────────────────────────────────────────────
 
 async def on_premium_activated(event: PremiumActivated) -> None:
-    logger.info(
-        "Premium activated: user_id={}, days={}, source={}",
-        event.user_id, event.days, event.source,
-    )
+    logger.info("premium_activated", user_id=event.user_id, days=event.days, source=event.source)
 
 
 # ── UserBanned / UserUnbanned ─────────────────────────────────────────────────
@@ -138,15 +147,15 @@ async def on_user_banned(event: UserBanned) -> None:
     """Immediately invalidate ban cache so middleware blocks on next request."""
     try:
         await config.redis_client.setex(f"ban:{event.user_id}", 300, "1")
-        logger.info("Ban cache set: user_id={}, reason={}", event.user_id, event.reason)
+        logger.info("ban_cache_set", user_id=event.user_id, reason=event.reason)
     except Exception as exc:
-        logger.warning("on_user_banned cache failed: {}", exc)
+        logger.warning("user_banned_cache_failed", error=str(exc))
 
 
 async def on_user_unbanned(event: UserUnbanned) -> None:
     """Remove ban cache so user is unblocked immediately."""
     try:
         await config.redis_client.delete(f"ban:{event.user_id}")
-        logger.info("Ban cache cleared: user_id={}", event.user_id)
+        logger.info("ban_cache_cleared", user_id=event.user_id)
     except Exception as exc:
-        logger.warning("on_user_unbanned cache failed: {}", exc)
+        logger.warning("user_unbanned_cache_failed", error=str(exc))

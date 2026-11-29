@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import Optional
 
+import structlog
 from aiogram import Bot, F, Router, types
 from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
@@ -9,11 +10,12 @@ from aiogram.types import (
     CallbackQuery,
     LabeledPrice,
 )
-from loguru import logger
 
 from tezemoji.infrastructure.container import container
 from tezemoji.modules.shared import texts
 from tezemoji.presentation.bot.states import Onboarding, PromoStates
+
+logger = structlog.get_logger(__name__)
 
 router = Router()
 
@@ -103,15 +105,18 @@ async def successful_payment(message: types.Message):
 
     result = await container.premium_service().activate_successful_payment(message.from_user.id, payload, charge_id)
     if not result:
-        logger.error("Unknown payment payload: {}", payload)
+        logger.error("unknown_payment_payload", payload=payload)
         return
     await message.answer(
         result["text"],
         parse_mode="HTML",
     )
     logger.info(
-        "Premium activated: user_id={}, plan={}, days={}, charge_id={}",
-        message.from_user.id, result["plan_key"], result["days"], charge_id,
+        "premium_purchased",
+        user_id=message.from_user.id,
+        plan_key=result["plan_key"],
+        days=result["days"],
+        charge_id=charge_id,
     )
 
 
@@ -149,4 +154,9 @@ async def handle_promo_code(message: types.Message, state: FSMContext):
     result = await container.premium_service().redeem_promo(message.from_user.id, code)
     await message.answer(result["text"], parse_mode="HTML")
     if result["ok"]:
-        logger.info("Promo activated: user_id={}, code={}, months={}", message.from_user.id, code, result["months"])
+        logger.info(
+            "promo_activated",
+            user_id=message.from_user.id,
+            code=code,
+            months=result["months"],
+        )

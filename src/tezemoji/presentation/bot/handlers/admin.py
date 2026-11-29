@@ -6,12 +6,12 @@ import re
 import time
 from typing import List, Optional, Tuple
 
+import structlog
 from aiogram import Bot, F, Router, types
 from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from dependency_injector.wiring import Provide, inject
-from loguru import logger
 
 from tezemoji.config import settings as config
 from tezemoji.infrastructure.container import Container, container
@@ -22,6 +22,8 @@ from tezemoji.infrastructure.db.repositories import (
 )
 from tezemoji.infrastructure.interfaces import IAuditRepository
 from tezemoji.modules.shared.texts import apply_premium_emojis
+
+logger = structlog.get_logger(__name__)
 
 router = Router()
 
@@ -109,7 +111,7 @@ async def cmd_admin(message: types.Message):
         return
     stats = await container.admin_service().get_admin_dashboard()
     await message.answer(container.admin_service().build_admin_dashboard_text(stats), parse_mode="HTML")
-    logger.info("Admin panel: user_id={}", message.from_user.id)
+    logger.info("admin_panel_opened", admin_id=message.from_user.id)
 
 
 # ─── /ban — Foydalanuvchini bloklash ─────────────────────────────────────────
@@ -121,7 +123,7 @@ async def cmd_ban(message: types.Message):
     result = await container.admin_service().ban_user_from_command(message.text, message.from_user.id)
     await message.answer(result["text"], parse_mode="HTML")
     if result["ok"]:
-        logger.info("Admin ban: admin={}, user={}", message.from_user.id, result["user_id"])
+        logger.info("admin_ban", admin_id=message.from_user.id, user_id=result["user_id"])
 
 
 # ─── /unban — Blokdan chiqarish ──────────────────────────────────────────────
@@ -133,7 +135,7 @@ async def cmd_unban(message: types.Message):
     result = await container.admin_service().unban_user_from_command(message.text, admin_id=message.from_user.id)
     await message.answer(result["text"], parse_mode="HTML")
     if result["ok"]:
-        logger.info("Admin unban: admin={}, user={}", message.from_user.id, result["user_id"])
+        logger.info("admin_unban", admin_id=message.from_user.id, user_id=result["user_id"])
 
 
 # ─── /user — Foydalanuvchi profili ───────────────────────────────────────────
@@ -154,7 +156,7 @@ async def cmd_server(message: types.Message):
         return
     snapshot = await container.admin_service().get_enhanced_health_snapshot()
     await message.answer(container.admin_service().build_server_health_text(snapshot), parse_mode="HTML")
-    logger.info("/server: admin={}", message.from_user.id)
+    logger.info("admin_server_command", admin_id=message.from_user.id)
 
 
 # ─── /broadcast — Broadcast Pro (FSM) ────────────────────────────────────────
@@ -213,7 +215,7 @@ async def cmd_broadcast(message: types.Message, state: FSMContext, bot: Bot):
             if progress.get("status") in ["done", "failed"]:
                 break
                 
-        logger.info("Simple broadcast initiated: admin={}, task_id={}", message.from_user.id, task_id)
+        logger.info("broadcast_started", admin_id=message.from_user.id, task_id=task_id)
         return
 
 
@@ -347,7 +349,7 @@ async def handle_broadcast_dynamic_content(message: types.Message, state: FSMCon
             if progress.get("status") in ["done", "failed"]:
                 break
                 
-        logger.info("Segmented Broadcast Pro initiated: admin={}, task_id={}", message.from_user.id, task_id)
+        logger.info("segmented_broadcast_started", admin_id=message.from_user.id, task_id=task_id)
 
 
 # ─── /schedbroadcast — Rejalashtirilgan broadcast ────────────────────────────
@@ -406,7 +408,12 @@ async def handle_sched_broadcast_content(message: types.Message, state: FSMConte
         f"📝 Tur: <b>{payload['type']}</b>",
         parse_mode="HTML",
     )
-    logger.info("ScheduledBroadcast #{} created by admin={} at {}", bc_id, message.from_user.id, scheduled_at)
+    logger.info(
+        "scheduled_broadcast_created",
+        broadcast_id=bc_id,
+        admin_id=message.from_user.id,
+        scheduled_at=scheduled_at,
+    )
 
 
 # ─── /errors — Oxirgi xatolar ────────────────────────────────────────────────
@@ -417,7 +424,7 @@ async def cmd_errors(message: types.Message):
         return
     errors = container.admin_service().get_recent_error_payload(10)
     await message.answer(container.admin_service().build_errors_text(errors), parse_mode="HTML")
-    logger.info("/errors: admin={}, xatolar_soni={}", message.from_user.id, len(errors))
+    logger.info("admin_errors_command", admin_id=message.from_user.id, errors_count=len(errors))
 
 
 # ─── /ping — Health check ─────────────────────────────────────────────────────
@@ -431,7 +438,12 @@ async def cmd_ping(message: types.Message):
     latency = round((time.time() - start) * 1000)
     snapshot = await container.admin_service().get_runtime_health_snapshot()
     await msg.edit_text(container.admin_service().build_ping_text(snapshot, latency), parse_mode="HTML")
-    logger.info("/ping: latency={}ms, mem={}MB, uptime={}", latency, snapshot["memory_mb"], snapshot["uptime"])
+    logger.info(
+        "ping_command",
+        latency_ms=latency,
+        memory_mb=snapshot["memory_mb"],
+        uptime=snapshot["uptime"],
+    )
 
 
 # ─── /clearcache — Keshni tozalash ───────────────────────────────────────────
@@ -453,8 +465,13 @@ async def cmd_give_premium(message: types.Message):
     result = await container.admin_service().grant_premium_from_command(message.text, admin_id=message.from_user.id)
     await message.answer(result["text"], parse_mode="HTML")
     if result["ok"]:
-        logger.info("Admin givepremium: admin={}, user={}, months={}, days={}",
-                    message.from_user.id, result["user_id"], result["months"], result["days"])
+        logger.info(
+            "admin_premium_granted",
+            admin_id=message.from_user.id,
+            user_id=result["user_id"],
+            months=result["months"],
+            days=result["days"],
+        )
 
 
 # ─── /genpromo — Promo kod yaratish ──────────────────────────────────────────
@@ -466,8 +483,13 @@ async def cmd_gen_promo(message: types.Message):
     result = await container.admin_service().create_promo_from_command(message.text, message.from_user.id)
     await message.answer(result["text"], parse_mode="HTML")
     if result["ok"]:
-        logger.info("Admin genpromo: admin={}, code={}, months={}, max_uses={}",
-                    message.from_user.id, result["code"], result["months"], result["max_uses"])
+        logger.info(
+            "admin_promo_created",
+            admin_id=message.from_user.id,
+            code=result["code"],
+            months=result["months"],
+            max_uses=result["max_uses"],
+        )
 
 
 # ─── /listpromos — Promo kodlar ro'yxati ─────────────────────────────────────
@@ -488,7 +510,12 @@ async def cmd_del_promo(message: types.Message):
     result = await container.admin_service().deactivate_promo_from_command(message.text, admin_id=message.from_user.id)
     await message.answer(result["text"], parse_mode="HTML")
     if "code" in result:
-        logger.info("Admin delpromo: admin={}, code={}, ok={}", message.from_user.id, result["code"], result["ok"])
+        logger.info(
+            "admin_promo_deleted",
+            admin_id=message.from_user.id,
+            code=result["code"],
+            ok=result["ok"],
+        )
 
 
 # ─── /revokepremium — Premiumni bekor qilish ─────────────────────────────────
@@ -500,7 +527,11 @@ async def cmd_revoke_premium(message: types.Message):
     result = await container.admin_service().revoke_premium_from_command(message.text, admin_id=message.from_user.id)
     await message.answer(result["text"], parse_mode="HTML")
     if result["ok"]:
-        logger.info("Admin revokepremium: admin={}, user={}", message.from_user.id, result["user_id"])
+        logger.info(
+            "admin_premium_revoked",
+            admin_id=message.from_user.id,
+            user_id=result["user_id"],
+        )
 
 
 # ─── /setad — Reklama o'rnatish ──────────────────────────────────────────────
@@ -513,7 +544,7 @@ async def cmd_setad(message: types.Message, state: FSMContext):
     if len(args) > 1 and args[1].lower() == "off":
         await container.admin_service().remove_ad()
         await message.answer("✅ Reklama o'chirildi.", parse_mode="HTML")
-        logger.info("Admin setad off: admin={}", message.from_user.id)
+        logger.info("admin_ad_disabled", admin_id=message.from_user.id)
         return
     from tezemoji.infrastructure.db.repositories import ad_repository
     payload = await ad_repository.get_ad_payload()
@@ -544,7 +575,7 @@ async def cmd_setad_receive(message: types.Message, state: FSMContext):
             f"✅ Reklama o'rnatildi! Har <b>{result['interval']} ta</b> yuklashdan keyin yuboriladi.",
             parse_mode="HTML",
         )
-        logger.info("Admin setad: admin={}", message.from_user.id)
+        logger.info("admin_ad_set", admin_id=message.from_user.id)
     else:
         await message.answer(result["text"], parse_mode="HTML")
 
@@ -594,4 +625,4 @@ async def cmd_auditlog(
         target = row.get("target_id") or "—"
         lines.append(f"<code>{ts}</code> | {actor} → <b>{action}</b> | {target}")
     await message.answer("\n".join(lines), parse_mode="HTML")
-    logger.info("/auditlog: admin={}", message.from_user.id)
+    logger.info("admin_audit_log_command", admin_id=message.from_user.id)

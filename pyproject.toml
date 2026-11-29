@@ -29,7 +29,7 @@ dependencies = [
     "redis==8.2.0",
     "celery==5.7.0",
     # Observability
-    "loguru==0.8.0",
+    "structlog==26.1.0",
     "prometheus-client==0.26.0",
     "psutil==7.2.2",
     # Python 3.8 backport (eval_type_backport) — kept for compat
@@ -132,7 +132,6 @@ module = [
     "asyncpg",
     "PIL.*",
     "numpy",
-    "loguru",
     "psutil",
     "prometheus_client",
 ]

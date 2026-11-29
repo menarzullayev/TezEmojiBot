@@ -9,6 +9,7 @@ import uuid
 import zipfile
 from typing import List, Optional, Set, Union
 
+import structlog
 from aiogram import Bot, F, Router, types
 from aiogram.enums import ChatAction
 from aiogram.filters import Command, or_f
@@ -26,7 +27,6 @@ from aiogram.types import (
     PhotoSize,
     Video,
 )
-from loguru import logger
 
 from tezemoji.config import settings as config
 from tezemoji.infrastructure.container import container
@@ -55,6 +55,8 @@ from tezemoji.modules.processing.infrastructure.processor import (
 from tezemoji.modules.shared import manager, texts
 from tezemoji.modules.users.application.commands.register_user import RegisterUserCommand
 from tezemoji.presentation.bot.states import Onboarding, ToStickerStates
+
+logger = structlog.get_logger(__name__)
 
 router = Router()
 
@@ -88,8 +90,14 @@ async def cmd_start(message: types.Message, bot: Bot, state: FSMContext):
         deep_link=deep_link,
     )
     lang = view["lang"]
-    logger.info("👤 /start: user_id={}, username={}, lang={}, is_new={}, deep_link={}",
-                message.from_user.id, message.from_user.username, lang, is_new, deep_link)
+    logger.info(
+        "start_command",
+        user_id=message.from_user.id,
+        username=message.from_user.username,
+        lang=lang,
+        is_new=is_new,
+        deep_link=deep_link,
+    )
     if is_new:
         user_onboarding_total.labels(step="start", lang="unknown").inc()
     lang_confirmed = await user_repository.get_lang_confirmed(message.from_user.id)
@@ -134,7 +142,7 @@ async def handle_onboard_lang(callback: CallbackQuery, bot: Bot, state: FSMConte
         parse_mode="HTML",
         reply_markup=container.user_service().ghost_keyboard(new_lang),
     )
-    logger.info("🌐 Onboarding success: user_id={}, lang={}, ab_variant={}", uid, new_lang, variant)
+    logger.info("onboarding_completed", user_id=uid, lang=new_lang, variant=variant)
     user_onboarding_total.labels(step="success", lang=new_lang).inc()
     await state.set_state(Onboarding.ready)
     # Early Rate Limiting: Initialize token bucket for the user
@@ -193,7 +201,7 @@ async def handle_set_lang(callback: CallbackQuery, bot: Bot, state: FSMContext):
         parse_mode="HTML"
     )
     await state.set_state(Onboarding.ready)
-    logger.info("🌐 Til o'zgartirildi va tasdiqlandi: user_id={}, lang={}", uid, new_lang)
+    logger.info("language_changed", user_id=uid, lang=new_lang)
 
 
 # ─── /help Command ──────────────────────────────────────────────────────────
@@ -229,7 +237,7 @@ async def handle_set_format(callback: CallbackQuery):
         await user_repository.set_preferred_format(callback.from_user.id, fmt)
         await callback.answer(texts.strip_html(texts.get_text("format_set", lang, fmt=fmt.upper())))
         await callback.message.edit_text(texts.get_text("format_set", lang, fmt=fmt.upper()), parse_mode="HTML")
-    logger.info("🎯 Default format: user_id={}, fmt={}", callback.from_user.id, fmt)
+    logger.info("default_format_set", user_id=callback.from_user.id, fmt=fmt)
 
 
 # ─── /history Command ────────────────────────────────────────────────────────
@@ -274,7 +282,7 @@ async def handle_pack_link_msg(message: types.Message, bot: Bot):
         return
 
     set_name = match.group(1)
-    logger.info("🔗 Pack link: user_id={}, pack={}", message.from_user.id, set_name)
+    logger.info("pack_link_received", user_id=message.from_user.id, pack=set_name)
 
     lang = await get_lang(message.from_user.id)
 
@@ -297,7 +305,7 @@ async def handle_pack_link_msg(message: types.Message, bot: Bot):
         ]])
         await message.answer(text, reply_markup=kb, parse_mode="HTML")
     except Exception as e:
-        logger.error("Pack link preview error: {}", e)
+        logger.error("pack_link_preview_failed", error=str(e))
         await message.answer(texts.get_text("error", lang, error=str(e)), parse_mode="HTML")
 
 
@@ -326,7 +334,7 @@ async def handle_custom_emoji_msg(message: types.Message, bot: Bot):
             unique.append(e.custom_emoji_id)
     unique = unique[:5]  # max 5
 
-    logger.info("🎯 Custom emoji: user_id={}, count={}", message.from_user.id, len(unique))
+    logger.info("custom_emoji_received", user_id=message.from_user.id, unique_count=len(unique))
 
     # Bir API chaqiruvida barcha stickerlarni olish
     sticker_list = await bot.get_custom_emoji_stickers(custom_emoji_ids=unique)
@@ -447,7 +455,7 @@ async def handle_batch_format(callback: CallbackQuery):
                 idem_key,
             )
         except Exception as e:
-            logger.error("Batch emoji {} error: {}", sticker_id, e)
+            logger.error("batch_emoji_failed", sticker_id=sticker_id, error=str(e))
             await status_msg.edit_text(
                 texts.get_text("error", lang, error=str(e)[:100]), parse_mode="HTML"
             )
@@ -458,7 +466,11 @@ async def handle_sticker_msg(message: types.Message):
     if not message.from_user or not message.sticker:
         return
     sticker = message.sticker
-    logger.info("🎨 Sticker: user_id={}, id={}", message.from_user.id, sticker.file_unique_id)
+    logger.info(
+        "sticker_received",
+        user_id=message.from_user.id,
+        file_unique_id=sticker.file_unique_id,
+    )
 
     lang, preferred_fmt, _ = await asyncio.gather(
         get_lang(message.from_user.id),
@@ -487,7 +499,7 @@ async def handle_sticker_msg(message: types.Message):
 async def handle_video_msg(message: types.Message):
     if not message.from_user:
         return
-    logger.info("🎬 Video: user_id={}", message.from_user.id)
+    logger.info("video_received", user_id=message.from_user.id)
     lang = await get_lang(message.from_user.id)
 
     file_obj: Union[Video, Animation, Document]
@@ -510,7 +522,7 @@ async def handle_video_msg(message: types.Message):
             message.chat.id, status_msg.message_id, file_obj.file_id, lang
         )
     except Exception as e:
-        logger.error("Error in handle_video_msg: {}", e)
+        logger.error("video_handler_failed", error=str(e))
         await status_msg.edit_text(texts.get_text("error", lang, error=str(e)), parse_mode="HTML")
 
 
@@ -636,7 +648,7 @@ async def cmd_tosticker_receive(message: types.Message, bot: Bot, state: FSMCont
         else:
             await status_msg.edit_text(texts.get_text("img_to_sticker_error", lang), parse_mode="HTML")
     except Exception as e:
-        logger.error("tosticker error: {}", e)
+        logger.error("to_sticker_failed", error=str(e))
         await message.answer(texts.get_text("error", lang, error=str(e)[:100]), parse_mode="HTML")
     finally:
         import shutil as _shutil
@@ -650,7 +662,7 @@ async def handle_any_msg(message: types.Message):
         return
     user_id = message.from_user.id
     content_type = message.content_type
-    logger.debug("Unknown message: user_id={}, content_type={}", user_id, content_type)
+    logger.debug("unknown_message", user_id=user_id, content_type=content_type)
     lang = await get_lang(user_id)
     if message.photo:
         await message.reply(texts.get_text("error_sent_photo", lang), parse_mode="HTML")
@@ -679,7 +691,11 @@ async def show_format_selection(
     try:
         await message.reply(view["text"], reply_markup=view["reply_markup"], parse_mode="HTML")
     except Exception as e:
-        logger.error("Failed to send format selection: error={}, markup={}", e, view["reply_markup"])
+        logger.error(
+            "format_selection_send_failed",
+            error=str(e),
+            reply_markup=view["reply_markup"],
+        )
         raise
 
 
@@ -716,7 +732,7 @@ async def handle_format_selection(callback: CallbackQuery, bot: Bot):
     file_id, set_name = await user_repository.get_file_info(sticker_id)
 
     if not file_id:
-        logger.warning("Missing file_id for {}. Recovering...", sticker_id)
+        logger.warning("missing_file_id_recovering", sticker_id=sticker_id)
         try:
             stickers = await bot.get_custom_emoji_stickers(custom_emoji_ids=[sticker_id])
             if stickers:
@@ -733,7 +749,7 @@ async def handle_format_selection(callback: CallbackQuery, bot: Bot):
                 await callback.answer(texts.get_text("error_file_lost", lang), show_alert=True)
                 return
         except Exception as e:
-            logger.error("Recovery failed: {}", e)
+            logger.error("file_id_recovery_failed", error=str(e))
             await callback.answer(texts.get_text("error_recovery", lang), show_alert=True)
             return
 
@@ -744,7 +760,7 @@ async def handle_format_selection(callback: CallbackQuery, bot: Bot):
         cache_ops_total.labels(layer=cache_source or "miss", result="hit" if is_hit else "miss").inc()
         await cache_repository.log_cache_stat("hits" if is_hit else "misses")
         if cached_id:
-            logger.info("🚀 Cache Hit: {} for {}", fmt, sticker_id)
+            logger.info("cache_hit", output_format=fmt, sticker_id=sticker_id)
             try:
                 if fmt == "mp4":
                     await callback.message.reply_video(cached_id, caption=f".{fmt.upper()}")
@@ -754,7 +770,12 @@ async def handle_format_selection(callback: CallbackQuery, bot: Bot):
                 await user_repository.log_download(callback.from_user.id, sticker_id, fmt, 0)
                 return
             except Exception as e:
-                logger.warning("Invalid cache {}:{}. Error: {}. Clearing...", sticker_id, fmt, e)
+                logger.warning(
+                    "invalid_cache_clearing",
+                    sticker_id=sticker_id,
+                    output_format=fmt,
+                    error=str(e),
+                )
                 await cache_repository.delete_cached_file(sticker_id, fmt)
 
     task = asyncio.create_task(
@@ -797,7 +818,11 @@ async def process_selected_format(callback, fmt, file_id, sticker_id, lang, set_
         lock_key = f"proc_lock:{callback.from_user.id}:{sticker_id}"
         is_locked = await config.redis_client.set(lock_key, "locked", ex=300, nx=True)
         if not is_locked:
-            logger.info("⏳ Processing already in progress for user={} sticker={}", callback.from_user.id, sticker_id)
+            logger.info(
+                "processing_already_in_progress",
+                user_id=callback.from_user.id,
+                sticker_id=sticker_id,
+            )
             await status_msg.edit_text(texts.get_text("processing_shared", lang), parse_mode="HTML")
             return
 
@@ -827,7 +852,7 @@ async def process_selected_format(callback, fmt, file_id, sticker_id, lang, set_
         )
 
     except Exception as e:
-        logger.exception("Error in process_selected_format")
+        logger.exception("selected_format_processing_failed")
         await callback.message.answer(
             texts.get_text("error", lang, error=str(e)), parse_mode="HTML"
         )
@@ -863,7 +888,7 @@ async def handle_pack_preview(callback: CallbackQuery, bot: Bot):
         ]])
         await callback.message.answer(text, reply_markup=kb, parse_mode="HTML")
     except Exception as e:
-        logger.error("Pack preview error: {}", e)
+        logger.error("pack_preview_failed", error=str(e))
         await callback.message.answer(texts.get_text("error", lang, error=str(e)), parse_mode="HTML")
 
 

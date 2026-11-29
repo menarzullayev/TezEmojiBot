@@ -3,15 +3,17 @@ from __future__ import annotations
 from typing import Optional
 
 import sentry_sdk
-from loguru import logger
+import structlog
 
 from tezemoji.config import settings as config
+
+logger = structlog.get_logger(__name__)
 
 
 def init_sentry() -> None:
     """Initialize Sentry SDK for error tracking."""
     if not config.SENTRY_DSN:
-        logger.warning("SENTRY_DSN not set. Centralized error tracking disabled.")
+        logger.warning("sentry_disabled_no_dsn")
         return
 
     sentry_sdk.init(
@@ -23,7 +25,7 @@ def init_sentry() -> None:
         profile_session_sample_rate=0.1,
         profile_lifecycle="trace",
     )
-    logger.info("Sentry initialized for environment: {}", config.SENTRY_ENV)
+    logger.info("sentry_initialized", sentry_env=config.SENTRY_ENV)
 
 def set_user_context(user_id: int, username: Optional[str] = None) -> None:
     """Set user context for the current Sentry scope."""

@@ -11,9 +11,11 @@ from dataclasses import dataclass
 from enum import Enum
 from functools import wraps
 
-from loguru import logger
+import structlog
 
 from .exceptions import CircuitBreakerOpenError, RetryExhaustedError, TransientError
+
+logger = structlog.get_logger(__name__)
 
 
 class BreakerState(Enum):
@@ -51,7 +53,7 @@ class CircuitBreaker:
             if elapsed >= self.config.recovery_timeout:
                 self.state = BreakerState.HALF_OPEN
                 self.success_count = 0
-                logger.info(f"Circuit breaker {self.name}: CLOSED → HALF_OPEN")
+                logger.info("circuit_breaker_half_open", name=self.name)
                 return True
             else:
                 return False
@@ -68,7 +70,7 @@ class CircuitBreaker:
             self.success_count += 1
             if self.success_count >= self.config.success_threshold:
                 self.state = BreakerState.CLOSED
-                logger.info(f"Circuit breaker {self.name}: HALF_OPEN → CLOSED")
+                logger.info("circuit_breaker_closed", name=self.name)
         elif self.state == BreakerState.CLOSED:
             self.success_count = 0
 
@@ -80,10 +82,14 @@ class CircuitBreaker:
 
         if self.state == BreakerState.HALF_OPEN:
             self.state = BreakerState.OPEN
-            logger.warning(f"Circuit breaker {self.name}: HALF_OPEN → OPEN (failure during test)")
+            logger.warning("circuit_breaker_reopened_test_failed", name=self.name)
         elif self.state == BreakerState.CLOSED and self.failure_count >= self.config.failure_threshold:
             self.state = BreakerState.OPEN
-            logger.warning(f"Circuit breaker {self.name}: CLOSED → OPEN ({self.failure_count} failures)")
+            logger.warning(
+                "circuit_breaker_opened",
+                name=self.name,
+                failure_count=self.failure_count,
+            )
 
     def retry_after(self) -> Optional[float]:
         if self.state == BreakerState.OPEN:
@@ -134,7 +140,13 @@ def with_circuit_breaker(
                     last_error = e
                     if attempt < retries:
                         wait = backoff_factor ** (attempt - 1)
-                        logger.debug(f"{name} attempt {attempt}/{retries} failed. Retry in {wait}s")
+                        logger.debug(
+                            "retry_attempt_failed",
+                            name=name,
+                            attempt=attempt,
+                            retries=retries,
+                            retry_in_s=wait,
+                        )
                         await asyncio.sleep(wait)
                     continue
                 except Exception:
@@ -159,7 +171,13 @@ def with_circuit_breaker(
                     last_error = e
                     if attempt < retries:
                         wait = backoff_factor ** (attempt - 1)
-                        logger.debug(f"{name} attempt {attempt}/{retries} failed. Retry in {wait}s")
+                        logger.debug(
+                            "retry_attempt_failed",
+                            name=name,
+                            attempt=attempt,
+                            retries=retries,
+                            retry_in_s=wait,
+                        )
                         time.sleep(wait)
                     continue
                 except Exception:

@@ -6,7 +6,9 @@ from __future__ import annotations
 import hashlib
 from typing import Any, Optional
 
-from loguru import logger
+import structlog
+
+logger = structlog.get_logger(__name__)
 
 _TTL = 86_400  # 24h — window within which same request is considered duplicate
 
@@ -30,7 +32,7 @@ async def check_and_reserve(redis: Any, key: str) -> bool:
     acquired = await redis.set(key, _STATE_PROCESSING, ex=_TTL, nx=True)
     if not acquired:
         state = await redis.get(key)
-        logger.info("Idempotency hit (key={}), state={}", key, state)
+        logger.info("idempotency_hit", key=key, state=state)
     return bool(acquired)
 
 
@@ -39,7 +41,7 @@ async def mark_done(redis: Any, key: str) -> None:
     try:
         await redis.set(key, _STATE_DONE, ex=_TTL)
     except Exception as exc:
-        logger.warning("Idempotency mark_done failed (key={}): {}", key, exc)
+        logger.warning("idempotency_mark_done_failed", key=key, error=str(exc))
 
 
 async def get_state(redis: Any, key: str) -> Optional[str]:

@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import asyncio
 
+import structlog
 from aiohttp import web
-from loguru import logger
 
 from tezemoji.config import settings as config
 from tezemoji.infrastructure.db.core import get_pool
@@ -14,6 +14,8 @@ from tezemoji.infrastructure.observability.metrics import (
     update_component_health,
 )
 from tezemoji.infrastructure.observability.tracing import init_tracing
+
+logger = structlog.get_logger(__name__)
 
 INTERNAL_HOST = config.INTERNAL_API_HOST
 INTERNAL_PORT = config.INTERNAL_API_PORT
@@ -93,7 +95,11 @@ async def run_internal_server() -> web.AppRunner:
     await runner.setup()
     site = web.TCPSite(runner, INTERNAL_HOST, INTERNAL_PORT)
     await site.start()
-    logger.info("Internal server: http://{}:{}", INTERNAL_HOST, INTERNAL_PORT)
+    logger.info(
+        "internal_server_listening",
+        internal_host=INTERNAL_HOST,
+        internal_port=INTERNAL_PORT,
+    )
     return runner
 
 

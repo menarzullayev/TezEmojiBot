@@ -3,12 +3,14 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Optional
 
-from loguru import logger
+import structlog
 from redis.asyncio import Redis
 
 from tezemoji.config import settings as config
 
 from ..core import db_session
+
+logger = structlog.get_logger(__name__)
 
 
 async def get_cached_file(emoji_id: str, format_name: str, redis: Optional[Redis] = None):
@@ -20,7 +22,7 @@ async def get_cached_file(emoji_id: str, format_name: str, redis: Optional[Redis
         if cached_id:
             return cached_id, "redis"
     except Exception as exc:
-        logger.error("Redis error: {}", exc)
+        logger.error("redis_error", error=str(exc))
 
     async with db_session() as conn:
         row = await conn.fetchrow(
@@ -58,7 +60,7 @@ async def save_cached_file(emoji_id: str, format_name: str, file_id: str, redis:
     try:
         await redis_client.setex(redis_key, config.CACHE_TTL, file_id)
     except Exception as exc:
-        logger.error("Redis save error: {}", exc)
+        logger.error("redis_save_error", error=str(exc))
 
 
 async def clear_cache(redis: Optional[Redis] = None) -> None:

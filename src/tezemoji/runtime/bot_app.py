@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 
+import structlog
 from aiogram import BaseMiddleware, Bot, Dispatcher, types
 from aiogram.fsm.storage.redis import RedisStorage
 from aiogram.types import (
@@ -9,7 +10,6 @@ from aiogram.types import (
     BotCommandScopeAllPrivateChats,
     BotCommandScopeChatMember,
 )
-from loguru import logger
 
 from tezemoji.config import settings as config
 from tezemoji.domain.events import (
@@ -43,6 +43,8 @@ from tezemoji.presentation.bot.middleware import (
 
 from .internal_api import run_internal_server
 
+logger = structlog.get_logger(__name__)
+
 
 class UpdateLoggingMiddleware(BaseMiddleware):
     async def __call__(self, handler, event, data):
@@ -57,7 +59,7 @@ class UpdateLoggingMiddleware(BaseMiddleware):
             elif event.inline_query:
                 upd_type = "inline"
                 bot_updates_total.labels(type="inline").inc()
-            logger.debug("Update: type={}, id={}", upd_type, event.update_id)
+            logger.debug("update_received", update_type=upd_type, update_id=event.update_id)
         return await handler(event, data)
 
 
@@ -73,7 +75,7 @@ def create_dispatcher(app_container) -> Dispatcher:
         state_ttl=86400,   # 24h — stale sessions auto-expire
         data_ttl=86400,
     )
-    logger.info("FSM storage: RedisStorage (TTL=24h)")
+    logger.info("fsm_storage_redis")
     dp = Dispatcher(storage=storage)
     dp.update.outer_middleware(UpdateLoggingMiddleware())
     dp.message.outer_middleware(ErrorMiddleware())
@@ -91,7 +93,7 @@ def create_dispatcher(app_container) -> Dispatcher:
 
     @dp.error()
     async def global_error_handler(event: types.ErrorEvent):
-        logger.exception("Unhandled error: {}", event.exception)
+        logger.exception("unhandled_error", error=event.exception)
         return True
 
     return dp
@@ -198,7 +200,7 @@ async def register_bot_commands(bot: Bot) -> None:
                 scope=BotCommandScopeChatMember(chat_id=admin_id, user_id=admin_id),
             )
         except Exception:
-            logger.debug("Admin command scope skipped for {}", admin_id)
+            logger.debug("admin_command_scope_skipped", admin_id=admin_id)
 
 
 async def main() -> None:
@@ -218,17 +220,17 @@ async def main() -> None:
             role_id=config.VAULT_ROLE_ID,
             secret_id=config.VAULT_SECRET_ID,
         )
-        logger.info("Vault secret management active ({})", config.VAULT_URL)
+        logger.info("vault_enabled", vault_url=config.VAULT_URL)
     else:
-        logger.info("Vault not configured — using .env secrets")
+        logger.info("vault_not_configured")
 
     # Init distributed tracing (Jaeger)
     init_tracing(service_name=config.OTEL_BOT_SERVICE_NAME)
-    logger.info("OpenTelemetry tracing initialized")
+    logger.info("tracing_initialized")
 
     cleaned = clean_temp_on_startup()
     if cleaned:
-        logger.info("Startup cleanup removed {} stale temp entries", cleaned)
+        logger.info("startup_cleanup_removed", entries_count=cleaned)
 
     await init_db()
 
@@ -236,11 +238,11 @@ async def main() -> None:
     init_resources = container.init_resources()
     if init_resources is not None:
         await init_resources
-    logger.info("DI container resources initialized")
+    logger.info("di_container_initialized")
 
     # Wire DI container after all modules are fully loaded (avoids circular imports)
     container.wire(packages=_WIRE_PACKAGES)
-    logger.info("DI container wired to handler packages")
+    logger.info("di_container_wired")
 
     # Start Vault background refresh now that the event loop is running
     if secret_loader is not None:
@@ -256,7 +258,7 @@ async def main() -> None:
     bus.subscribe(PremiumActivated,         event_handlers.on_premium_activated)
     bus.subscribe(UserBanned,               event_handlers.on_user_banned)
     bus.subscribe(UserUnbanned,             event_handlers.on_user_unbanned)
-    logger.info("Event bus handlers registered")
+    logger.info("event_bus_handlers_registered")
 
     # Inject live event_bus into register_user_handler (replaces Object(None) placeholder)
     from dependency_injector import providers as di_providers
@@ -269,7 +271,7 @@ async def main() -> None:
     # Wire CQRS buses — must happen after container.wire() so handlers are fully resolved
     from tezemoji.infrastructure.container import _wire_buses
     _wire_buses(container)
-    logger.info("CQRS buses wired")
+    logger.info("cqrs_buses_wired")
 
     bot = Bot(token=config.BOT_TOKEN)
     dp = create_dispatcher(container)
@@ -286,7 +288,7 @@ async def main() -> None:
 
 async def _run_polling(bot, dp, runner, gateway_runner, secret_loader, app_container) -> None:
     await bot.delete_webhook(drop_pending_updates=True)
-    logger.info("Bot {} polling rejimida ishga tushdi", config.BOT_USERNAME)
+    logger.info("bot_polling_started", bot_username=config.BOT_USERNAME)
     retry_delay = 1
     max_delay = 60
 
@@ -299,7 +301,7 @@ async def _run_polling(bot, dp, runner, gateway_runner, secret_loader, app_conta
             )
             break  # Normal exit
         except Exception as exc:
-            logger.error("Polling error: {}. Retrying in {}s...", exc, retry_delay)
+            logger.error("polling_failed_retrying", error=str(exc), retry_in_s=retry_delay)
             await asyncio.sleep(retry_delay)
             retry_delay = min(retry_delay * 2, max_delay)
     
@@ -316,7 +318,7 @@ async def _run_webhook(bot, dp, runner, gateway_runner, secret_loader, app_conta
         secret_token=config.WEBHOOK_SECRET or None,
         drop_pending_updates=True,
     )
-    logger.info("Webhook set: {}", webhook_url)
+    logger.info("webhook_set", webhook_url=webhook_url)
 
     app = web.Application()
     SimpleRequestHandler(
@@ -330,7 +332,7 @@ async def _run_webhook(bot, dp, runner, gateway_runner, secret_loader, app_conta
     await webhook_runner.setup()
     site = web.TCPSite(webhook_runner, "0.0.0.0", config.WEBHOOK_PORT)
     await site.start()
-    logger.info("Webhook server listening on port {}", config.WEBHOOK_PORT)
+    logger.info("webhook_server_listening", webhook_port=config.WEBHOOK_PORT)
 
     stop_event = asyncio.Event()
     try:
@@ -341,7 +343,7 @@ async def _run_webhook(bot, dp, runner, gateway_runner, secret_loader, app_conta
 
 
 async def _shutdown(bot, runner, gateway_runner, secret_loader, app_container) -> None:
-    logger.info("Bot to'xtatilmoqda")
+    logger.info("bot_stopping")
     if secret_loader is not None:
         secret_loader.stop()
     shutdown_resources = app_container.shutdown_resources()
@@ -356,4 +358,4 @@ def run() -> None:
     try:
         asyncio.run(main())
     except KeyboardInterrupt:
-        logger.info("Bot qo'lda to'xtatildi (Ctrl+C)")
+        logger.info("bot_stopped_by_user")

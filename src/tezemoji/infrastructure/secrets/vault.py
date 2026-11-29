@@ -6,7 +6,9 @@ from typing import Dict, List, Optional
 
 
 import hvac  # type: ignore[import-untyped]
-from loguru import logger
+import structlog
+
+logger = structlog.get_logger(__name__)
 
 
 class VaultClient:
@@ -27,9 +29,9 @@ class VaultClient:
             try:
                 result = self._client.auth.approle.login(role_id=role_id, secret_id=secret_id)
                 self._client.token = result["auth"]["client_token"]
-                logger.info("Vault: authenticated via AppRole")
+                logger.info("vault_approle_authenticated")
             except Exception as exc:
-                logger.warning("Vault: AppRole auth failed — {}", exc)
+                logger.warning("vault_approle_auth_failed", error=str(exc))
         elif token:
             self._client.token = token
 
@@ -49,7 +51,7 @@ class VaultClient:
             data: Dict[str, str] = resp["data"]["data"]
             return data
         except Exception as exc:
-            logger.warning("Vault read failed (path={}): {}", path, exc)
+            logger.warning("vault_read_failed", path=path, error=str(exc))
             return {}
 
     def write_secret(self, path: str, **kwargs: str) -> None:
@@ -60,7 +62,7 @@ class VaultClient:
                 mount_point=self._mount,
             )
         except Exception as exc:
-            logger.error("Vault write failed (path={}): {}", path, exc)
+            logger.error("vault_write_failed", path=path, error=str(exc))
             raise
 
     def list_secrets(self, path: str) -> List[str]:
@@ -71,5 +73,5 @@ class VaultClient:
             )
             return resp["data"]["keys"]
         except Exception as exc:
-            logger.warning("Vault list failed (path={}): {}", path, exc)
+            logger.warning("vault_list_failed", path=path, error=str(exc))
             return []

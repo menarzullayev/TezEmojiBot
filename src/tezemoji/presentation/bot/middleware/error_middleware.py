@@ -2,14 +2,16 @@ from __future__ import annotations
 
 from typing import Optional, Union
 
+import structlog
 from aiogram import BaseMiddleware
 from aiogram.types import CallbackQuery, Message
-from loguru import logger
 from opentelemetry import trace
 
 from tezemoji.domain.exceptions import DomainError
 from tezemoji.infrastructure.db.repositories import user_repository
 from tezemoji.modules.shared.texts import get_text
+
+logger = structlog.get_logger(__name__)
 
 
 class ErrorMiddleware(BaseMiddleware):
@@ -26,7 +28,12 @@ class ErrorMiddleware(BaseMiddleware):
             user_id = _get_user_id(event)
             lang = await _get_lang_safe(user_id)
             key = getattr(exc, "i18n_key", "error_generic")
-            logger.warning("DomainError ({}) for user {}: {}", type(exc).__name__, user_id, exc)
+            logger.warning(
+                "domain_error",
+                error_type=type(exc).__name__,
+                user_id=user_id,
+                error=str(exc),
+            )
             await _reply(event, get_text(key, lang))
         except Exception as exc:
             user_id = _get_user_id(event)
@@ -35,7 +42,7 @@ class ErrorMiddleware(BaseMiddleware):
             if span.is_recording():
                 span.record_exception(exc)
             
-            logger.exception("Unhandled error in handler for user {}", user_id)
+            logger.exception("unhandled_handler_error", user_id=user_id)
             
             # Show technical error to the user for debugging
             from aiogram.exceptions import TelegramAPIError

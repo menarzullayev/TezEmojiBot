@@ -10,8 +10,10 @@ import uuid
 from collections import defaultdict
 from typing import Awaitable, Callable
 
+import structlog
 from aiohttp import web
-from loguru import logger
+
+logger = structlog.get_logger(__name__)
 
 Handler = Callable[[web.Request], Awaitable[web.StreamResponse]]
 
@@ -28,12 +30,12 @@ async def request_id_middleware(request: web.Request, handler: Handler) -> web.S
     response.headers["X-Request-ID"] = request_id
     elapsed_ms = round((time.monotonic() - request["start_time"]) * 1000, 1)
     logger.debug(
-        "API {} {} → {} ({}ms) rid={}",
-        request.method,
-        request.path,
-        response.status,
-        elapsed_ms,
-        request_id,
+        "api_request",
+        method=request.method,
+        path=request.path,
+        response_status=response.status,
+        elapsed_ms=elapsed_ms,
+        request_id=request_id,
     )
     return response
 

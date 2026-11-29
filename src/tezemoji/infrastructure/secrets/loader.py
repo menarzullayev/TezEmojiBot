@@ -7,12 +7,14 @@ import asyncio
 import functools
 from typing import TYPE_CHECKING, Dict, Optional
 
-from loguru import logger
+import structlog
 
 from .vault import VaultClient
 
 if TYPE_CHECKING:
     pass
+
+logger = structlog.get_logger(__name__)
 
 _VAULT_PATHS = ("tezemojibot/bot", "tezemojibot/database", "tezemojibot/cache", "tezemojibot/gateway")
 _VAULT_PATH_LEGACY = "tezemojibot"
@@ -45,9 +47,9 @@ class SecretLoader:
 
         if combined:
             self._apply(combined)
-            logger.info("Vault: loaded {} secrets", len(combined))
+            logger.info("vault_secrets_loaded", secrets_count=len(combined))
         else:
-            logger.warning("Vault: no secrets returned — falling back to .env values")
+            logger.warning("vault_no_secrets_env_fallback")
         return combined
 
     def start_background_refresh(self) -> None:
@@ -55,7 +57,7 @@ class SecretLoader:
         if self._task and not self._task.done():
             return
         self._task = asyncio.create_task(self._refresh_loop(), name="vault-secret-refresh")
-        logger.info("Vault: background refresh started (interval={}s)", _REFRESH_INTERVAL)
+        logger.info("vault_refresh_started", interval_s=_REFRESH_INTERVAL)
 
     def stop(self) -> None:
         if self._task:
@@ -79,11 +81,11 @@ class SecretLoader:
                 )
                 if secrets:
                     self._apply(secrets)
-                    logger.debug("Vault: secrets refreshed ({} keys)", len(secrets))
+                    logger.debug("vault_secrets_refreshed", secrets_count=len(secrets))
             except asyncio.CancelledError:
                 break
             except Exception as exc:
-                logger.warning("Vault: refresh error — {}", exc)
+                logger.warning("vault_refresh_failed", error=str(exc))
 
     @staticmethod
     def _apply(secrets: Dict[str, str]) -> None:
@@ -106,9 +108,9 @@ class SecretLoader:
                     old_val = getattr(cfg, cfg_attr, None)
                     if old_val != new_val:
                         setattr(cfg, cfg_attr, new_val)
-                        logger.info("Vault: rotated {} (config updated)", cfg_attr)
+                        logger.info("vault_secret_rotated", cfg_attr=cfg_attr)
         except Exception as exc:
-            logger.error("Vault: failed to apply secrets — {}", exc)
+            logger.error("vault_apply_secrets_failed", error=str(exc))
 
 
 # ── Singleton ──────────────────────────────────────────────────────────────────
@@ -137,7 +139,7 @@ def start_secret_refresh(
     client = VaultClient(url=vault_url, token=vault_token or None, role_id=role_id or None, secret_id=secret_id or None)
 
     if not client.is_authenticated():
-        logger.warning("Vault: authentication failed — will use .env values only")
+        logger.warning("vault_auth_failed_env_only")
 
     _loader = SecretLoader(client)
     _loader.load_once()

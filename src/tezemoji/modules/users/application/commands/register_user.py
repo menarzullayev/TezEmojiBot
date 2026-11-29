@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Optional
 
-from loguru import logger
+import structlog
 
 from tezemoji.domain.events import ReferralMilestoneReached, UserRegistered
 from tezemoji.infrastructure.interfaces import IUserRepository
@@ -12,6 +12,8 @@ from tezemoji.modules.shared.cqrs import Command, CommandHandler
 
 if TYPE_CHECKING:
     from tezemoji.infrastructure.events.broker import IBroker
+
+logger = structlog.get_logger(__name__)
 
 
 @dataclass(frozen=True)
@@ -68,7 +70,7 @@ class RegisterUserHandler(CommandHandler[RegisterUserCommand]):
             await self._bus.publish(UserRegistered(user_id=command.user_id))
 
         if deep_link["type"] != "referral" or not is_new:
-            logger.debug("Deep link context: user_id={}, ctx={}", command.user_id, deep_link)
+            logger.debug("deep_link_context", user_id=command.user_id, context=deep_link)
             return RegisterUserResult(is_new=is_new, deep_link=deep_link)
 
         referrer_id = deep_link["referrer_id"]
