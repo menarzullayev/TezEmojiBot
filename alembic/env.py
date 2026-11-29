@@ -3,14 +3,18 @@ from __future__ import annotations
 import os
 from logging.config import fileConfig
 
-from sqlalchemy import engine_from_config, pool
+from sqlalchemy import engine_from_config, make_url, pool
 
 from alembic import context
 from tezemoji.config import settings as config
 
 config_section = context.config
-sqlalchemy_url = os.getenv("SQLALCHEMY_URL", config.POSTGRES_DSN)
-config_section.set_main_option("sqlalchemy.url", sqlalchemy_url)
+_url = make_url(os.getenv("SQLALCHEMY_URL", config.POSTGRES_DSN))
+# SQLAlchemy 2.1 maps a bare "postgresql://" to psycopg (v3); this project ships psycopg2.
+if _url.drivername == "postgresql":
+    _url = _url.set(drivername="postgresql+psycopg2")
+sqlalchemy_url = _url.render_as_string(hide_password=False)
+config_section.set_main_option("sqlalchemy.url", sqlalchemy_url.replace("%", "%%"))
 
 if config_section.config_file_name is not None:
     fileConfig(config_section.config_file_name)

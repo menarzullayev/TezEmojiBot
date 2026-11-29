@@ -20,13 +20,13 @@ dependencies = [
     "pydantic-settings==2.13.1",
     "python-dotenv==1.2.2",
     # Database
-    "asyncpg==0.31.0",
+    "asyncpg==0.32.0",
     "psycopg2-binary==2.9.10",
-    "sqlalchemy==2.0.44",
-    "alembic==1.16.5",
+    "sqlalchemy==2.1.9",
+    "alembic==1.20.1",
     "aiosqlite==0.22.1",
     # Cache / queue
-    "redis==7.4.0",
+    "redis==8.2.0",
     "celery==5.6.2",
     # Observability
     "loguru==0.7.3",
