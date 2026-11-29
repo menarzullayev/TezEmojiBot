@@ -1,5 +1,5 @@
 # ── Stage 1: Builder (Dependencies) ──────────────────────────────────────────
-FROM python:3.12-slim AS builder
+FROM python:3.15-slim AS builder
 
 WORKDIR /build
 
@@ -18,7 +18,7 @@ RUN pip install --upgrade pip && \
 
 
 # ── Stage 2: Runtime ───────────────────────────────────────────────────────────
-FROM python:3.12-slim AS runtime
+FROM python:3.15-slim AS runtime
 
 # Tizim paketlari (FFmpeg va runtime kutubxonalar)
 RUN apt-get update && apt-get install -y --no-install-recommends \
