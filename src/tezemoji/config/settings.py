@@ -18,7 +18,7 @@ class _Settings(BaseSettings):
     REDIS_PORT: int = 6379
     REDIS_DB: int = 0
     REDIS_PASSWORD: Optional[str] = None
-    POSTGRES_DSN: str = "postgresql://postgres:***REMOVED***@localhost:5433/tezemojibot"
+    POSTGRES_DSN: str  # required: set it in the environment or .env
     SERVICE_VERSION: str = "3.0.0"
     DEPLOYMENT_ENVIRONMENT: str = "production"
 
