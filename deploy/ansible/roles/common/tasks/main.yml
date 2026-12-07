@@ -10,14 +10,16 @@
       - curl
       - git
       - ufw
-      - python3.12
-      - python3.12-venv
-      - python3.12-dev
       - gcc
       - cmake
       - ffmpeg
       - postgresql-client
     state: present
+
+- name: Install uv (it provides Python 3.14 and installs from uv.lock)
+  shell: curl -LsSf https://astral.sh/uv/0.13.13/install.sh | env UV_INSTALL_DIR=/usr/local/bin sh
+  args:
+    creates: /usr/local/bin/uv
 
 - name: Configure UFW — deny all inbound by default
   ufw:

@@ -1,5 +1,5 @@
 # ── Stage 1: Builder (Dependencies) ──────────────────────────────────────────
-FROM python:3.12-slim AS builder
+FROM python:3.14-slim AS builder
 
 WORKDIR /build
 
@@ -9,16 +9,17 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # Faqat dependency'larni o'rnatish uchun kerakli fayllarni nusxalash
-COPY pyproject.toml .
+COPY --from=ghcr.io/astral-sh/uv:0.13.13 /uv /usr/local/bin/uv
+ENV UV_PROJECT_ENVIRONMENT=/opt/venv UV_PYTHON_DOWNLOADS=never UV_COMPILE_BYTECODE=1
+COPY pyproject.toml uv.lock ./
 COPY src/ ./src/
 
-# Paketni o'rnatish (/install papkasiga)
-RUN pip install --upgrade pip && \
-    pip install --prefix=/install --no-cache-dir .
+# Paketni uv.lock bo'yicha /opt/venv ga o'rnatish
+RUN uv sync --frozen --no-dev --no-editable --no-cache
 
 
 # ── Stage 2: Runtime ───────────────────────────────────────────────────────────
-FROM python:3.12-slim AS runtime
+FROM python:3.14-slim AS runtime
 
 # Tizim paketlari (FFmpeg va runtime kutubxonalar)
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -30,7 +31,8 @@ RUN useradd -m -u 1001 botuser
 WORKDIR /app
 
 # Builder bosqichida tayyorlangan paketlarni nusxalash
-COPY --from=builder /install /usr/local
+COPY --from=builder /opt/venv /opt/venv
+ENV PATH=/opt/venv/bin:$PATH
 
 # Loyiha kodini nusxalash
 COPY --chown=botuser:botuser . .

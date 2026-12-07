@@ -1,4 +1,0 @@
-# Dependencies are managed in pyproject.toml.
-# This file exists for tools that expect requirements.txt (e.g. some CI systems).
-# Install with:  pip install -e ".[dev]"
--e .

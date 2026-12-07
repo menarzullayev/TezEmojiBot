@@ -14,19 +14,13 @@
     force: yes
   become_user: "{{ bot_user }}"
 
-- name: Create Python venv
-  command: "{{ python_bin }} -m venv {{ bot_dir }}/venv"
+- name: Install Python dependencies (uv.lock)
+  command: /usr/local/bin/uv sync --frozen --extra dev
   become_user: "{{ bot_user }}"
   args:
-    creates: "{{ bot_dir }}/venv"
-
-- name: Install Python dependencies
-  pip:
     chdir: "{{ bot_dir }}"
-    virtualenv: "{{ bot_dir }}/venv"
-    extra_args: "-e .[dev]"
-    editable: yes
-  become_user: "{{ bot_user }}"
+  environment:
+    UV_PROJECT_ENVIRONMENT: "{{ bot_dir }}/venv"
 
 - name: Create required directories
   file:

@@ -1,7 +1,7 @@
 # 🚀 TezEmojiBot v2.0 — Telegram Premium Emoji Downloader
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Python-3.12-blue?style=for-the-badge&logo=python" />
+  <img src="https://img.shields.io/badge/Python-3.14-blue?style=for-the-badge&logo=python" />
   <img src="https://img.shields.io/badge/aiogram-3.x-green?style=for-the-badge" />
   <img src="https://img.shields.io/badge/FFmpeg-required-red?style=for-the-badge&logo=ffmpeg" />
   <img src="https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge" />
@@ -35,7 +35,7 @@ Bot **ikkala** formatlarga to'liq qo'llab-quvvatlaydi:
 
 | Dastur | Versiya | Vazifasi |
 |---|---|---|
-| **Python** | 3.9+ (tavsiya: 3.12) | Asosiy runtime |
+| **Python** | 3.14 | Asosiy runtime |
 | **FFmpeg** | 4.x+ | MP4 renderlash |
 | **libcairo2** | istalgan | Grafik kutubxona (WebP uchun) |
 
@@ -63,17 +63,10 @@ cd TezEmojiBot
 
 ### 2. Virtual muhit yaratish
 
-Agar `.projects/bots/.venv` umumiy muhitdan foydalanmoqchi bo'lsangiz (tavsiya):
+[uv](https://docs.astral.sh/uv/) va Python 3.14 kerak; versiyalar `uv.lock` da:
 ```bash
-# Umumiy .venv dan foydalanish
-/home/faceid/.projects/bots/.venv/bin/pip install -r requirements.txt
-```
-
-Yoki alohida muhit yaratish:
-```bash
-python3 -m venv venv
+UV_PROJECT_ENVIRONMENT=venv uv sync --frozen --extra dev
 source venv/bin/activate
-pip install -r requirements.txt
 ```
 
 ### 3. Sozlamalarni kiritish
