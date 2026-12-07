@@ -25,9 +25,8 @@
 3. If alerts trigger after rollout, follow [ROLLBACK.md](./ROLLBACK.md)
 
 ## CI runner
-- GitHub Actions billing cheklovi sabab repo self-hosted runner bilan ishlaydi.
-- Runner labels: `self-hosted`, `linux`, `x64`, `tezemojibot`
-- Setup guide: [SELF_HOSTED_RUNNER.md](./SELF_HOSTED_RUNNER.md)
+- Repo public, CI GitHub-hosted `ubuntu-latest` runner'larida bepul ishlaydi (self-hosted runner olib tashlangan, 2026-12-07).
+- ffmpeg va cairo har job boshida `apt-get` bilan o'rnatiladi.
 
 ## Observability
 - Dashboard asset: `monitoring/grafana/tezemojibot-dashboard.json`

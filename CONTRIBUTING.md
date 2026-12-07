@@ -20,7 +20,7 @@ Yangi dasturchilar uchun to'liq onboarding yo'riqnomasi.
 
 | Dastur | Versiya | O'rnatish |
 |--------|---------|-----------|
-| Python | 3.12+ | `sudo apt install python3.12` |
+| Python | 3.14 | `uv python install 3.14` |
 | FFmpeg | 4.x+ | `sudo apt install ffmpeg` |
 | libcairo2 | istalgan | `sudo apt install libcairo2-dev pkg-config python3-dev` |
 | PostgreSQL | 14+ | lokal yoki Docker |

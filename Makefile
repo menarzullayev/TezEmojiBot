@@ -1,5 +1,5 @@
 PYTHON  := venv/bin/python3
-PIP     := venv/bin/pip
+UV_SYNC := UV_PROJECT_ENVIRONMENT=venv uv sync --frozen
 PYTEST  := venv/bin/pytest
 CELERY  := venv/bin/celery
 
@@ -12,18 +12,13 @@ help:
 		| awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2}'
 
 # ─── Setup ────────────────────────────────────────────────────────────────────
-.PHONY: venv install install-dev
+.PHONY: install install-dev
 
-venv: ## Create Python 3.12 virtual environment
-	python3.12 -m venv venv
+install: ## Install runtime dependencies (Python 3.14, uv.lock) into venv/
+	$(UV_SYNC)
 
-install: venv ## Install runtime dependencies
-	$(PIP) install --upgrade pip
-	$(PIP) install -e .
-
-install-dev: venv ## Install all dependencies including dev/test tools
-	$(PIP) install --upgrade pip
-	$(PIP) install -e ".[dev]"
+install-dev: ## Install all dependencies including dev/test tools
+	$(UV_SYNC) --extra dev
 
 # ─── Development ──────────────────────────────────────────────────────────────
 .PHONY: dev worker beat
