@@ -24,7 +24,7 @@ jobs:
   # ── Job 1: Lint + Unit tests + Coverage ────────────────────────────────────
   quality:
     name: Lint & Unit Tests
-    runs-on: [self-hosted, linux, x64, tezemojibot]
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
       BOT_TOKEN: "test-token"
@@ -49,8 +49,10 @@ jobs:
 
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
 
-      - name: Runner preflight
-        run: ./scripts/assert_self_hosted_runner.sh
+      - name: System packages (ffmpeg, cairo)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg libcairo2-dev pkg-config
 
       - name: Legacy import guard
         run: ./scripts/check_no_legacy_imports.sh
@@ -92,7 +94,7 @@ jobs:
   # ── Job 2: Integration + Migration tests ───────────────────────────────────
   integration:
     name: Integration & Migration Tests
-    runs-on: [self-hosted, linux, x64, tezemojibot]
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
       BOT_TOKEN: "test-token"
@@ -142,8 +144,10 @@ jobs:
 
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
 
-      - name: Runner preflight
-        run: ./scripts/assert_self_hosted_runner.sh
+      - name: System packages (ffmpeg, cairo)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg libcairo2-dev pkg-config
 
       - name: Legacy import guard
         run: ./scripts/check_no_legacy_imports.sh
@@ -165,7 +169,7 @@ jobs:
   # ── Job 3: Type check (mandatory) ─────────────────────────────────────────
   typecheck:
     name: Type Check
-    runs-on: [self-hosted, linux, x64, tezemojibot]
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
       BOT_TOKEN: "test-token"
@@ -180,8 +184,10 @@ jobs:
 
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
 
-      - name: Runner preflight
-        run: ./scripts/assert_self_hosted_runner.sh
+      - name: System packages (ffmpeg, cairo)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg libcairo2-dev pkg-config
 
       - name: Legacy import guard
         run: ./scripts/check_no_legacy_imports.sh
@@ -198,7 +204,7 @@ jobs:
   load-smoke:
     name: k6 Load Smoke
     needs: [integration]
-    runs-on: [self-hosted, linux, x64, tezemojibot]
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
       BOT_TOKEN: "test-token"
@@ -249,6 +255,11 @@ jobs:
 
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
 
+      - name: System packages (ffmpeg, cairo)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg libcairo2-dev pkg-config
+
       - name: Install Python dependencies
         run: |
           uv sync --frozen --extra dev
@@ -285,7 +296,7 @@ jobs:
   deploy:
     name: Deploy to Production
     needs: [quality, integration, typecheck]
-    runs-on: [self-hosted, linux, x64, tezemojibot]
+    runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
     steps:
       - uses: actions/checkout@v6
