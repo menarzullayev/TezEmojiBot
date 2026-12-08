@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta
+from typing import Any
 
 from tezemoji.infrastructure.db.core import db_session
 
@@ -70,10 +71,10 @@ async def revoke_premium(user_id: int) -> bool:
             "UPDATE users SET is_premium = FALSE, premium_until = NULL WHERE user_id = $1",
             user_id,
         )
-        return result == "UPDATE 1"
+        return str(result) == "UPDATE 1"
 
 
-async def get_premium_info(user_id: int) -> dict | None:
+async def get_premium_info(user_id: int) -> dict[str, Any] | None:
     async with db_session() as conn:
         row = await conn.fetchrow(
             "SELECT is_premium, premium_until FROM users WHERE user_id = $1",
@@ -109,7 +110,7 @@ async def create_promo_code(
         )
 
 
-async def use_promo_code(user_id: int, code: str) -> dict:
+async def use_promo_code(user_id: int, code: str) -> dict[str, Any]:
     code = code.strip().upper()
     async with db_session() as conn:
         row = await conn.fetchrow("SELECT * FROM promo_codes WHERE code = $1", code)
@@ -141,7 +142,7 @@ async def use_promo_code(user_id: int, code: str) -> dict:
         return {"ok": True, "months": row["months"]}
 
 
-async def get_active_promos() -> list[dict]:
+async def get_active_promos() -> list[dict[str, Any]]:
     async with db_session() as conn:
         rows = await conn.fetch(
             """
@@ -160,4 +161,4 @@ async def deactivate_promo(code: str) -> bool:
             "UPDATE promo_codes SET is_active = FALSE WHERE code = $1",
             code.strip().upper(),
         )
-        return result == "UPDATE 1"
+        return str(result) == "UPDATE 1"

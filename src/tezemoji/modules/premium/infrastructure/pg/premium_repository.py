@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta
+from typing import Any
 
 from tezemoji.domain.interfaces import IPremiumRepository
 from tezemoji.infrastructure.db.core import db_session, read_session
@@ -57,9 +58,9 @@ class PostgresPremiumRepository(IPremiumRepository):
                 "UPDATE users SET is_premium = FALSE, premium_until = NULL WHERE user_id = $1",
                 user_id,
             )
-            return result == "UPDATE 1"
+            return str(result) == "UPDATE 1"
 
-    async def get_premium_info(self, user_id: int) -> dict | None:
+    async def get_premium_info(self, user_id: int) -> dict[str, Any] | None:
         async with read_session() as conn:
             row = await conn.fetchrow(
                 "SELECT is_premium, premium_until FROM users WHERE user_id = $1", user_id
@@ -85,7 +86,7 @@ class PostgresPremiumRepository(IPremiumRepository):
                 expires_at,
             )
 
-    async def use_promo_code(self, user_id: int, code: str) -> dict:
+    async def use_promo_code(self, user_id: int, code: str) -> dict[str, Any]:
         code = code.strip().upper()
         async with db_session() as conn:
             row = await conn.fetchrow("SELECT * FROM promo_codes WHERE code = $1", code)
@@ -113,7 +114,7 @@ class PostgresPremiumRepository(IPremiumRepository):
             )
             return {"ok": True, "months": row["months"]}
 
-    async def get_active_promos(self) -> list[dict]:
+    async def get_active_promos(self) -> list[dict[str, Any]]:
         async with read_session() as conn:
             rows = await conn.fetch(
                 "SELECT code, months, max_uses, used_count, created_at, expires_at, is_active FROM promo_codes ORDER BY created_at DESC LIMIT 50"
@@ -125,4 +126,4 @@ class PostgresPremiumRepository(IPremiumRepository):
             result = await conn.execute(
                 "UPDATE promo_codes SET is_active = FALSE WHERE code = $1", code.strip().upper()
             )
-            return result == "UPDATE 1"
+            return str(result) == "UPDATE 1"
