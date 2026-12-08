@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from typing import Dict, List, Optional
-
 """HashiCorp Vault client wrapper."""
 
 
@@ -17,9 +15,9 @@ class VaultClient:
     def __init__(
         self,
         url: str,
-        token: Optional[str] = None,
-        role_id: Optional[str] = None,
-        secret_id: Optional[str] = None,
+        token: str | None = None,
+        role_id: str | None = None,
+        secret_id: str | None = None,
         mount_point: str = "secret",
     ) -> None:
         self._client = hvac.Client(url=url)
@@ -41,14 +39,14 @@ class VaultClient:
         except Exception:
             return False
 
-    def read_secret(self, path: str) -> Dict[str, str]:
+    def read_secret(self, path: str) -> dict[str, str]:
         """Read all key-value pairs at KV v2 path. Returns {} on error."""
         try:
             resp = self._client.secrets.kv.v2.read_secret_version(
                 path=path,
                 mount_point=self._mount,
             )
-            data: Dict[str, str] = resp["data"]["data"]
+            data: dict[str, str] = resp["data"]["data"]
             return data
         except Exception as exc:
             logger.warning("vault_read_failed", path=path, error=str(exc))
@@ -65,7 +63,7 @@ class VaultClient:
             logger.error("vault_write_failed", path=path, error=str(exc))
             raise
 
-    def list_secrets(self, path: str) -> List[str]:
+    def list_secrets(self, path: str) -> list[str]:
         try:
             resp = self._client.secrets.kv.v2.list_secrets(
                 path=path,

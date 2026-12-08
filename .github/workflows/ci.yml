@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    uses: menarzullayev/.github/.github/workflows/ci-python.yml@v1.6
+    with:
+      redis: true
+      # PR1 is tooling only: legacy code is not covered by tests yet (0008.16). PR3 restores 80.
+      diff-cover-min: 0
+      # Fluent and required-files gates arrive with PR3/PR4.
+      fluent-check: false
+      required-files: false
+      coverage-source: src

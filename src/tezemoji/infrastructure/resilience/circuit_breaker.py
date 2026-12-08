@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from typing import Dict, Optional
-
 """Circuit breaker + exponential backoff retry pattern."""
 
 import asyncio
@@ -20,7 +18,7 @@ logger = structlog.get_logger(__name__)
 
 class BreakerState(Enum):
     CLOSED = "closed"  # Normal — accept calls
-    OPEN = "open"      # Failing — reject calls
+    OPEN = "open"  # Failing — reject calls
     HALF_OPEN = "half_open"  # Testing — allow 1 call
 
 
@@ -83,7 +81,10 @@ class CircuitBreaker:
         if self.state == BreakerState.HALF_OPEN:
             self.state = BreakerState.OPEN
             logger.warning("circuit_breaker_reopened_test_failed", name=self.name)
-        elif self.state == BreakerState.CLOSED and self.failure_count >= self.config.failure_threshold:
+        elif (
+            self.state == BreakerState.CLOSED
+            and self.failure_count >= self.config.failure_threshold
+        ):
             self.state = BreakerState.OPEN
             logger.warning(
                 "circuit_breaker_opened",
@@ -91,7 +92,7 @@ class CircuitBreaker:
                 failure_count=self.failure_count,
             )
 
-    def retry_after(self) -> Optional[float]:
+    def retry_after(self) -> float | None:
         if self.state == BreakerState.OPEN:
             elapsed = time.time() - self.last_failure_time
             remaining = self.config.recovery_timeout - elapsed
@@ -100,10 +101,10 @@ class CircuitBreaker:
 
 
 # Global breakers registry
-_breakers: Dict[str, CircuitBreaker] = {}
+_breakers: dict[str, CircuitBreaker] = {}
 
 
-def get_breaker(name: str, config: Optional[BreakerConfig] = None) -> CircuitBreaker:
+def get_breaker(name: str, config: BreakerConfig | None = None) -> CircuitBreaker:
     if name not in _breakers:
         _breakers[name] = CircuitBreaker(name, config or BreakerConfig())
     return _breakers[name]

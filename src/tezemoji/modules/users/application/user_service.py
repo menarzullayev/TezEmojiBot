@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from typing import Optional
-
 from aiogram import Bot
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
@@ -25,7 +23,7 @@ class UserService:
         self._user_repo = user_repo
         self._premium_repo = premium_repo
 
-    def parse_deep_link(self, raw_text: Optional[str]) -> dict:
+    def parse_deep_link(self, raw_text: str | None) -> dict:
         """Parse /start deep link parameter into structured context."""
         parts = (raw_text or "").split(maxsplit=1)
         if len(parts) != 2:
@@ -50,7 +48,7 @@ class UserService:
 
         return {"type": None}
 
-    async def register_user_and_handle_referral(self, user, raw_text: Optional[str], bot: Bot) -> dict:
+    async def register_user_and_handle_referral(self, user, raw_text: str | None, bot: Bot) -> dict:
         """Register user, handle referral/deep-link, return structured result."""
         is_new = not await self._user_repo.user_exists(user.id)
         await self._user_repo.upsert_user(
@@ -147,15 +145,33 @@ class UserService:
             keys.insert(0, active_lang)
 
         buttons = {
-            "uz": InlineKeyboardButton(text="O'zbekcha", callback_data="setlang:uz", icon_custom_emoji_id=config.EMOJI_TO_ID.get("🇺🇿")),
-            "ru": InlineKeyboardButton(text="Русский", callback_data="setlang:ru", icon_custom_emoji_id=config.EMOJI_TO_ID.get("🇷🇺")),
-            "en": InlineKeyboardButton(text="English", callback_data="setlang:en", icon_custom_emoji_id=config.EMOJI_TO_ID.get("🇺🇸")),
-            "tr": InlineKeyboardButton(text="Türkçe", callback_data="setlang:tr", icon_custom_emoji_id=config.EMOJI_TO_ID.get("🇹🇷")),
+            "uz": InlineKeyboardButton(
+                text="O'zbekcha",
+                callback_data="setlang:uz",
+                icon_custom_emoji_id=config.EMOJI_TO_ID.get("🇺🇿"),
+            ),
+            "ru": InlineKeyboardButton(
+                text="Русский",
+                callback_data="setlang:ru",
+                icon_custom_emoji_id=config.EMOJI_TO_ID.get("🇷🇺"),
+            ),
+            "en": InlineKeyboardButton(
+                text="English",
+                callback_data="setlang:en",
+                icon_custom_emoji_id=config.EMOJI_TO_ID.get("🇺🇸"),
+            ),
+            "tr": InlineKeyboardButton(
+                text="Türkçe",
+                callback_data="setlang:tr",
+                icon_custom_emoji_id=config.EMOJI_TO_ID.get("🇹🇷"),
+            ),
         }
-        return InlineKeyboardMarkup(inline_keyboard=[
-            [buttons[keys[0]], buttons[keys[1]]],
-            [buttons[keys[2]], buttons[keys[3]]],
-        ])
+        return InlineKeyboardMarkup(
+            inline_keyboard=[
+                [buttons[keys[0]], buttons[keys[1]]],
+                [buttons[keys[2]], buttons[keys[3]]],
+            ]
+        )
 
     def onboarding_keyboard(self, active_lang: str = "uz") -> InlineKeyboardMarkup:
         keys = ["uz", "en", "ru", "tr"]
@@ -164,40 +180,62 @@ class UserService:
             keys.insert(0, active_lang)
 
         buttons = {
-            "uz": InlineKeyboardButton(text="O'zbekcha", callback_data="onboard:uz", icon_custom_emoji_id=config.EMOJI_TO_ID.get("🇺🇿")),
-            "en": InlineKeyboardButton(text="English", callback_data="onboard:en", icon_custom_emoji_id=config.EMOJI_TO_ID.get("🇬🇧")),
-            "ru": InlineKeyboardButton(text="Русский", callback_data="onboard:ru", icon_custom_emoji_id=config.EMOJI_TO_ID.get("🇷🇺")),
-            "tr": InlineKeyboardButton(text="Türkçe", callback_data="onboard:tr", icon_custom_emoji_id=config.EMOJI_TO_ID.get("🇹🇷")),
+            "uz": InlineKeyboardButton(
+                text="O'zbekcha",
+                callback_data="onboard:uz",
+                icon_custom_emoji_id=config.EMOJI_TO_ID.get("🇺🇿"),
+            ),
+            "en": InlineKeyboardButton(
+                text="English",
+                callback_data="onboard:en",
+                icon_custom_emoji_id=config.EMOJI_TO_ID.get("🇬🇧"),
+            ),
+            "ru": InlineKeyboardButton(
+                text="Русский",
+                callback_data="onboard:ru",
+                icon_custom_emoji_id=config.EMOJI_TO_ID.get("🇷🇺"),
+            ),
+            "tr": InlineKeyboardButton(
+                text="Türkçe",
+                callback_data="onboard:tr",
+                icon_custom_emoji_id=config.EMOJI_TO_ID.get("🇹🇷"),
+            ),
         }
-        return InlineKeyboardMarkup(inline_keyboard=[
-            [buttons[keys[0]], buttons[keys[1]]],
-            [buttons[keys[2]], buttons[keys[3]]],
-        ])
+        return InlineKeyboardMarkup(
+            inline_keyboard=[
+                [buttons[keys[0]], buttons[keys[1]]],
+                [buttons[keys[2]], buttons[keys[3]]],
+            ]
+        )
 
     def ghost_keyboard(self, lang: str) -> InlineKeyboardMarkup:
         _help = {"uz": "Yordam", "ru": "Помощь", "en": "Help", "tr": "Yardım"}
         _settings = {"uz": "Sozlamalar", "ru": "Настройки", "en": "Settings", "tr": "Ayarlar"}
         lk = lang if lang in _help else "uz"
-        return InlineKeyboardMarkup(inline_keyboard=[[
-            InlineKeyboardButton(
-                text=_help[lk],
-                callback_data="ghost:help",
-                icon_custom_emoji_id="5217923139043859867",
-            ),
-            InlineKeyboardButton(
-                text=_settings[lk],
-                callback_data="ghost:settings",
-                icon_custom_emoji_id="5348412779596365405",
-            ),
-        ]])
+        return InlineKeyboardMarkup(
+            inline_keyboard=[
+                [
+                    InlineKeyboardButton(
+                        text=_help[lk],
+                        callback_data="ghost:help",
+                        icon_custom_emoji_id="5217923139043859867",
+                    ),
+                    InlineKeyboardButton(
+                        text=_settings[lk],
+                        callback_data="ghost:settings",
+                        icon_custom_emoji_id="5348412779596365405",
+                    ),
+                ]
+            ]
+        )
 
     async def build_welcome_view(
         self,
         user_id: int,
         is_new: bool,
         first_name: str,
-        tg_lang: Optional[str] = None,
-        deep_link: Optional[dict] = None,
+        tg_lang: str | None = None,
+        deep_link: dict | None = None,
     ) -> dict:
         lang = await self._user_repo.get_user_lang(user_id)
         lang_confirmed = await self._user_repo.get_lang_confirmed(user_id)
@@ -208,7 +246,9 @@ class UserService:
                 "text": self._build_lang_selection_text(target_lang),
                 "reply_markup": self.onboarding_keyboard(target_lang),
             }
-        welcome_text = texts.get_text("welcome", lang, bot_username=config.BOT_USERNAME, name=first_name)
+        welcome_text = texts.get_text(
+            "welcome", lang, bot_username=config.BOT_USERNAME, name=first_name
+        )
         dl = deep_link or {}
         if dl.get("type") == "promo":
             welcome_text += "\n\n" + texts.get_text("deep_link_promo", lang, code=dl["code"])
@@ -232,59 +272,106 @@ class UserService:
     async def build_format_view(self, user_id: int) -> dict:
         lang = await self._user_repo.get_user_lang(user_id)
         current = await self._user_repo.get_preferred_format(user_id)
-        prompt = texts.get_text("format_current", lang, fmt=current.upper()) if current else texts.get_text("format_not_set", lang)
-        kb = InlineKeyboardMarkup(inline_keyboard=[
-            [
-                InlineKeyboardButton(text=f"{'★ ' if current=='zip' else ''}ZIP", callback_data="set_fmt:zip"),
-                InlineKeyboardButton(text=f"{'★ ' if current=='tgs' else ''}TGS", callback_data="set_fmt:tgs"),
-                InlineKeyboardButton(text=f"{'★ ' if current=='gif' else ''}GIF", callback_data="set_fmt:gif"),
-            ],
-            [
-                InlineKeyboardButton(text=f"{'★ ' if current=='webp' else ''}WebP", callback_data="set_fmt:webp"),
-                InlineKeyboardButton(text=f"{'★ ' if current=='png' else ''}PNG", callback_data="set_fmt:png"),
-                InlineKeyboardButton(text=f"{'★ ' if current=='mp4' else ''}MP4", callback_data="set_fmt:mp4"),
-            ],
-            [InlineKeyboardButton(
-                text=texts.get_text("format_none_btn", lang),
-                callback_data="set_fmt:none",
-                icon_custom_emoji_id=config.EMOJI_TO_ID["❌"],
-            )],
-        ])
+        prompt = (
+            texts.get_text("format_current", lang, fmt=current.upper())
+            if current
+            else texts.get_text("format_not_set", lang)
+        )
+        kb = InlineKeyboardMarkup(
+            inline_keyboard=[
+                [
+                    InlineKeyboardButton(
+                        text=f"{'★ ' if current == 'zip' else ''}ZIP", callback_data="set_fmt:zip"
+                    ),
+                    InlineKeyboardButton(
+                        text=f"{'★ ' if current == 'tgs' else ''}TGS", callback_data="set_fmt:tgs"
+                    ),
+                    InlineKeyboardButton(
+                        text=f"{'★ ' if current == 'gif' else ''}GIF", callback_data="set_fmt:gif"
+                    ),
+                ],
+                [
+                    InlineKeyboardButton(
+                        text=f"{'★ ' if current == 'webp' else ''}WebP",
+                        callback_data="set_fmt:webp",
+                    ),
+                    InlineKeyboardButton(
+                        text=f"{'★ ' if current == 'png' else ''}PNG", callback_data="set_fmt:png"
+                    ),
+                    InlineKeyboardButton(
+                        text=f"{'★ ' if current == 'mp4' else ''}MP4", callback_data="set_fmt:mp4"
+                    ),
+                ],
+                [
+                    InlineKeyboardButton(
+                        text=texts.get_text("format_none_btn", lang),
+                        callback_data="set_fmt:none",
+                        icon_custom_emoji_id=config.EMOJI_TO_ID["❌"],
+                    )
+                ],
+            ]
+        )
         return {"lang": lang, "text": prompt, "reply_markup": kb}
 
     def build_batch_keyboard(self, batch_uuid: str) -> InlineKeyboardMarkup:
         icons = {
-            "zip":   config.EMOJI_TO_ID.get("FMT_ZIP"),
-            "gif":   config.EMOJI_TO_ID.get("FMT_GIF"),
-            "mp4":   config.EMOJI_TO_ID.get("FMT_MP4"),
-            "webp":  config.EMOJI_TO_ID.get("FMT_WEBP"),
-            "png":   config.EMOJI_TO_ID.get("FMT_PNG"),
-            "apng":  config.EMOJI_TO_ID.get("FMT_APNG"),
+            "zip": config.EMOJI_TO_ID.get("FMT_ZIP"),
+            "gif": config.EMOJI_TO_ID.get("FMT_GIF"),
+            "mp4": config.EMOJI_TO_ID.get("FMT_MP4"),
+            "webp": config.EMOJI_TO_ID.get("FMT_WEBP"),
+            "png": config.EMOJI_TO_ID.get("FMT_PNG"),
+            "apng": config.EMOJI_TO_ID.get("FMT_APNG"),
             "emoji": config.EMOJI_TO_ID.get("FMT_EMOJI"),
         }
-        def btn(label: str, fmt: str) -> InlineKeyboardButton:
-            return InlineKeyboardButton(text=label, callback_data=f"bfmt:{fmt}:{batch_uuid}", icon_custom_emoji_id=icons.get(fmt))
-        return InlineKeyboardMarkup(inline_keyboard=[
-            [btn("ZIP", "zip"), btn("GIF", "gif"), btn("MP4", "mp4")],
-            [btn("WebP", "webp"), btn("PNG", "png"), btn("APNG", "apng")],
-            [btn("Emoji", "emoji")],
-            [InlineKeyboardButton(text="ALL", callback_data=f"bfmt:all:{batch_uuid}", icon_custom_emoji_id=config.EMOJI_TO_ID.get("✅"))],
-        ])
 
-    def build_format_keyboard(self, sticker_id: str, lang: str, sticker_type: str, set_name: Optional[str], preferred_fmt: Optional[str]) -> InlineKeyboardMarkup:
+        def btn(label: str, fmt: str) -> InlineKeyboardButton:
+            return InlineKeyboardButton(
+                text=label,
+                callback_data=f"bfmt:{fmt}:{batch_uuid}",
+                icon_custom_emoji_id=icons.get(fmt),
+            )
+
+        return InlineKeyboardMarkup(
+            inline_keyboard=[
+                [btn("ZIP", "zip"), btn("GIF", "gif"), btn("MP4", "mp4")],
+                [btn("WebP", "webp"), btn("PNG", "png"), btn("APNG", "apng")],
+                [btn("Emoji", "emoji")],
+                [
+                    InlineKeyboardButton(
+                        text="ALL",
+                        callback_data=f"bfmt:all:{batch_uuid}",
+                        icon_custom_emoji_id=config.EMOJI_TO_ID.get("✅"),
+                    )
+                ],
+            ]
+        )
+
+    def build_format_keyboard(
+        self,
+        sticker_id: str,
+        lang: str,
+        sticker_type: str,
+        set_name: str | None,
+        preferred_fmt: str | None,
+    ) -> InlineKeyboardMarkup:
         icons = {
-            "png":   config.EMOJI_TO_ID.get("FMT_PNG"),
-            "webp":  config.EMOJI_TO_ID.get("FMT_WEBP"),
-            "zip":   config.EMOJI_TO_ID.get("FMT_ZIP"),
-            "gif":   config.EMOJI_TO_ID.get("FMT_GIF"),
-            "mp4":   config.EMOJI_TO_ID.get("FMT_MP4"),
-            "apng":  config.EMOJI_TO_ID.get("FMT_APNG"),
-            "tgs":   config.EMOJI_TO_ID.get("FMT_TGS"),
+            "png": config.EMOJI_TO_ID.get("FMT_PNG"),
+            "webp": config.EMOJI_TO_ID.get("FMT_WEBP"),
+            "zip": config.EMOJI_TO_ID.get("FMT_ZIP"),
+            "gif": config.EMOJI_TO_ID.get("FMT_GIF"),
+            "mp4": config.EMOJI_TO_ID.get("FMT_MP4"),
+            "apng": config.EMOJI_TO_ID.get("FMT_APNG"),
+            "tgs": config.EMOJI_TO_ID.get("FMT_TGS"),
             "emoji": config.EMOJI_TO_ID.get("FMT_EMOJI"),
         }
+
         def btn(text: str, fmt: str) -> InlineKeyboardButton:
             label = f"★ {text}" if preferred_fmt == fmt else text
-            return InlineKeyboardButton(text=label, callback_data=f"fmt:{fmt}:{sticker_id}", icon_custom_emoji_id=icons.get(fmt))
+            return InlineKeyboardButton(
+                text=label,
+                callback_data=f"fmt:{fmt}:{sticker_id}",
+                icon_custom_emoji_id=icons.get(fmt),
+            )
 
         all_btn = InlineKeyboardButton(
             text="★ ALL" if preferred_fmt else "ALL",
@@ -292,16 +379,40 @@ class UserService:
             icon_custom_emoji_id=config.EMOJI_TO_ID.get("✅"),
         )
         if sticker_type == "static_webp":
-            rows = [[btn("PNG", "png"), btn("WebP", "webp"), btn("ZIP", "zip")], [btn("Emoji", "emoji")], [all_btn]]
+            rows = [
+                [btn("PNG", "png"), btn("WebP", "webp"), btn("ZIP", "zip")],
+                [btn("Emoji", "emoji")],
+                [all_btn],
+            ]
         else:
             row2 = [btn("WebP", "webp"), btn("PNG", "png"), btn("APNG", "apng")]
-            if sticker_type == "tgs": row2.append(btn("TGS", "tgs"))
-            rows = [[btn("ZIP", "zip"), btn("GIF", "gif"), btn("MP4", "mp4")], row2, [btn("Emoji", "emoji")], [all_btn]]
+            if sticker_type == "tgs":
+                row2.append(btn("TGS", "tgs"))
+            rows = [
+                [btn("ZIP", "zip"), btn("GIF", "gif"), btn("MP4", "mp4")],
+                row2,
+                [btn("Emoji", "emoji")],
+                [all_btn],
+            ]
         if set_name:
-            rows.append([InlineKeyboardButton(text=texts.get_text("pack_btn", lang), callback_data=f"pack_preview:{set_name}")])
+            rows.append(
+                [
+                    InlineKeyboardButton(
+                        text=texts.get_text("pack_btn", lang),
+                        callback_data=f"pack_preview:{set_name}",
+                    )
+                ]
+            )
         return InlineKeyboardMarkup(inline_keyboard=rows)
 
-    def build_format_selection_view(self, lang: str, sticker_id: str, sticker_type: str, set_name: Optional[str], preferred_fmt: Optional[str]) -> dict:
+    def build_format_selection_view(
+        self,
+        lang: str,
+        sticker_id: str,
+        sticker_type: str,
+        set_name: str | None,
+        preferred_fmt: str | None,
+    ) -> dict:
         if preferred_fmt:
             prompt = texts.get_text("select_format_default", lang, fmt=preferred_fmt.upper())
         elif sticker_type == "static_webp":
@@ -312,15 +423,22 @@ class UserService:
             prompt = texts.get_text("select_format", lang)
         return {
             "text": prompt,
-            "reply_markup": self.build_format_keyboard(sticker_id, lang, sticker_type, set_name, preferred_fmt),
+            "reply_markup": self.build_format_keyboard(
+                sticker_id, lang, sticker_type, set_name, preferred_fmt
+            ),
         }
 
     def _build_lang_selection_text(self, active_lang: str) -> str:
-        if active_lang not in ["en", "uz", "ru", "tr"]: active_lang = "uz"
+        if active_lang not in ["en", "uz", "ru", "tr"]:
+            active_lang = "uz"
         kwargs = {
-            "en_b": "<b>" if active_lang == "en" else "", "en_e": "</b>" if active_lang == "en" else "",
-            "uz_b": "<b>" if active_lang == "uz" else "", "uz_e": "</b>" if active_lang == "uz" else "",
-            "ru_b": "<b>" if active_lang == "ru" else "", "ru_e": "</b>" if active_lang == "ru" else "",
-            "tr_b": "<b>" if active_lang == "tr" else "", "tr_e": "</b>" if active_lang == "tr" else "",
+            "en_b": "<b>" if active_lang == "en" else "",
+            "en_e": "</b>" if active_lang == "en" else "",
+            "uz_b": "<b>" if active_lang == "uz" else "",
+            "uz_e": "</b>" if active_lang == "uz" else "",
+            "ru_b": "<b>" if active_lang == "ru" else "",
+            "ru_e": "</b>" if active_lang == "ru" else "",
+            "tr_b": "<b>" if active_lang == "tr" else "",
+            "tr_e": "</b>" if active_lang == "tr" else "",
         }
         return texts.get_text("lang_select_prompt", "uz", **kwargs)

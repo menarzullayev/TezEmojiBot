@@ -1,21 +1,20 @@
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
-from typing import Optional
 
 import asyncpg
 
 from tezemoji.config import settings as config
 
-_pool: Optional[asyncpg.Pool] = None
-_read_pool: Optional[asyncpg.Pool] = None
+_pool: asyncpg.Pool | None = None
+_read_pool: asyncpg.Pool | None = None
 
 
-def get_pool() -> Optional[asyncpg.Pool]:
+def get_pool() -> asyncpg.Pool | None:
     return _pool
 
 
-def get_read_pool() -> Optional[asyncpg.Pool]:
+def get_read_pool() -> asyncpg.Pool | None:
     """Returns read replica pool if configured, falls back to primary."""
     return _read_pool or _pool
 

@@ -180,17 +180,17 @@ Telegram → aiogram → Middleware (Ban → Throttle → Tracing)
 
 ```python
 # ✅ To'g'ri — type hints majburiy
-async def get_user_stats(user_id: int) -> dict:
-    ...
+async def get_user_stats(user_id: int) -> dict: ...
+
 
 # ❌ Xato — type hints yo'q
-async def get_user_stats(user_id):
-    ...
+async def get_user_stats(user_id): ...
 ```
 
 ```python
 # ✅ To'g'ri — loguru ishlatish
 from loguru import logger
+
 logger.info("User {} registered", user_id)
 
 # ❌ Xato — print() ishlatmang
@@ -232,6 +232,7 @@ tests/
 import pytest
 from unittest.mock import AsyncMock, patch
 
+
 class TestMyFeature:
     @pytest.mark.asyncio
     async def test_happy_path(self):
@@ -271,9 +272,9 @@ make coverage       # qamrov hisoboti (minimum 60%)
 `tests/conftest.py` da tayyor fixture'lar mavjud:
 
 ```python
-mock_bot        # aiogram Bot mock
-mock_redis      # Redis AsyncMock
-mock_db_conn    # asyncpg Connection mock
+mock_bot  # aiogram Bot mock
+mock_redis  # Redis AsyncMock
+mock_db_conn  # asyncpg Connection mock
 patch_db_session  # DB session patcher
 ```
 

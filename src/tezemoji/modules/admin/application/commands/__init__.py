@@ -1,4 +1,3 @@
-
 from .ban_user import BanUserCommand, BanUserHandler, UnbanUserCommand, UnbanUserHandler
 from .create_promo import CreatePromoCommand, CreatePromoHandler
 from .deactivate_promo import DeactivatePromoCommand, DeactivatePromoHandler

@@ -3,7 +3,6 @@ from __future__ import annotations
 import asyncio
 import os
 import time
-from typing import Dict, List, Optional
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from redis.asyncio import Redis
@@ -17,7 +16,7 @@ class _Settings(BaseSettings):
     REDIS_HOST: str = "localhost"
     REDIS_PORT: int = 6379
     REDIS_DB: int = 0
-    REDIS_PASSWORD: Optional[str] = None
+    REDIS_PASSWORD: str | None = None
     POSTGRES_DSN: str  # required: set it in the environment or .env
     SERVICE_VERSION: str = "3.0.0"
     DEPLOYMENT_ENVIRONMENT: str = "production"
@@ -48,7 +47,7 @@ class _Settings(BaseSettings):
     POSTGRES_READ_DSN: str = ""
 
     # API Gateway
-    API_KEY: str = ""            # X-API-Key required on protected endpoints
+    API_KEY: str = ""  # X-API-Key required on protected endpoints
     API_GATEWAY_PORT: int = 8080
 
     # Internal observability endpoints
@@ -74,13 +73,13 @@ _s = _Settings()  # type: ignore[call-arg]
 # ─── Backwards-compatible module-level exports ───────────────────────────────
 
 BOT_TOKEN: str = _s.BOT_TOKEN
-ADMIN_IDS: List[int] = [int(i.strip()) for i in _s.ADMIN_IDS.split(",") if i.strip()]
+ADMIN_IDS: list[int] = [int(i.strip()) for i in _s.ADMIN_IDS.split(",") if i.strip()]
 BOT_USERNAME: str = "@TezEmojiBot"
 
 REDIS_HOST: str = _s.REDIS_HOST
 REDIS_PORT: int = _s.REDIS_PORT
 REDIS_DB: int = _s.REDIS_DB
-REDIS_PASSWORD: Optional[str] = _s.REDIS_PASSWORD
+REDIS_PASSWORD: str | None = _s.REDIS_PASSWORD
 CACHE_TTL: int = 60 * 60 * 24 * 7
 
 POSTGRES_DSN: str = _s.POSTGRES_DSN
@@ -159,6 +158,7 @@ class RedisProxy:
     (bound to the current event loop). In Bot or API processes, it falls back to the
     shared global client instance. This prevents 'Event loop is closed' errors.
     """
+
     def __init__(self, global_client: Redis):
         self._global = global_client
 
@@ -169,8 +169,9 @@ class RedisProxy:
         try:
             # We use a deferred import to avoid top-level circular dependency with worker_runtime
             from tezemoji.runtime.worker_runtime import get_current_worker_redis
+
             return get_current_worker_redis() or self._global
-        except (ImportError, RuntimeError, AttributeError):
+        except ImportError, RuntimeError, AttributeError:
             # Fallback to global client if runtime helper is unavailable or context is missing
             return self._global
 
@@ -187,7 +188,7 @@ BOT_START_TIME: float = time.time()
 # Unicode char → Premium emoji ID.
 # Used by texts.apply_premium_emojis() to auto-replace standard Unicode at render time.
 # Add new entries here; texts.py will pick them up automatically — no other changes needed.
-EMOJI_TO_ID: Dict[str, str] = {
+EMOJI_TO_ID: dict[str, str] = {
     # ── Locale-verified (29) ─────────────────────────────────────────────────
     "⏳": "5206356981094310220",
     "⚠️": "5377620300965888937",
@@ -232,13 +233,13 @@ EMOJI_TO_ID: Dict[str, str] = {
     "⚡": "5350618807943576963",
     "📂": "5298853345241358103",
     # ── Format Icons (contextual) ────────────────────────────────────────────
-    "FMT_PNG":   "6030466823290360017",  # 🖼
-    "FMT_WEBP":  "6030466823290360017",  # 🖼
-    "FMT_APNG":  "6030466823290360017",  # 🖼
-    "FMT_TGS":   "5944777041709633960",  # 🎞
-    "FMT_ZIP":   "5778672437122045013",  # 📦
-    "FMT_GIF":   "5944777041709633960",  # 🎞
-    "FMT_MP4":   "5258077307985207053",  # 📹
+    "FMT_PNG": "6030466823290360017",  # 🖼
+    "FMT_WEBP": "6030466823290360017",  # 🖼
+    "FMT_APNG": "6030466823290360017",  # 🖼
+    "FMT_TGS": "5944777041709633960",  # 🎞
+    "FMT_ZIP": "5778672437122045013",  # 📦
+    "FMT_GIF": "5944777041709633960",  # 🎞
+    "FMT_MP4": "5258077307985207053",  # 📹
     "FMT_EMOJI": "5310278924616356636",  # 🎯
 }
 

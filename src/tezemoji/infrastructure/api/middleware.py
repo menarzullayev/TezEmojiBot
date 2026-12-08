@@ -1,14 +1,12 @@
 from __future__ import annotations
 
-from typing import Dict, List
-
 """API Gateway middleware: Request-ID, Auth, Rate-Limit."""
 
 
 import time
 import uuid
 from collections import defaultdict
-from typing import Awaitable, Callable
+from collections.abc import Awaitable, Callable
 
 import structlog
 from aiohttp import web
@@ -62,9 +60,9 @@ async def auth_middleware(request: web.Request, handler: Handler) -> web.StreamR
 
 
 # Simple in-process rate limiter (per IP, per minute)
-_rate_counters: Dict[str, List[float]] = defaultdict(list)
-_RATE_LIMIT = 60       # max requests
-_RATE_WINDOW = 60.0    # per second window
+_rate_counters: dict[str, list[float]] = defaultdict(list)
+_RATE_LIMIT = 60  # max requests
+_RATE_WINDOW = 60.0  # per second window
 
 
 @web.middleware

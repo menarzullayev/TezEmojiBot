@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Optional
 
 
 @dataclass(frozen=True)
@@ -14,7 +13,7 @@ class StickerConversionDTO:
     formats: list = field(default_factory=list, compare=False, hash=False)
     workspace: str = ""
     lang: str = "uz"
-    set_name: Optional[str] = None
+    set_name: str | None = None
     show_reselect: bool = False
     quality: str = "medium"
     idem_key: str = ""

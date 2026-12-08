@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Optional, Tuple
 
 import structlog
 
@@ -13,7 +12,7 @@ logger = structlog.get_logger(__name__)
 
 
 class PostgresCacheRepository(ICacheRepository):
-    async def get_cached_file(self, emoji_id: str, format_name: str) -> Tuple[Optional[str], str]:
+    async def get_cached_file(self, emoji_id: str, format_name: str) -> tuple[str | None, str]:
         redis_client = config.redis_client
         redis_key = f"cache:{emoji_id}:{format_name}"
 
@@ -27,7 +26,8 @@ class PostgresCacheRepository(ICacheRepository):
         async with db_session() as conn:
             row = await conn.fetchrow(
                 "SELECT file_id FROM cached_files WHERE emoji_id = $1 AND format = $2",
-                emoji_id, format_name,
+                emoji_id,
+                format_name,
             )
             if not row:
                 return None, "miss"
@@ -44,7 +44,10 @@ class PostgresCacheRepository(ICacheRepository):
         async with db_session() as conn:
             await conn.execute(
                 "INSERT INTO cached_files (emoji_id, format, file_id, created_at) VALUES ($1, $2, $3, $4) ON CONFLICT (emoji_id, format) DO UPDATE SET file_id = EXCLUDED.file_id, created_at = EXCLUDED.created_at",
-                emoji_id, format_name, file_id, datetime.now(),
+                emoji_id,
+                format_name,
+                file_id,
+                datetime.now(),
             )
         try:
             await redis_client.setex(redis_key, config.CACHE_TTL, file_id)
@@ -54,7 +57,11 @@ class PostgresCacheRepository(ICacheRepository):
     async def delete_cached_file(self, emoji_id: str, format_name: str) -> None:
         redis_client = config.redis_client
         async with db_session() as conn:
-            await conn.execute("DELETE FROM cached_files WHERE emoji_id = $1 AND format = $2", emoji_id, format_name)
+            await conn.execute(
+                "DELETE FROM cached_files WHERE emoji_id = $1 AND format = $2",
+                emoji_id,
+                format_name,
+            )
         try:
             await redis_client.delete(f"cache:{emoji_id}:{format_name}")
         except Exception:
@@ -66,7 +73,8 @@ class PostgresCacheRepository(ICacheRepository):
             await conn.execute("DELETE FROM cached_files")
         try:
             keys = await redis_client.keys("cache:*")
-            if keys: await redis_client.delete(*keys)
+            if keys:
+                await redis_client.delete(*keys)
         except Exception:
             pass
 

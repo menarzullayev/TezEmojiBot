@@ -10,11 +10,23 @@ configure_emoji_map(EMOJI_TO_ID)
 
 REQUIRED_UNICODE = {
     # Core UI emojis (locales + admin)
-    "✅", "❌", "⏳", "⚠️", "💎", "⭐",
+    "✅",
+    "❌",
+    "⏳",
+    "⚠️",
+    "💎",
+    "⭐",
     # Language flags
-    "🇺🇿", "🇷🇺", "🇬🇧", "🇺🇸", "🇹🇷",
+    "🇺🇿",
+    "🇷🇺",
+    "🇬🇧",
+    "🇺🇸",
+    "🇹🇷",
     # Admin panel
-    "📊", "🚀", "👤", "👥",
+    "📊",
+    "🚀",
+    "👤",
+    "👥",
 }
 
 
@@ -37,12 +49,11 @@ def test_emoji_to_id_values_have_reasonable_length():
 
 
 def test_emoji_to_id_has_minimum_entries():
-    assert len(EMOJI_TO_ID) >= 38, (
-        f"Expected at least 38 entries, got {len(EMOJI_TO_ID)}"
-    )
+    assert len(EMOJI_TO_ID) >= 38, f"Expected at least 38 entries, got {len(EMOJI_TO_ID)}"
 
 
 # ─── apply_premium_emojis() injection tests ──────────────────────────────────
+
 
 def test_apply_replaces_known_emoji():
     result = apply_premium_emojis("✅ Done")
@@ -65,9 +76,7 @@ def test_apply_handles_plain_text():
 def test_apply_injects_correct_id():
     for char, eid in list(EMOJI_TO_ID.items())[:5]:
         result = apply_premium_emojis(char)
-        assert f"emoji-id='{eid}'" in result, (
-            f"Wrong ID for {char!r}. Got: {result!r}"
-        )
+        assert f"emoji-id='{eid}'" in result, f"Wrong ID for {char!r}. Got: {result!r}"
 
 
 def test_apply_preserves_surrounding_text():
@@ -100,6 +109,7 @@ def test_apply_double_call_is_idempotent():
 
 
 # ─── EMOJI_TO_ID key format ───────────────────────────────────────────────────
+
 
 def test_emoji_to_id_keys_are_unicode_chars():
     """All EMOJI_TO_ID keys must be Unicode emoji characters or FMT_ constants."""

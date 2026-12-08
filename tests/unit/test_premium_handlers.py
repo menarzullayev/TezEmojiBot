@@ -27,6 +27,7 @@ from tezemoji.presentation.bot.handlers.premium import (
 
 # ─── helpers ─────────────────────────────────────────────────────────────────
 
+
 def _msg(user_id=1, text="/cmd", username="u", first_name="U"):
     msg = AsyncMock(spec=types.Message)
     msg.from_user = MagicMock(spec=types.User)
@@ -60,10 +61,14 @@ def _state():
 def _patch_premium():
     mock_service = MagicMock()
     # Path is to the container.premium_service in the premium.py module
-    return patch("tezemoji.presentation.bot.handlers.premium.container.premium_service", return_value=mock_service)
+    return patch(
+        "tezemoji.presentation.bot.handlers.premium.container.premium_service",
+        return_value=mock_service,
+    )
 
 
 # ─── _is_command_text filter ─────────────────────────────────────────────────
+
 
 def test_filter_rejects_slash_commands():
     """All slash-prefixed texts must return True (causing ~filter to block them)."""
@@ -71,7 +76,7 @@ def test_filter_rejects_slash_commands():
     assert _is_command_text("/promo") is True
     assert _is_command_text("/start") is True
     assert _is_command_text("/premium") is True
-    assert _is_command_text("   /invite") is True   # leading spaces
+    assert _is_command_text("   /invite") is True  # leading spaces
 
 
 def test_filter_passes_promo_codes():
@@ -99,6 +104,7 @@ def test_critical_invite_after_promo_is_blocked():
 
 # ─── /premium command ────────────────────────────────────────────────────────
 
+
 @pytest.mark.asyncio
 async def test_cmd_premium_active_user_shows_expiry():
     """Active premium user should see their expiry date, not a plans keyboard."""
@@ -107,7 +113,9 @@ async def test_cmd_premium_active_user_shows_expiry():
 
     with _patch_premium() as mock_method:
         mock_service = mock_method.return_value
-        mock_service.get_premium_view = AsyncMock(return_value={"lang": "uz", "active": True, "expires": "01.01.2027"})
+        mock_service.get_premium_view = AsyncMock(
+            return_value={"lang": "uz", "active": True, "expires": "01.01.2027"}
+        )
         await cmd_premium(msg, state)
 
     msg.answer.assert_called_once()
@@ -125,7 +133,9 @@ async def test_cmd_premium_inactive_user_shows_plans_keyboard():
 
     with _patch_premium() as mock_method:
         mock_service = mock_method.return_value
-        mock_service.get_premium_view = AsyncMock(return_value={"lang": "uz", "active": False, "expires": None})
+        mock_service.get_premium_view = AsyncMock(
+            return_value={"lang": "uz", "active": False, "expires": None}
+        )
         mock_service.promo_keyboard = MagicMock(return_value=mock_kb)
         await cmd_premium(msg, state)
 
@@ -142,7 +152,9 @@ async def test_cmd_premium_clears_fsm_state():
 
     with _patch_premium() as mock_method:
         mock_service = mock_method.return_value
-        mock_service.get_premium_view = AsyncMock(return_value={"lang": "uz", "active": False, "expires": None})
+        mock_service.get_premium_view = AsyncMock(
+            return_value={"lang": "uz", "active": False, "expires": None}
+        )
         mock_service.promo_keyboard = MagicMock(return_value=MagicMock())
         await cmd_premium(msg, state)
 
@@ -164,6 +176,7 @@ async def test_cmd_premium_no_from_user_returns_silently():
 
 # ─── /promo command ───────────────────────────────────────────────────────────
 
+
 @pytest.mark.asyncio
 async def test_cmd_promo_sets_waiting_state():
     """/promo must set PromoStates.waiting_code."""
@@ -173,7 +186,9 @@ async def test_cmd_promo_sets_waiting_state():
 
     with _patch_premium() as mock_method:
         mock_service = mock_method.return_value
-        mock_service.build_promo_entry_view = AsyncMock(return_value={"text": "enter code", "reply_markup": mock_kb})
+        mock_service.build_promo_entry_view = AsyncMock(
+            return_value={"text": "enter code", "reply_markup": mock_kb}
+        )
         await cmd_promo(msg, state)
 
     state.set_state.assert_called_once_with(PromoStates.waiting_code)
@@ -188,7 +203,9 @@ async def test_cmd_promo_shows_entry_prompt_with_keyboard():
 
     with _patch_premium() as mock_method:
         mock_service = mock_method.return_value
-        mock_service.build_promo_entry_view = AsyncMock(return_value={"text": "enter code", "reply_markup": mock_kb})
+        mock_service.build_promo_entry_view = AsyncMock(
+            return_value={"text": "enter code", "reply_markup": mock_kb}
+        )
         await cmd_promo(msg, state)
 
     msg.answer.assert_called_once()
@@ -211,6 +228,7 @@ async def test_cmd_promo_no_from_user_returns_silently():
 
 # ─── enter_promo callback ─────────────────────────────────────────────────────
 
+
 @pytest.mark.asyncio
 async def test_handle_enter_promo_sets_waiting_state():
     """enter_promo callback must set PromoStates.waiting_code."""
@@ -220,7 +238,9 @@ async def test_handle_enter_promo_sets_waiting_state():
 
     with _patch_premium() as mock_method:
         mock_service = mock_method.return_value
-        mock_service.build_promo_entry_view = AsyncMock(return_value={"text": "enter code", "reply_markup": mock_kb})
+        mock_service.build_promo_entry_view = AsyncMock(
+            return_value={"text": "enter code", "reply_markup": mock_kb}
+        )
         await handle_enter_promo(cb, state)
 
     state.set_state.assert_called_once_with(PromoStates.waiting_code)
@@ -236,13 +256,16 @@ async def test_handle_enter_promo_sends_prompt():
 
     with _patch_premium() as mock_method:
         mock_service = mock_method.return_value
-        mock_service.build_promo_entry_view = AsyncMock(return_value={"text": "enter code", "reply_markup": mock_kb})
+        mock_service.build_promo_entry_view = AsyncMock(
+            return_value={"text": "enter code", "reply_markup": mock_kb}
+        )
         await handle_enter_promo(cb, state)
 
     cb.message.answer.assert_called_once()
 
 
 # ─── cancel_promo callback ────────────────────────────────────────────────────
+
 
 @pytest.mark.asyncio
 async def test_handle_cancel_promo_clears_state():
@@ -269,6 +292,7 @@ async def test_handle_cancel_promo_deletes_message():
 
 # ─── handle_promo_code (FSM message handler) ─────────────────────────────────
 
+
 @pytest.mark.asyncio
 async def test_handle_promo_code_valid_activates_and_replies():
     """Valid promo code must activate premium and send success message."""
@@ -277,7 +301,9 @@ async def test_handle_promo_code_valid_activates_and_replies():
 
     with _patch_premium() as mock_method:
         mock_service = mock_method.return_value
-        mock_service.redeem_promo = AsyncMock(return_value={"ok": True, "months": 1, "days": 30, "text": "✅ Premium!"})
+        mock_service.redeem_promo = AsyncMock(
+            return_value={"ok": True, "months": 1, "days": 30, "text": "✅ Premium!"}
+        )
         await handle_promo_code(msg, state)
 
     state.clear.assert_called_once()
@@ -292,7 +318,9 @@ async def test_handle_promo_code_not_found_shows_error():
 
     with _patch_premium() as mock_method:
         mock_service = mock_method.return_value
-        mock_service.redeem_promo = AsyncMock(return_value={"ok": False, "text": "❌ Promo kod topilmadi."})
+        mock_service.redeem_promo = AsyncMock(
+            return_value={"ok": False, "text": "❌ Promo kod topilmadi."}
+        )
         await handle_promo_code(msg, state)
 
     state.clear.assert_called_once()
@@ -307,7 +335,9 @@ async def test_handle_promo_code_already_used_shows_error():
 
     with _patch_premium() as mock_method:
         mock_service = mock_method.return_value
-        mock_service.redeem_promo = AsyncMock(return_value={"ok": False, "text": "❌ Siz bu kodni avval ishlatgansiz."})
+        mock_service.redeem_promo = AsyncMock(
+            return_value={"ok": False, "text": "❌ Siz bu kodni avval ishlatgansiz."}
+        )
         await handle_promo_code(msg, state)
 
     msg.answer.assert_called_once()
@@ -361,6 +391,7 @@ async def test_handle_promo_code_strips_and_uppercases_input():
 
 # ─── buy callback ─────────────────────────────────────────────────────────────
 
+
 @pytest.mark.asyncio
 async def test_handle_buy_monthly_sends_invoice_with_correct_stars():
     """buy:monthly must call bot.send_invoice with 99 stars."""
@@ -370,10 +401,16 @@ async def test_handle_buy_monthly_sends_invoice_with_correct_stars():
 
     with _patch_premium() as mock_method:
         mock_service = mock_method.return_value
-        mock_service.build_invoice_payload = AsyncMock(return_value={
-                   "chat_id": 50, "title": "Monthly", "description": "desc",
-                   "payload": "premium:monthly:50", "currency": "XTR", "prices": 99,
-               })
+        mock_service.build_invoice_payload = AsyncMock(
+            return_value={
+                "chat_id": 50,
+                "title": "Monthly",
+                "description": "desc",
+                "payload": "premium:monthly:50",
+                "currency": "XTR",
+                "prices": 99,
+            }
+        )
         await handle_buy(cb, bot)
 
     bot.send_invoice.assert_called_once()
@@ -391,10 +428,16 @@ async def test_handle_buy_halfyear_sends_invoice_with_499_stars():
 
     with _patch_premium() as mock_method:
         mock_service = mock_method.return_value
-        mock_service.build_invoice_payload = AsyncMock(return_value={
-                   "chat_id": 51, "title": "Half Year", "description": "desc",
-                   "payload": "premium:halfyear:51", "currency": "XTR", "prices": 499,
-               })
+        mock_service.build_invoice_payload = AsyncMock(
+            return_value={
+                "chat_id": 51,
+                "title": "Half Year",
+                "description": "desc",
+                "payload": "premium:halfyear:51",
+                "currency": "XTR",
+                "prices": 499,
+            }
+        )
         await handle_buy(cb, bot)
 
     call_kwargs = bot.send_invoice.call_args[1]
@@ -410,10 +453,16 @@ async def test_handle_buy_yearly_sends_invoice_with_899_stars():
 
     with _patch_premium() as mock_method:
         mock_service = mock_method.return_value
-        mock_service.build_invoice_payload = AsyncMock(return_value={
-                   "chat_id": 52, "title": "Yearly", "description": "desc",
-                   "payload": "premium:yearly:52", "currency": "XTR", "prices": 899,
-               })
+        mock_service.build_invoice_payload = AsyncMock(
+            return_value={
+                "chat_id": 52,
+                "title": "Yearly",
+                "description": "desc",
+                "payload": "premium:yearly:52",
+                "currency": "XTR",
+                "prices": 899,
+            }
+        )
         await handle_buy(cb, bot)
 
     call_kwargs = bot.send_invoice.call_args[1]
@@ -440,6 +489,7 @@ async def test_handle_buy_unknown_plan_shows_alert():
 
 # ─── pre_checkout ─────────────────────────────────────────────────────────────
 
+
 @pytest.mark.asyncio
 async def test_pre_checkout_answers_ok_true():
     """pre_checkout_query must be answered with ok=True."""
@@ -455,6 +505,7 @@ async def test_pre_checkout_answers_ok_true():
 
 # ─── successful_payment ───────────────────────────────────────────────────────
 
+
 @pytest.mark.asyncio
 async def test_successful_payment_monthly_activates_30_days():
     """Payment for monthly plan must activate premium with 30 days."""
@@ -465,7 +516,9 @@ async def test_successful_payment_monthly_activates_30_days():
 
     with _patch_premium() as mock_method:
         mock_service = mock_method.return_value
-        mock_activate = AsyncMock(return_value={"plan_key": "monthly", "days": 30, "text": "✅ 30 kunlik premium!"})
+        mock_activate = AsyncMock(
+            return_value={"plan_key": "monthly", "days": 30, "text": "✅ 30 kunlik premium!"}
+        )
         mock_service.activate_successful_payment = mock_activate
         await successful_payment(msg)
 

@@ -28,21 +28,34 @@ def test_is_admin(admin_service):
 
 
 def test_format_uptime(admin_service):
-    assert "1k 2s 3d" in admin_service.format_uptime(86400 + 3600*2 + 60*3)
-    assert "5d" == admin_service.format_uptime(300)
+    assert "1k 2s 3d" in admin_service.format_uptime(86400 + 3600 * 2 + 60 * 3)
+    assert admin_service.format_uptime(300) == "5d"
 
 
 @pytest.mark.asyncio
 async def test_get_admin_dashboard(admin_service):
-    admin_service._analytics_repo.get_global_stats = AsyncMock(return_value={
-        "cache_hits": 80, "cache_misses": 20, "user_count": 100, "total_uses": 500, "cached_count": 50, "top_emojis": []
-    })
+    admin_service._analytics_repo.get_global_stats = AsyncMock(
+        return_value={
+            "cache_hits": 80,
+            "cache_misses": 20,
+            "user_count": 100,
+            "total_uses": 500,
+            "cached_count": 50,
+            "top_emojis": [],
+        }
+    )
     stats = await admin_service.get_admin_dashboard()
     assert stats["hit_rate"] == 80.0
 
 
 def test_build_admin_dashboard_text(admin_service):
-    stats = {"hit_rate": 80.0, "user_count": 100, "total_uses": 500, "cached_count": 50, "top_emojis": [("😊", 5)]}
+    stats = {
+        "hit_rate": 80.0,
+        "user_count": 100,
+        "total_uses": 500,
+        "cached_count": 50,
+        "top_emojis": [("😊", 5)],
+    }
     text = admin_service.build_admin_dashboard_text(stats)
     assert "80.0%" in text
     assert "😊" in text
@@ -108,7 +121,9 @@ async def test_ban_user_from_command(admin_service):
 
 @pytest.mark.asyncio
 async def test_get_user_profile_view(admin_service):
-    admin_service._user_repo.get_full_user_profile = AsyncMock(return_value={"user_id": 123, "is_premium": True})
+    admin_service._user_repo.get_full_user_profile = AsyncMock(
+        return_value={"user_id": 123, "is_premium": True}
+    )
     res = await admin_service.get_user_profile_view("/user 123")
     assert res["ok"] is True
     assert "123" in res["text"]
@@ -122,11 +137,23 @@ def test_parse_schedbroadcast_args(admin_service):
 
 @pytest.mark.asyncio
 async def test_get_enhanced_health_snapshot(admin_service):
-    admin_service.get_runtime_health_snapshot = AsyncMock(return_value={
-        "uptime": "1d", "memory_mb": 100, "cpu_percent": 10, "temp_count": 0, "stats": {}, "python_version": "3.12"
-    })
-    with patch("psutil.disk_usage", return_value=MagicMock(used=10*1024**3, total=100*1024**3, percent=10)):
-        with patch("tezemoji.config.settings.redis_client.ping", AsyncMock()):
-            res = await admin_service.get_enhanced_health_snapshot()
-            assert res["redis_ok"] is True
-            assert res["disk_pct"] == 10
+    admin_service.get_runtime_health_snapshot = AsyncMock(
+        return_value={
+            "uptime": "1d",
+            "memory_mb": 100,
+            "cpu_percent": 10,
+            "temp_count": 0,
+            "stats": {},
+            "python_version": "3.12",
+        }
+    )
+    with (
+        patch(
+            "psutil.disk_usage",
+            return_value=MagicMock(used=10 * 1024**3, total=100 * 1024**3, percent=10),
+        ),
+        patch("tezemoji.config.settings.redis_client.ping", AsyncMock()),
+    ):
+        res = await admin_service.get_enhanced_health_snapshot()
+        assert res["redis_ok"] is True
+        assert res["disk_pct"] == 10

@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta
-from typing import List, Optional
 
 from ..core import db_session
 
@@ -27,7 +26,7 @@ async def activate_premium(
     user_id: int,
     days: int,
     stars: int,
-    charge_id: Optional[str] = None,
+    charge_id: str | None = None,
 ) -> None:
     now = datetime.now()
     async with db_session() as conn:
@@ -74,7 +73,7 @@ async def revoke_premium(user_id: int) -> bool:
         return result == "UPDATE 1"
 
 
-async def get_premium_info(user_id: int) -> Optional[dict]:
+async def get_premium_info(user_id: int) -> dict | None:
     async with db_session() as conn:
         row = await conn.fetchrow(
             "SELECT is_premium, premium_until FROM users WHERE user_id = $1",
@@ -91,7 +90,7 @@ async def create_promo_code(
     code: str,
     months: int,
     max_uses: int,
-    valid_days: Optional[int],
+    valid_days: int | None,
     created_by: int,
 ) -> None:
     expires_at = datetime.now() + timedelta(days=valid_days) if valid_days else None
@@ -142,7 +141,7 @@ async def use_promo_code(user_id: int, code: str) -> dict:
         return {"ok": True, "months": row["months"]}
 
 
-async def get_active_promos() -> List[dict]:
+async def get_active_promos() -> list[dict]:
     async with db_session() as conn:
         rows = await conn.fetch(
             """
@@ -162,4 +161,3 @@ async def deactivate_promo(code: str) -> bool:
             code.strip().upper(),
         )
         return result == "UPDATE 1"
-

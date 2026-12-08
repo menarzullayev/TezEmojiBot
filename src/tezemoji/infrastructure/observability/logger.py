@@ -27,7 +27,17 @@ _error_store: deque = deque(maxlen=50)
 
 _DAY = 24 * 60 * 60
 _MB = 1024 * 1024
-_META_KEYS = {"event", "level", "logger", "timestamp", "module", "func_name", "lineno", "exc_info", "stack_info"}
+_META_KEYS = {
+    "event",
+    "level",
+    "logger",
+    "timestamp",
+    "module",
+    "func_name",
+    "lineno",
+    "exc_info",
+    "stack_info",
+}
 
 
 def get_recent_errors(count: int = 10) -> list:
@@ -74,7 +84,9 @@ def _formatter(*processors: Any) -> logging.Formatter:
 
 
 def _console_renderer(*, colors: bool) -> Any:
-    return structlog.dev.ConsoleRenderer(colors=colors, exception_formatter=structlog.dev.plain_traceback)
+    return structlog.dev.ConsoleRenderer(
+        colors=colors, exception_formatter=structlog.dev.plain_traceback
+    )
 
 
 def _message_of(record: logging.LogRecord) -> str:
@@ -82,7 +94,9 @@ def _message_of(record: logging.LogRecord) -> str:
     if not isinstance(record.msg, dict):
         return record.getMessage()
     fields = " ".join(
-        f"{key}={value}" for key, value in record.msg.items() if key not in _META_KEYS and not key.startswith("_")
+        f"{key}={value}"
+        for key, value in record.msg.items()
+        if key not in _META_KEYS and not key.startswith("_")
     )
     return f"{record.msg.get('event', '')} {fields}".strip()
 
@@ -150,7 +164,9 @@ def setup_logger() -> None:
     # 4. Xatolarni xotirada saqlash (ERROR+)
     error_store = _ErrorStoreHandler(level=logging.ERROR)
 
-    logging.basicConfig(handlers=[console, text_file, json_file, error_store], level=logging.NOTSET, force=True)
+    logging.basicConfig(
+        handlers=[console, text_file, json_file, error_store], level=logging.NOTSET, force=True
+    )
 
     for logger_name in ("aiogram.dispatcher", "aiogram.event"):
         logging.getLogger(logger_name).setLevel(logging.INFO)

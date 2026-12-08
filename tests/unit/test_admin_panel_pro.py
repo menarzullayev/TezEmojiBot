@@ -18,6 +18,7 @@ from tezemoji.presentation.bot.middleware.ban_check import BanCheckMiddleware
 
 # ─── helpers ─────────────────────────────────────────────────────────────────
 
+
 def _msg(user_id=1, text="/admin", username="admin", first_name="Admin"):
     msg = AsyncMock(spec=types.Message)
     msg.from_user = MagicMock(spec=types.User)
@@ -40,11 +41,14 @@ def admin_service():
 
 
 def _patch_admin(is_admin: bool):
-    return patch("tezemoji.presentation.bot.handlers.admin.container.admin_service",
-                 return_value=MagicMock(is_admin=MagicMock(return_value=is_admin)))
+    return patch(
+        "tezemoji.presentation.bot.handlers.admin.container.admin_service",
+        return_value=MagicMock(is_admin=MagicMock(return_value=is_admin)),
+    )
 
 
 # ─── parse_schedbroadcast_args ────────────────────────────────────────────────
+
 
 def test_parse_schedbroadcast_args_valid(admin_service):
     result = admin_service.parse_schedbroadcast_args("/schedbroadcast 2026-04-21 18:00")
@@ -76,6 +80,7 @@ def test_parse_schedbroadcast_args_none(admin_service):
 
 
 # ─── build_user_profile_text ─────────────────────────────────────────────────
+
 
 def test_build_user_profile_text_active_user(admin_service):
     profile = {
@@ -131,6 +136,7 @@ def test_build_user_profile_text_premium_user(admin_service):
 
 # ─── build_server_health_text ─────────────────────────────────────────────────
 
+
 def test_build_server_health_text_redis_ok(admin_service):
     snapshot = {
         "uptime": "1k 2s 3d",
@@ -171,6 +177,7 @@ def test_build_server_health_text_redis_down(admin_service):
 
 # ─── build_broadcast_keyboard ─────────────────────────────────────────────────
 
+
 def test_build_broadcast_keyboard_empty(admin_service):
     kb = admin_service.build_broadcast_keyboard([])
     assert kb is None
@@ -186,6 +193,7 @@ def test_build_broadcast_keyboard_with_buttons(admin_service):
 
 
 # ─── BanCheckMiddleware ───────────────────────────────────────────────────────
+
 
 @pytest.mark.asyncio
 async def test_ban_check_allows_admin():
@@ -210,8 +218,10 @@ async def test_ban_check_drops_banned_user():
     event.from_user = MagicMock()
     event.from_user.id = 9999
 
-    with patch("tezemoji.presentation.bot.middleware.ban_check.config") as mock_cfg, \
-         patch.object(middleware, "_is_banned_cached", AsyncMock(return_value=True)):
+    with (
+        patch("tezemoji.presentation.bot.middleware.ban_check.config") as mock_cfg,
+        patch.object(middleware, "_is_banned_cached", AsyncMock(return_value=True)),
+    ):
         mock_cfg.ADMIN_IDS = [1]
         await middleware(handler, event, {})
 
@@ -219,6 +229,7 @@ async def test_ban_check_drops_banned_user():
 
 
 # ─── New admin handlers ───────────────────────────────────────────────────────
+
 
 @pytest.mark.asyncio
 async def test_cmd_ban_non_admin_ignored():
@@ -232,9 +243,13 @@ async def test_cmd_ban_non_admin_ignored():
 async def test_cmd_ban_admin_success():
     msg = _msg(user_id=1, text="/ban 123 Spam")
     mock_result = {"ok": True, "user_id": 123, "text": "🚫 User <code>123</code> bloklandi."}
-    with _patch_admin(True), \
-         patch("tezemoji.presentation.bot.handlers.admin.container.admin_service.return_value.ban_user_from_command",
-               AsyncMock(return_value=mock_result)):
+    with (
+        _patch_admin(True),
+        patch(
+            "tezemoji.presentation.bot.handlers.admin.container.admin_service.return_value.ban_user_from_command",
+            AsyncMock(return_value=mock_result),
+        ),
+    ):
         await cmd_ban(msg)
     msg.answer.assert_called_once()
 
@@ -250,10 +265,18 @@ async def test_cmd_unban_non_admin_ignored():
 @pytest.mark.asyncio
 async def test_cmd_unban_admin_success():
     msg = _msg(user_id=1, text="/unban 123")
-    mock_result = {"ok": True, "user_id": 123, "text": "✅ User <code>123</code> blokdan chiqarildi."}
-    with _patch_admin(True), \
-         patch("tezemoji.presentation.bot.handlers.admin.container.admin_service.return_value.unban_user_from_command",
-               AsyncMock(return_value=mock_result)):
+    mock_result = {
+        "ok": True,
+        "user_id": 123,
+        "text": "✅ User <code>123</code> blokdan chiqarildi.",
+    }
+    with (
+        _patch_admin(True),
+        patch(
+            "tezemoji.presentation.bot.handlers.admin.container.admin_service.return_value.unban_user_from_command",
+            AsyncMock(return_value=mock_result),
+        ),
+    ):
         await cmd_unban(msg)
     msg.answer.assert_called_once()
 
@@ -269,10 +292,18 @@ async def test_cmd_user_profile_non_admin_ignored():
 @pytest.mark.asyncio
 async def test_cmd_user_profile_admin():
     msg = _msg(user_id=1, text="/user 123")
-    mock_result = {"ok": True, "user_id": 123, "text": "👤 <b>User profili:</b>\n\n🆔 ID: <code>123</code>"}
-    with _patch_admin(True), \
-         patch("tezemoji.presentation.bot.handlers.admin.container.admin_service.return_value.get_user_profile_view",
-               AsyncMock(return_value=mock_result)):
+    mock_result = {
+        "ok": True,
+        "user_id": 123,
+        "text": "👤 <b>User profili:</b>\n\n🆔 ID: <code>123</code>",
+    }
+    with (
+        _patch_admin(True),
+        patch(
+            "tezemoji.presentation.bot.handlers.admin.container.admin_service.return_value.get_user_profile_view",
+            AsyncMock(return_value=mock_result),
+        ),
+    ):
         await cmd_user_profile(msg)
     msg.answer.assert_called_once()
 
@@ -293,11 +324,17 @@ async def test_cmd_server_admin():
         "temp_count": 0,
         "stats": {"user_count": 500},
     }
-    with _patch_admin(True), \
-         patch("tezemoji.presentation.bot.handlers.admin.container.admin_service.return_value.get_enhanced_health_snapshot",
-               AsyncMock(return_value=mock_snapshot)), \
-         patch("tezemoji.presentation.bot.handlers.admin.container.admin_service.return_value.build_server_health_text",
-               return_value="<b>Server Health</b>"):
+    with (
+        _patch_admin(True),
+        patch(
+            "tezemoji.presentation.bot.handlers.admin.container.admin_service.return_value.get_enhanced_health_snapshot",
+            AsyncMock(return_value=mock_snapshot),
+        ),
+        patch(
+            "tezemoji.presentation.bot.handlers.admin.container.admin_service.return_value.build_server_health_text",
+            return_value="<b>Server Health</b>",
+        ),
+    ):
         await cmd_server(msg)
     msg.answer.assert_called_once()
     _, kwargs = msg.answer.call_args

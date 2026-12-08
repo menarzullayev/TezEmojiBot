@@ -8,11 +8,14 @@ module = importlib.import_module("tezemoji.infrastructure.observability.logger")
 
 
 def _record(msg="Test error", module_name="mod", function="fn", line=10):
-    record = logging.LogRecord("t", logging.ERROR, f"/x/{module_name}.py", line, msg, None, None, func=function)
+    record = logging.LogRecord(
+        "t", logging.ERROR, f"/x/{module_name}.py", line, msg, None, None, func=function
+    )
     return record
 
 
 # ─── get_recent_errors ───────────────────────────────────────────────────────
+
 
 def test_get_recent_errors_empty():
     _error_store, get_recent_errors = module._error_store, module.get_recent_errors
@@ -50,6 +53,7 @@ def test_get_recent_errors_count_exceeds_store():
 
 
 # ─── _error_sink ─────────────────────────────────────────────────────────────
+
 
 def test_error_sink_appends_to_store():
     _error_store = module._error_store
@@ -142,7 +146,8 @@ def test_traceback_never_shows_local_values(tmp_path, monkeypatch, capfd):
         for handler in root.handlers:
             handler.flush()
         written = capfd.readouterr().err + "".join(
-            p.read_text(encoding="utf-8") for p in (tmp_path / "logs").glob("*.log"))
+            p.read_text(encoding="utf-8") for p in (tmp_path / "logs").glob("*.log")
+        )
     finally:
         for handler in list(root.handlers):
             handler.close()

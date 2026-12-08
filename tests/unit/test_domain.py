@@ -27,6 +27,7 @@ from tezemoji.domain.value_objects import (
 
 # ── Language ─────────────────────────────────────────────────────────────────
 
+
 class TestLanguage:
     def test_valid_codes(self):
         assert Language.from_code("uz") == Language.UZ
@@ -43,6 +44,7 @@ class TestLanguage:
 
 
 # ── SupportedFormat ──────────────────────────────────────────────────────────
+
 
 class TestSupportedFormat:
     def test_animated_formats(self):
@@ -64,6 +66,7 @@ class TestSupportedFormat:
 
 
 # ── SubscriptionPlan ─────────────────────────────────────────────────────────
+
 
 class TestSubscriptionPlan:
     def test_known_plans(self):
@@ -89,6 +92,7 @@ class TestSubscriptionPlan:
 
 # ── PromoCode ────────────────────────────────────────────────────────────────
 
+
 class TestPromoCode:
     def test_valid_code_normalized(self):
         promo = PromoCode.from_input("tez-abc123")
@@ -106,6 +110,7 @@ class TestPromoCode:
 
 # ── RenderQuality ─────────────────────────────────────────────────────────────
 
+
 class TestRenderQuality:
     def test_pixel_sizes(self):
         assert RenderQuality.LOW.pixel_size() == 256
@@ -120,6 +125,7 @@ class TestRenderQuality:
 
 
 # ── User entity ───────────────────────────────────────────────────────────────
+
 
 def _make_user(daily_used=0, is_premium=False, is_banned=False, referral_count=0) -> User:
     return User(
@@ -200,6 +206,7 @@ class TestUserEntity:
 
 
 # ── Subscription entity ───────────────────────────────────────────────────────
+
 
 class TestSubscription:
     def test_inactive_is_not_valid(self):

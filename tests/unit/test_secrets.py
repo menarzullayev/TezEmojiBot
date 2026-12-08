@@ -74,6 +74,7 @@ class TestSecretLoader:
 
     def test_apply_patches_config(self):
         import tezemoji.config.settings as cfg
+
         original_token = cfg.BOT_TOKEN
 
         SecretLoader._apply({"BOT_TOKEN": "vault-patched-token"})
@@ -84,9 +85,11 @@ class TestSecretLoader:
 
     def test_apply_skips_unchanged_values(self, caplog):
         import tezemoji.config.settings as cfg
+
         original = cfg.BOT_TOKEN
 
         import logging
+
         with caplog.at_level(logging.INFO, logger="tezemoji"):
             SecretLoader._apply({"BOT_TOKEN": original})  # same value → no log
 
@@ -106,5 +109,6 @@ class TestSecretLoader:
         loader.stop()
         # Give event loop a tick to process cancellation
         import asyncio
+
         await asyncio.sleep(0)
         assert loader._task.cancelled() or loader._task.done()

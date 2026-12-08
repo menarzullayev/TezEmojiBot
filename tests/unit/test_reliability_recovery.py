@@ -11,7 +11,7 @@ from tezemoji.presentation.bot.handlers.user import handle_format_selection
 @pytest.mark.asyncio
 async def test_file_id_recovery_from_telegram(mock_bot, mock_db_conn):
     """
-    TEST: Agar DB da file_id yo'qolgan bo'lsa (corruption yoki deletion), 
+    TEST: Agar DB da file_id yo'qolgan bo'lsa (corruption yoki deletion),
     tizim Telegram API orqali uni qayta tiklay olishi kerak.
     """
     callback = AsyncMock()
@@ -22,13 +22,24 @@ async def test_file_id_recovery_from_telegram(mock_bot, mock_db_conn):
     callback.answer = AsyncMock()
 
     # Repository va local metodlarni patch qilamiz
-    with patch("tezemoji.presentation.bot.handlers.user.get_lang", AsyncMock(return_value="uz")), \
-         patch("tezemoji.presentation.bot.handlers.user.check_limit", AsyncMock(return_value=(True, 0, 10))), \
-         patch("tezemoji.presentation.bot.handlers.user.increment_daily_usage", AsyncMock()), \
-         patch("tezemoji.presentation.bot.handlers.user.user_repository.get_file_info", AsyncMock(return_value=(None, None))), \
-         patch("tezemoji.presentation.bot.handlers.user.user_repository.save_file_info", AsyncMock()) as mock_save, \
-         patch("tezemoji.presentation.bot.handlers.user.process_selected_format", AsyncMock()) as mock_proc:
-        
+    with (
+        patch("tezemoji.presentation.bot.handlers.user.get_lang", AsyncMock(return_value="uz")),
+        patch(
+            "tezemoji.presentation.bot.handlers.user.check_limit",
+            AsyncMock(return_value=(True, 0, 10)),
+        ),
+        patch("tezemoji.presentation.bot.handlers.user.increment_daily_usage", AsyncMock()),
+        patch(
+            "tezemoji.presentation.bot.handlers.user.user_repository.get_file_info",
+            AsyncMock(return_value=(None, None)),
+        ),
+        patch(
+            "tezemoji.presentation.bot.handlers.user.user_repository.save_file_info", AsyncMock()
+        ) as mock_save,
+        patch(
+            "tezemoji.presentation.bot.handlers.user.process_selected_format", AsyncMock()
+        ) as mock_proc,
+    ):
         # Telegramdan sticker topilishini simulyatsiya qilamiz
         mock_sticker = MagicMock()
         mock_sticker.file_id = "recovered_file_id_456"

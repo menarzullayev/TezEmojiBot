@@ -106,8 +106,8 @@ class TestIdempotencyFlow:
             nonlocal call_count
             call_count += 1
             if call_count == 1:
-                return True   # first reserve succeeds
-            return True       # mark_done also succeeds
+                return True  # first reserve succeeds
+            return True  # mark_done also succeeds
 
         async def mock_set_nx_fail(key, val, **kwargs):
             return None  # NX fails (key exists after reserve)

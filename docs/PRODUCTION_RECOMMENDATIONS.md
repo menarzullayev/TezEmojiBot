@@ -80,21 +80,19 @@
 logger.info("User downloaded emoji")
 
 # Tavsiya
-logger.info("emoji_downloaded", extra={
-    "user_id": user_id,
-    "emoji_id": emoji_id,
-    "format": format,
-    "duration_ms": duration
-})
+logger.info(
+    "emoji_downloaded",
+    extra={"user_id": user_id, "emoji_id": emoji_id, "format": format, "duration_ms": duration},
+)
 ```
 
 ### Metrics
 ```python
 # Qo'shish kerak
-- bot_requests_total (counter)
-- emoji_render_duration_seconds (histogram)
-- active_users (gauge)
-- error_rate (gauge)
+-bot_requests_total(counter)
+-emoji_render_duration_seconds(histogram)
+-active_users(gauge)
+-error_rate(gauge)
 ```
 
 ### Rate Limiting

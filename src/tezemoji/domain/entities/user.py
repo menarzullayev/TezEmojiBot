@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from typing import List, Optional
-
 """User aggregate root — enforces all user-related business invariants."""
 
 
@@ -26,14 +24,14 @@ class User:
 
     user_id: int
     lang: Language
-    preferred_format: Optional[SupportedFormat]
+    preferred_format: SupportedFormat | None
     quality: RenderQuality
     is_premium: bool
     is_banned: bool
     referral_count: int
     daily_used: int  # injected from Redis at load time
 
-    _events: List[DomainEvent] = field(default_factory=list, repr=False, compare=False)
+    _events: list[DomainEvent] = field(default_factory=list, repr=False, compare=False)
 
     # ── Business rules ────────────────────────────────────────────────────────
 
@@ -64,7 +62,7 @@ class User:
     def change_quality(self, quality: RenderQuality) -> None:
         self.quality = quality
 
-    def change_preferred_format(self, fmt: Optional[SupportedFormat]) -> None:
+    def change_preferred_format(self, fmt: SupportedFormat | None) -> None:
         self.preferred_format = fmt
 
     def referral_milestone_reached(self) -> bool:
@@ -78,7 +76,7 @@ class User:
         self.is_banned = False
         self._events.append(UserUnbanned(user_id=self.user_id, unbanned_by=unbanned_by))
 
-    def collect_events(self) -> List[DomainEvent]:
+    def collect_events(self) -> list[DomainEvent]:
         evts = list(self._events)
         self._events.clear()
         return evts
@@ -86,7 +84,7 @@ class User:
     # ── Factory ───────────────────────────────────────────────────────────────
 
     @classmethod
-    def register(cls, user_id: int, referrer_id: Optional[int] = None) -> User:
+    def register(cls, user_id: int, referrer_id: int | None = None) -> User:
         user = cls(
             user_id=user_id,
             lang=Language.default(),

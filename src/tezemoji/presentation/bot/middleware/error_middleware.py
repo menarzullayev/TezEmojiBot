@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from typing import Optional, Union
-
 import structlog
 from aiogram import BaseMiddleware
 from aiogram.types import CallbackQuery, Message
@@ -41,20 +39,21 @@ class ErrorMiddleware(BaseMiddleware):
             span = trace.get_current_span()
             if span.is_recording():
                 span.record_exception(exc)
-            
+
             logger.exception("unhandled_handler_error", user_id=user_id)
-            
+
             # Show technical error to the user for debugging
             from aiogram.exceptions import TelegramAPIError
+
             if isinstance(exc, TelegramAPIError):
                 error_detail = f"\n\n<code>{exc.method}: {exc.message}</code>"
             else:
                 error_detail = f"\n\n<code>{type(exc).__name__}: {str(exc)[:200]}</code>"
-                
+
             await _reply(event, get_text("error_generic", lang) + error_detail)
 
 
-def _get_user_id(event: Union[Message, Union[CallbackQuery], object]) -> Optional[int]:
+def _get_user_id(event: Message | CallbackQuery | object) -> int | None:
     if isinstance(event, Message):
         return event.from_user.id if event.from_user else None
     if isinstance(event, CallbackQuery):
@@ -62,7 +61,7 @@ def _get_user_id(event: Union[Message, Union[CallbackQuery], object]) -> Optiona
     return None
 
 
-async def _get_lang_safe(user_id: Optional[int]) -> str:
+async def _get_lang_safe(user_id: int | None) -> str:
     if user_id is None:
         return "uz"
     try:
@@ -71,7 +70,7 @@ async def _get_lang_safe(user_id: Optional[int]) -> str:
         return "uz"
 
 
-async def _reply(event: Union[Message, Union[CallbackQuery], object], text: str) -> None:
+async def _reply(event: Message | CallbackQuery | object, text: str) -> None:
     try:
         if isinstance(event, Message):
             await event.answer(text, parse_mode="HTML")

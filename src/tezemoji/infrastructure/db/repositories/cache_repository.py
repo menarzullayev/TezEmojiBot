@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Optional
 
 import structlog
 from redis.asyncio import Redis
@@ -13,7 +12,7 @@ from ..core import db_session
 logger = structlog.get_logger(__name__)
 
 
-async def get_cached_file(emoji_id: str, format_name: str, redis: Optional[Redis] = None):
+async def get_cached_file(emoji_id: str, format_name: str, redis: Redis | None = None):
     redis_client = redis or config.redis_client
     redis_key = f"cache:{emoji_id}:{format_name}"
 
@@ -40,7 +39,9 @@ async def get_cached_file(emoji_id: str, format_name: str, redis: Optional[Redis
         return file_id, "db"
 
 
-async def save_cached_file(emoji_id: str, format_name: str, file_id: str, redis: Optional[Redis] = None) -> None:
+async def save_cached_file(
+    emoji_id: str, format_name: str, file_id: str, redis: Redis | None = None
+) -> None:
     redis_client = redis or config.redis_client
     redis_key = f"cache:{emoji_id}:{format_name}"
     async with db_session() as conn:
@@ -63,7 +64,7 @@ async def save_cached_file(emoji_id: str, format_name: str, file_id: str, redis:
         logger.error("redis_save_error", error=str(exc))
 
 
-async def clear_cache(redis: Optional[Redis] = None) -> None:
+async def clear_cache(redis: Redis | None = None) -> None:
     redis_client = redis or config.redis_client
     async with db_session() as conn:
         await conn.execute("DELETE FROM cached_files")
@@ -75,7 +76,7 @@ async def clear_cache(redis: Optional[Redis] = None) -> None:
         pass
 
 
-async def delete_cached_file(emoji_id: str, format_name: str, redis: Optional[Redis] = None) -> None:
+async def delete_cached_file(emoji_id: str, format_name: str, redis: Redis | None = None) -> None:
     redis_client = redis or config.redis_client
     async with db_session() as conn:
         await conn.execute(

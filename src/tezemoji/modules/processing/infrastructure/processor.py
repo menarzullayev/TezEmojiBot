@@ -6,7 +6,6 @@ import os
 import shutil
 import uuid
 import zipfile
-from typing import Dict, List
 
 import imageio
 import numpy as np
@@ -24,13 +23,13 @@ LANCZOS = Image.Resampling.LANCZOS
 def detect_sticker_type(file_path: str) -> str:
     """Detects sticker format by reading magic bytes.
     Returns: 'tgs' | 'webm' | 'static_webp'"""
-    with open(file_path, 'rb') as f:
+    with open(file_path, "rb") as f:
         header = f.read(12)
-    if header[:2] == b'\x1f\x8b':
-        return 'tgs'
-    if header[:4] == b'RIFF' and header[8:12] == b'WEBP':
-        return 'static_webp'
-    return 'webm'
+    if header[:2] == b"\x1f\x8b":
+        return "tgs"
+    if header[:4] == b"RIFF" and header[8:12] == b"WEBP":
+        return "static_webp"
+    return "webm"
 
 
 def export_static_to_png(input_path: str, png_path: str) -> bool:
@@ -65,23 +64,38 @@ def export_webm_frame_png(webm_path: str, png_path: str) -> bool:
     """Extract middle frame from WebM video sticker as 512x512 PNG (sync, call via executor)."""
     import json as _json
     import subprocess
+
     try:
         probe = subprocess.run(
-            ['ffprobe', '-v', 'quiet', '-print_format', 'json', '-show_streams', webm_path],
-            capture_output=True, text=True, timeout=10,
+            ["ffprobe", "-v", "quiet", "-print_format", "json", "-show_streams", webm_path],
+            capture_output=True,
+            text=True,
+            timeout=10,
         )
         duration = 1.0
         try:
             info = _json.loads(probe.stdout)
-            duration = float(info['streams'][0].get('duration', '1.0'))
+            duration = float(info["streams"][0].get("duration", "1.0"))
         except Exception:
             pass
         mid = duration / 2.0
 
         result = subprocess.run(
-            ['ffmpeg', '-y', '-ss', str(mid), '-i', webm_path,
-             '-vframes', '1', '-vf', 'scale=512:512:flags=lanczos', png_path],
-            capture_output=True, timeout=15,
+            [
+                "ffmpeg",
+                "-y",
+                "-ss",
+                str(mid),
+                "-i",
+                webm_path,
+                "-vframes",
+                "1",
+                "-vf",
+                "scale=512:512:flags=lanczos",
+                png_path,
+            ],
+            capture_output=True,
+            timeout=15,
         )
         return result.returncode == 0 and os.path.exists(png_path) and os.path.getsize(png_path) > 0
     except Exception as e:
@@ -94,21 +108,31 @@ async def process_webm_to_raster(input_path, gif_path, webp_path):
     try:
         # Convert to GIF
         process_gif = await asyncio.create_subprocess_exec(
-            'ffmpeg', '-y', '-i', input_path,
-            '-vf', 'fps=15,scale=512:-1:flags=lanczos,split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse',
+            "ffmpeg",
+            "-y",
+            "-i",
+            input_path,
+            "-vf",
+            "fps=15,scale=512:-1:flags=lanczos,split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse",
             gif_path,
             stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.PIPE
+            stderr=asyncio.subprocess.PIPE,
         )
         _, stderr_gif = await process_gif.communicate()
 
         # Convert to WebP
         process_webp = await asyncio.create_subprocess_exec(
-            'ffmpeg', '-y', '-i', input_path,
-            '-vf', 'fps=15,scale=512:-1:flags=lanczos',
-            '-loop', '0', webp_path,
+            "ffmpeg",
+            "-y",
+            "-i",
+            input_path,
+            "-vf",
+            "fps=15,scale=512:-1:flags=lanczos",
+            "-loop",
+            "0",
+            webp_path,
             stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.PIPE
+            stderr=asyncio.subprocess.PIPE,
         )
         _, stderr_webp = await process_webp.communicate()
 
@@ -129,12 +153,20 @@ async def process_webm_to_video(input_path, mp4_path):
     """Converts WEBM to MP4 using asynchronuous FFmpeg."""
     try:
         process = await asyncio.create_subprocess_exec(
-            'ffmpeg', '-y', '-i', input_path,
-            '-vf', "pad=ceil(iw/2)*2:ceil(ih/2)*2,format=yuv420p",
-            '-c:v', 'libx264', '-crf', '20', '-an',
+            "ffmpeg",
+            "-y",
+            "-i",
+            input_path,
+            "-vf",
+            "pad=ceil(iw/2)*2:ceil(ih/2)*2,format=yuv420p",
+            "-c:v",
+            "libx264",
+            "-crf",
+            "20",
+            "-an",
             mp4_path,
             stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.PIPE
+            stderr=asyncio.subprocess.PIPE,
         )
         _, stderr = await process.communicate()
 
@@ -159,13 +191,26 @@ async def convert_video_to_webm(input_path, output_path):
         # -c:v libvpx-vp9 - Codec
         # -b:v 512k - Bitrate to stay under 256KB for 3s
         process = await asyncio.create_subprocess_exec(
-            'ffmpeg', '-y', '-i', input_path,
-            '-vf', "scale='if(gt(iw,ih),512,-1)':'if(gt(iw,ih),-1,512)',fps=30",
-            '-c:v', 'libvpx-vp9', '-b:v', '512k', '-crf', '32',
-            '-t', '3', '-an', '-f', 'webm',
+            "ffmpeg",
+            "-y",
+            "-i",
+            input_path,
+            "-vf",
+            "scale='if(gt(iw,ih),512,-1)':'if(gt(iw,ih),-1,512)',fps=30",
+            "-c:v",
+            "libvpx-vp9",
+            "-b:v",
+            "512k",
+            "-crf",
+            "32",
+            "-t",
+            "3",
+            "-an",
+            "-f",
+            "webm",
             output_path,
             stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.PIPE
+            stderr=asyncio.subprocess.PIPE,
         )
         _, stderr = await process.communicate()
 
@@ -181,7 +226,7 @@ async def convert_video_to_webm(input_path, output_path):
 def process_webm_to_zip(input_path, output_zip):
     """Packages the raw WEBM into a ZIP."""
     try:
-        with zipfile.ZipFile(output_zip, 'w', zipfile.ZIP_DEFLATED) as zipf:
+        with zipfile.ZipFile(output_zip, "w", zipfile.ZIP_DEFLATED) as zipf:
             zipf.write(input_path, os.path.basename(input_path))
         return True
     except Exception as e:
@@ -192,11 +237,10 @@ def process_webm_to_zip(input_path, output_zip):
 def process_tgs(tgs_path, json_path, output_zip):
     """Decompresses TGS (Gzip) to JSON and packages both into a ZIP."""
     try:
-        with gzip.open(tgs_path, 'rb') as f_in:
-            with open(json_path, 'wb') as f_out:
-                shutil.copyfileobj(f_in, f_out)
+        with gzip.open(tgs_path, "rb") as f_in, open(json_path, "wb") as f_out:
+            shutil.copyfileobj(f_in, f_out)
 
-        with zipfile.ZipFile(output_zip, 'w', zipfile.ZIP_DEFLATED) as zipf:
+        with zipfile.ZipFile(output_zip, "w", zipfile.ZIP_DEFLATED) as zipf:
             zipf.write(tgs_path, os.path.basename(tgs_path))
             zipf.write(json_path, os.path.basename(json_path))
 
@@ -210,6 +254,7 @@ def process_tgs(tgs_path, json_path, output_zip):
 def export_to_raster(tgs_path, gif_path, webp_path):
     """Converts TGS to animated GIF and WEBP formats using memory-efficient streaming."""
     import gc
+
     try:
         anim = LottieAnimation.from_tgs(tgs_path)
         size = anim.lottie_animation_get_size()
@@ -261,7 +306,7 @@ def export_to_raster(tgs_path, gif_path, webp_path):
         if not os.path.exists(webp_path) or os.path.getsize(webp_path) == 0:
             raise RuntimeError("WebP generation failed")
 
-        gc.collect() # Clean up frames from memory
+        gc.collect()  # Clean up frames from memory
         return True
     except Exception as e:
         logger.error("raster_streaming_failed", error=str(e))
@@ -271,11 +316,12 @@ def export_to_raster(tgs_path, gif_path, webp_path):
 def render_to_video(tgs_path, mp4_path):
     """Converts TGS to MP4 video with optimized memory usage and background reuse."""
     import gc
+
     try:
         anim = LottieAnimation.from_tgs(tgs_path)
         size = anim.lottie_animation_get_size()
         width, height = (size[0] or 512, size[1] or 512)
-        
+
         # FFmpeg requires even dimensions
         width = width if width % 2 == 0 else width + 1
         height = height if height % 2 == 0 else height + 1
@@ -293,16 +339,18 @@ def render_to_video(tgs_path, mp4_path):
         # Pre-create background to reuse (Saves RAM/CPU)
         bg = Image.new("RGB", (width, height), (255, 255, 255))
 
-        with imageio.get_writer(mp4_path, fps=fps, codec='libx264', pixelformat='yuv420p', quality=8) as writer:
+        with imageio.get_writer(
+            mp4_path, fps=fps, codec="libx264", pixelformat="yuv420p", quality=8
+        ) as writer:
             for i in range(total_frames):
                 buffer = anim.lottie_animation_render(frame_num=i, width=width, height=height)
                 # Convert buffer to image
                 im = Image.frombuffer("RGBA", (width, height), buffer, "raw", "BGRA")
-                
+
                 # Composite on background (Reuse bg object)
-                curr_bg = bg.copy() 
+                curr_bg = bg.copy()
                 curr_bg.paste(im, mask=im.split()[3])
-                
+
                 writer.append_data(np.array(curr_bg))  # type: ignore[attr-defined]
 
                 # Cleanup iteration
@@ -357,10 +405,10 @@ def get_branded_filename(emoji_id, ext):
 
 # ─── Quality / Size constants ────────────────────────────────────────────────
 
-QUALITY_SIZES: Dict[str, int] = {
-    "low":    256,
+QUALITY_SIZES: dict[str, int] = {
+    "low": 256,
     "medium": 512,
-    "high":  1024,
+    "high": 1024,
 }
 
 EMOJI_SIZE = 100  # Telegram custom emoji canvas size
@@ -368,16 +416,18 @@ EMOJI_SIZE = 100  # Telegram custom emoji canvas size
 
 # ─── APNG export ─────────────────────────────────────────────────────────────
 
+
 def export_tgs_to_apng(tgs_path: str, apng_path: str, size: int = 512) -> bool:
     """Export TGS animation as APNG (Animated PNG) for Discord/iMessage."""
     import gc
+
     try:
         anim = LottieAnimation.from_tgs(tgs_path)
         total_frames = anim.lottie_animation_get_totalframe()
         fps = anim.lottie_animation_get_framerate() or 30
         duration_ms = max(20, int(1000 / min(fps, 50)))
 
-        frames: List[Image.Image] = []
+        frames: list[Image.Image] = []
         for i in range(total_frames):
             buf = anim.lottie_animation_render(frame_num=i, width=size, height=size)
             im = Image.frombuffer("RGBA", (size, size), buf, "raw", "BGRA")
@@ -407,24 +457,33 @@ def export_tgs_to_apng(tgs_path: str, apng_path: str, size: int = 512) -> bool:
 def export_webm_to_apng(webm_path: str, apng_path: str, size: int = 512) -> bool:
     """Export WebM video sticker as APNG using ffmpeg."""
     import subprocess
+
     try:
         result = subprocess.run(
             [
-                "ffmpeg", "-y", "-i", webm_path,
-                "-vf", f"scale={size}:{size}:flags=lanczos,format=rgba",
-                "-plays", "0",
+                "ffmpeg",
+                "-y",
+                "-i",
+                webm_path,
+                "-vf",
+                f"scale={size}:{size}:flags=lanczos,format=rgba",
+                "-plays",
+                "0",
                 apng_path,
             ],
             capture_output=True,
             timeout=30,
         )
-        return result.returncode == 0 and os.path.exists(apng_path) and os.path.getsize(apng_path) > 0
+        return (
+            result.returncode == 0 and os.path.exists(apng_path) and os.path.getsize(apng_path) > 0
+        )
     except Exception as e:
         logger.error("webm_to_apng_failed", error=str(e))
         return False
 
 
 # ─── Sticker → Emoji (100x100 custom emoji size) ─────────────────────────────
+
 
 def export_tgs_frame_emoji(tgs_path: str, out_path: str) -> bool:
     """Export middle frame of TGS as 100x100 PNG (Telegram custom emoji size)."""
@@ -445,10 +504,13 @@ def export_webm_frame_emoji(webm_path: str, out_path: str) -> bool:
     """Extract middle frame of WebM as 100x100 PNG (Telegram custom emoji size)."""
     import json as _json
     import subprocess
+
     try:
         probe = subprocess.run(
             ["ffprobe", "-v", "quiet", "-print_format", "json", "-show_streams", webm_path],
-            capture_output=True, text=True, timeout=10,
+            capture_output=True,
+            text=True,
+            timeout=10,
         )
         duration = 1.0
         try:
@@ -459,12 +521,20 @@ def export_webm_frame_emoji(webm_path: str, out_path: str) -> bool:
         mid = duration / 2.0
         result = subprocess.run(
             [
-                "ffmpeg", "-y", "-ss", str(mid), "-i", webm_path,
-                "-vframes", "1",
-                "-vf", f"scale={EMOJI_SIZE}:{EMOJI_SIZE}:flags=lanczos",
+                "ffmpeg",
+                "-y",
+                "-ss",
+                str(mid),
+                "-i",
+                webm_path,
+                "-vframes",
+                "1",
+                "-vf",
+                f"scale={EMOJI_SIZE}:{EMOJI_SIZE}:flags=lanczos",
                 out_path,
             ],
-            capture_output=True, timeout=15,
+            capture_output=True,
+            timeout=15,
         )
         return result.returncode == 0 and os.path.exists(out_path) and os.path.getsize(out_path) > 0
     except Exception as e:
@@ -485,6 +555,7 @@ def export_static_emoji(input_path: str, out_path: str) -> bool:
 
 
 # ─── Image → Sticker (user image → 512x512 WebP sticker) ────────────────────
+
 
 def image_to_sticker(input_path: str, output_path: str, size: int = 512) -> bool:
     """Convert any user image (JPG/PNG/BMP/etc.) to a 512x512 transparent WebP sticker.
@@ -507,6 +578,7 @@ def image_to_sticker(input_path: str, output_path: str, size: int = 512) -> bool
 
 
 # ─── Quality-aware raster helpers ────────────────────────────────────────────
+
 
 def export_static_to_png_quality(input_path: str, png_path: str, size: int = 512) -> bool:
     """Static WebP → PNG at custom size."""

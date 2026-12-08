@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from typing import Optional
-
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from tezemoji.config import settings as config
@@ -46,19 +44,23 @@ class PremiumService:
 
     async def build_promo_entry_view(self, user_id: int) -> dict:
         lang = await self._user_repo.get_user_lang(user_id)
-        cancel_kb = InlineKeyboardMarkup(inline_keyboard=[[
-            InlineKeyboardButton(
-                text=texts.get_text("promo_cancel_btn", lang),
-                callback_data="cancel_promo",
-            )
-        ]])
+        cancel_kb = InlineKeyboardMarkup(
+            inline_keyboard=[
+                [
+                    InlineKeyboardButton(
+                        text=texts.get_text("promo_cancel_btn", lang),
+                        callback_data="cancel_promo",
+                    )
+                ]
+            ]
+        )
         return {
             "lang": lang,
             "text": texts.get_text("promo_enter_code", lang),
             "reply_markup": cancel_kb,
         }
 
-    async def build_invoice_payload(self, user_id: int, plan_key: str) -> Optional[dict]:
+    async def build_invoice_payload(self, user_id: int, plan_key: str) -> dict | None:
         """Build Telegram invoice params using SubscriptionPlan domain VO."""
         try:
             plan = SubscriptionPlan.from_key(plan_key)
@@ -75,7 +77,9 @@ class PremiumService:
             "plan_key": plan_key,
         }
 
-    async def activate_successful_payment(self, user_id: int, payload: str, charge_id: str) -> Optional[dict]:
+    async def activate_successful_payment(
+        self, user_id: int, payload: str, charge_id: str
+    ) -> dict | None:
         """Parse payload via domain VO, activate premium, emit no side effects."""
         try:
             plan, _ = SubscriptionPlan.parse_payload(payload)
@@ -88,7 +92,12 @@ class PremiumService:
             action="activate_premium",
             target_type="user",
             target_id=str(user_id),
-            new_value={"plan_key": plan.key, "days": plan.days, "stars": plan.stars, "charge_id": charge_id},
+            new_value={
+                "plan_key": plan.key,
+                "days": plan.days,
+                "stars": plan.stars,
+                "charge_id": charge_id,
+            },
         )
         lang = await self._user_repo.get_user_lang(user_id)
         return {

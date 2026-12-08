@@ -32,6 +32,7 @@ class TestCircuitBreaker:
 
     def test_half_open_after_timeout(self):
         import time
+
         config = BreakerConfig(failure_threshold=1, recovery_timeout=0.1)
         breaker = CircuitBreaker("test", config)
         breaker.record_failure()
@@ -42,6 +43,7 @@ class TestCircuitBreaker:
 
     def test_closed_on_success_in_half_open(self):
         import time
+
         config = BreakerConfig(failure_threshold=1, recovery_timeout=0.1, success_threshold=1)
         breaker = CircuitBreaker("test", config)
         breaker.record_failure()

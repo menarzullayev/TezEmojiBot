@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-from typing import List, Optional
 
 from tezemoji.infrastructure.db.core import db_session
 
@@ -9,10 +8,10 @@ from tezemoji.infrastructure.db.core import db_session
 async def log_action(
     actor_id: int,
     action: str,
-    target_type: Optional[str] = None,
-    target_id: Optional[str] = None,
-    old_value: Optional[dict] = None,
-    new_value: Optional[dict] = None,
+    target_type: str | None = None,
+    target_id: str | None = None,
+    old_value: dict | None = None,
+    new_value: dict | None = None,
 ) -> None:
     async with db_session() as conn:
         await conn.execute(
@@ -29,7 +28,7 @@ async def log_action(
         )
 
 
-async def get_recent_actions(limit: int = 50) -> List[dict]:
+async def get_recent_actions(limit: int = 50) -> list[dict]:
     async with db_session() as conn:
         rows = await conn.fetch(
             """
@@ -46,14 +45,15 @@ async def get_recent_actions(limit: int = 50) -> List[dict]:
 
 # ── Transactional helper ───────────────────────────────────────────────────────
 
+
 async def _log_action_tx(
     conn,
     actor_id: int,
     action: str,
-    target_type: Optional[str] = None,
-    target_id: Optional[str] = None,
-    old_value: Optional[dict] = None,
-    new_value: Optional[dict] = None,
+    target_type: str | None = None,
+    target_id: str | None = None,
+    old_value: dict | None = None,
+    new_value: dict | None = None,
 ) -> None:
     await conn.execute(
         """
@@ -69,7 +69,7 @@ async def _log_action_tx(
     )
 
 
-async def get_actor_actions(actor_id: int, limit: int = 20) -> List[dict]:
+async def get_actor_actions(actor_id: int, limit: int = 20) -> list[dict]:
     async with db_session() as conn:
         rows = await conn.fetch(
             """

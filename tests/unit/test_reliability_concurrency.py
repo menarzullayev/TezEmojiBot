@@ -52,15 +52,22 @@ async def test_duplicate_processing_concurrency(mock_bot, mock_db_conn, mock_red
     # Redis.get returns sticker_type for stype: key
     mock_redis.get = AsyncMock(return_value=b"tgs")
 
-    with patch("tezemoji.presentation.bot.handlers.user.resolve_output_formats", return_value=["png"]), \
-         patch("tezemoji.presentation.bot.handlers.user.container.task_queue", return_value=mock_task_queue):
-
+    with (
+        patch(
+            "tezemoji.presentation.bot.handlers.user.resolve_output_formats", return_value=["png"]
+        ),
+        patch(
+            "tezemoji.presentation.bot.handlers.user.container.task_queue",
+            return_value=mock_task_queue,
+        ),
+    ):
         # Ikki so'rovni parallel yuboramiz
         await asyncio.gather(
             process_selected_format(callback1, "png", "file123", "sticker1", "uz"),
-            process_selected_format(callback2, "png", "file123", "sticker1", "uz")
+            process_selected_format(callback2, "png", "file123", "sticker1", "uz"),
         )
 
         # Endi tizim parallel so'rovlarni cheklaydi
-        assert mock_task_queue.enqueue_sticker.call_count == 1, \
+        assert mock_task_queue.enqueue_sticker.call_count == 1, (
             "Tizim parallel so'rovlarni cheklashi kerak edi"
+        )

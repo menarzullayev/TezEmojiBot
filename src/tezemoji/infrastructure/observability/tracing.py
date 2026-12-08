@@ -3,7 +3,7 @@ from __future__ import annotations
 """OpenTelemetry tracing setup — production-safe OTLP export to Jaeger."""
 
 from collections.abc import Mapping
-from typing import Dict, List, Optional, Union, cast
+from typing import Union, cast
 
 import structlog
 from opentelemetry import trace
@@ -18,29 +18,32 @@ logger = structlog.get_logger(__name__)
 
 try:
     from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import OTLPSpanExporter
+
     _has_otlp = True
-except (ImportError, ModuleNotFoundError):
+except ImportError, ModuleNotFoundError:
     _has_otlp = False
 
 try:
     from opentelemetry.instrumentation.requests import RequestsInstrumentor
+
     _has_requests_instr = True
-except (ImportError, ModuleNotFoundError):
+except ImportError, ModuleNotFoundError:
     _has_requests_instr = False
 
 try:
     from opentelemetry.instrumentation.celery import CeleryInstrumentor
+
     _has_celery_instr = True
-except (ImportError, ModuleNotFoundError):
+except ImportError, ModuleNotFoundError:
     _has_celery_instr = False
 
 
 _instrumentation_done = False
-ResourceValue = Union[str, bool, int, float, List[str], List[bool], List[int], List[float]]
+ResourceValue = Union[str, bool, int, float, list[str], list[bool], list[int], list[float]]
 
 
-def _parse_resource_attributes(raw: str) -> Dict[str, str]:
-    attrs: Dict[str, str] = {}
+def _parse_resource_attributes(raw: str) -> dict[str, str]:
+    attrs: dict[str, str] = {}
     for item in raw.split(","):
         item = item.strip()
         if not item or "=" not in item:
@@ -67,7 +70,7 @@ def _build_sampler(name: str, ratio: float):
 
 
 def _build_resource(service_name: str) -> Resource:
-    attrs: Dict[str, ResourceValue] = {
+    attrs: dict[str, ResourceValue] = {
         "service.name": service_name,
         "service.version": config.SERVICE_VERSION,
         "deployment.environment": config.DEPLOYMENT_ENVIRONMENT,
@@ -95,7 +98,7 @@ def _instrument_once() -> None:
     _instrumentation_done = True
 
 
-def init_tracing(service_name: Optional[str] = None) -> TracerProvider:
+def init_tracing(service_name: str | None = None) -> TracerProvider:
     """Initialize tracing for the current process with OTLP export if configured."""
     service_name = service_name or config.OTEL_SERVICE_NAME
     trace_provider = TracerProvider(

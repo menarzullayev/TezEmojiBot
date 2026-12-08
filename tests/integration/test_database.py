@@ -14,6 +14,7 @@ async def test_get_cached_file_redis_hit():
 
         with patch("tezemoji.infrastructure.db.database.log_cache_stat", AsyncMock()):
             import tezemoji.infrastructure.db.database as db
+
             result = await db.get_cached_file("emoji_123", "gif")
 
         assert result == "file_id_from_redis"
@@ -28,12 +29,15 @@ async def test_get_cached_file_miss():
     mock_pool.acquire.return_value.__aenter__ = AsyncMock(return_value=mock_conn)
     mock_pool.acquire.return_value.__aexit__ = AsyncMock(return_value=False)
 
-    with patch("tezemoji.config.settings.redis_client") as mock_redis, \
-         patch("tezemoji.infrastructure.db.core.get_pool", return_value=mock_pool), \
-         patch("tezemoji.infrastructure.db.database.log_cache_stat", AsyncMock()) as mock_stat:
+    with (
+        patch("tezemoji.config.settings.redis_client") as mock_redis,
+        patch("tezemoji.infrastructure.db.core.get_pool", return_value=mock_pool),
+        patch("tezemoji.infrastructure.db.database.log_cache_stat", AsyncMock()) as mock_stat,
+    ):
         mock_redis.get = AsyncMock(return_value=None)
 
         import tezemoji.infrastructure.db.database as db
+
         result = await db.get_cached_file("unknown_emoji", "gif")
 
     assert result is None
@@ -49,11 +53,14 @@ async def test_save_to_cache_writes_both_layers():
     mock_pool.acquire.return_value.__aenter__ = AsyncMock(return_value=mock_conn)
     mock_pool.acquire.return_value.__aexit__ = AsyncMock(return_value=False)
 
-    with patch("tezemoji.config.settings.redis_client") as mock_redis, \
-         patch("tezemoji.infrastructure.db.core.get_pool", return_value=mock_pool):
+    with (
+        patch("tezemoji.config.settings.redis_client") as mock_redis,
+        patch("tezemoji.infrastructure.db.core.get_pool", return_value=mock_pool),
+    ):
         mock_redis.setex = AsyncMock()
 
         import tezemoji.infrastructure.db.database as db
+
         await db.save_to_cache("emoji_abc", "mp4", "tg_file_id_xyz")
 
     mock_conn.execute.assert_called_once()
@@ -71,6 +78,7 @@ async def test_log_cache_stat_inserts_correct_key():
 
     with patch("tezemoji.infrastructure.db.core.get_pool", return_value=mock_pool):
         import tezemoji.infrastructure.db.database as db
+
         await db.log_cache_stat("hits")
 
     call_args = mock_conn.execute.call_args
@@ -88,6 +96,7 @@ async def test_user_exists_returns_bool():
     with patch("tezemoji.infrastructure.db.core.get_pool", return_value=mock_pool):
         mock_conn.fetchrow = AsyncMock(return_value={"1": 1})
         import tezemoji.infrastructure.db.database as db
+
         assert await db.user_exists(999) is True
 
         mock_conn.fetchrow = AsyncMock(return_value=None)

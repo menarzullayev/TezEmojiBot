@@ -9,6 +9,7 @@ LANGS = ["uz", "ru", "en"]
 
 # ─── strip_html ───────────────────────────────────────────────────────────────
 
+
 def test_strip_html_removes_tags():
     assert strip_html("<b>bold</b>") == "bold"
 
@@ -31,6 +32,7 @@ def test_strip_html_preserves_content():
 
 
 # ─── get_text ─────────────────────────────────────────────────────────────────
+
 
 def test_get_text_returns_string():
     result = get_text("welcome", "uz", bot_username="@TestBot", name="TestUser")
@@ -75,10 +77,24 @@ def test_get_text_processing_format_substitution():
 # ─── Key coverage across all langs ───────────────────────────────────────────
 
 REQUIRED_KEYS = [
-    "welcome", "help", "select_lang", "lang_updated", "select_format",
-    "processing", "done", "error", "error_timeout", "cancelled",
-    "limit_reached", "upgrade_prompt", "premium_plans", "premium_desc",
-    "premium_activated", "premium_status", "premium_line", "free_line",
+    "welcome",
+    "help",
+    "select_lang",
+    "lang_updated",
+    "select_format",
+    "processing",
+    "done",
+    "error",
+    "error_timeout",
+    "cancelled",
+    "limit_reached",
+    "upgrade_prompt",
+    "premium_plans",
+    "premium_desc",
+    "premium_activated",
+    "premium_status",
+    "premium_line",
+    "free_line",
     "stats_user",
 ]
 
@@ -118,6 +134,7 @@ def test_free_line_has_used_and_limit(lang):
 
 
 # ─── get_progress_bar ────────────────────────────────────────────────────────
+
 
 def test_progress_bar_0_percent():
     bar = get_progress_bar(0)

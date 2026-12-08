@@ -23,6 +23,7 @@ logger = structlog.get_logger(__name__)
 
 # ── StickerConverted ──────────────────────────────────────────────────────────
 
+
 async def on_sticker_converted_ad(event: StickerConverted) -> None:
     """Check ad counter — send ad every N downloads."""
     try:
@@ -56,11 +57,13 @@ async def on_sticker_converted_metrics(event: StickerConverted) -> None:
 
 # ── UserRegistered ────────────────────────────────────────────────────────────
 
+
 async def on_user_registered(event: UserRegistered) -> None:
     logger.info("user_registered", user_id=event.user_id, referrer_id=event.referrer_id)
 
 
 # ── ReferralDetected ──────────────────────────────────────────────────────────
+
 
 async def on_referral_detected(event: ReferralDetected) -> None:
     """Add referral and check for milestone rewards."""
@@ -77,11 +80,13 @@ async def on_referral_detected(event: ReferralDetected) -> None:
         if new_count % REFERRAL_MILESTONE == 0:
             bus = get_event_bus()
             days = MONTHS_MAP[1]
-            await bus.publish(ReferralMilestoneReached(
-                referrer_id=event.referrer_id,
-                referral_count=new_count,
-                reward_days=days,
-            ))
+            await bus.publish(
+                ReferralMilestoneReached(
+                    referrer_id=event.referrer_id,
+                    referral_count=new_count,
+                    reward_days=days,
+                )
+            )
             logger.info(
                 "referral_milestone_triggered",
                 referrer_id=event.referrer_id,
@@ -96,6 +101,7 @@ async def on_referral_detected(event: ReferralDetected) -> None:
 
 
 # ── ReferralMilestoneReached ──────────────────────────────────────────────────
+
 
 async def on_referral_milestone(event: ReferralMilestoneReached) -> None:
     """Activate premium for referrer + notify them."""
@@ -137,11 +143,13 @@ async def on_referral_milestone(event: ReferralMilestoneReached) -> None:
 
 # ── PremiumActivated ──────────────────────────────────────────────────────────
 
+
 async def on_premium_activated(event: PremiumActivated) -> None:
     logger.info("premium_activated", user_id=event.user_id, days=event.days, source=event.source)
 
 
 # ── UserBanned / UserUnbanned ─────────────────────────────────────────────────
+
 
 async def on_user_banned(event: UserBanned) -> None:
     """Immediately invalidate ban cache so middleware blocks on next request."""

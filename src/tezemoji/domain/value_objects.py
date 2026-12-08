@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from typing import Dict, Tuple
-
 """Immutable Value Objects — equality by value, not identity.
 
 These encode domain invariants: invalid state cannot be constructed.
@@ -20,6 +18,7 @@ from .exceptions import (
 )
 
 # ── Language ─────────────────────────────────────────────────────────────────
+
 
 class Language(str, Enum):
     UZ = "uz"
@@ -41,13 +40,14 @@ class Language(str, Enum):
 
 # ── SupportedFormat ──────────────────────────────────────────────────────────
 
+
 class SupportedFormat(str, Enum):
-    ZIP  = "zip"
-    TGS  = "tgs"
-    GIF  = "gif"
+    ZIP = "zip"
+    TGS = "tgs"
+    GIF = "gif"
     WEBP = "webp"
-    MP4  = "mp4"
-    PNG  = "png"
+    MP4 = "mp4"
+    PNG = "png"
     APNG = "apng"
     EMOJI = "emoji"
 
@@ -70,6 +70,7 @@ class SupportedFormat(str, Enum):
 
 # ── SubscriptionPlan ─────────────────────────────────────────────────────────
 
+
 @dataclass(frozen=True)
 class SubscriptionPlan:
     key: str
@@ -77,14 +78,14 @@ class SubscriptionPlan:
     days: int
     label: str
 
-    _PLANS: Dict[str, SubscriptionPlan] = None  # type: ignore[assignment]
+    _PLANS: dict[str, SubscriptionPlan] = None  # type: ignore[assignment]
 
     @classmethod
-    def all_plans(cls) -> Dict[str, SubscriptionPlan]:
+    def all_plans(cls) -> dict[str, SubscriptionPlan]:
         return {
-            "monthly":  cls("monthly",  stars=99,  days=30,  label="99 Stars · 1 oy"),
+            "monthly": cls("monthly", stars=99, days=30, label="99 Stars · 1 oy"),
             "halfyear": cls("halfyear", stars=499, days=180, label="499 Stars · 6 oy"),
-            "yearly":   cls("yearly",   stars=899, days=365, label="899 Stars · 1 yil"),
+            "yearly": cls("yearly", stars=899, days=365, label="899 Stars · 1 yil"),
         }
 
     @classmethod
@@ -98,7 +99,7 @@ class SubscriptionPlan:
         return f"premium:{self.key}:{user_id}"
 
     @classmethod
-    def parse_payload(cls, payload: str) -> Tuple[SubscriptionPlan, int]:
+    def parse_payload(cls, payload: str) -> tuple[SubscriptionPlan, int]:
         """Parse 'premium:monthly:123' → (plan, user_id). Raises InvalidSubscriptionPlanError."""
         parts = payload.split(":", 2)
         if len(parts) != 3 or parts[0] != "premium":
@@ -114,6 +115,7 @@ class SubscriptionPlan:
 # ── PromoCode ────────────────────────────────────────────────────────────────
 
 _PROMO_RE = re.compile(r"^TEZ-[A-Z0-9]{6}$")
+
 
 @dataclass(frozen=True)
 class PromoCode:
@@ -134,10 +136,11 @@ class PromoCode:
 
 # ── Quality ──────────────────────────────────────────────────────────────────
 
+
 class RenderQuality(str, Enum):
-    LOW    = "low"
+    LOW = "low"
     MEDIUM = "medium"
-    HIGH   = "high"
+    HIGH = "high"
 
     def pixel_size(self) -> int:
         return {"low": 256, "medium": 512, "high": 1024}[self.value]

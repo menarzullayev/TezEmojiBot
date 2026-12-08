@@ -29,7 +29,11 @@ def sinks(tmp_path, monkeypatch):
         _complete()
         logs = tmp_path / "logs"
         text = "".join(p.read_text(encoding="utf-8") for p in sorted(logs.glob("bot_[0-9]*.log")))
-        lines = [line for p in sorted(logs.glob("bot_json_*.log")) for line in p.read_text(encoding="utf-8").splitlines()]
+        lines = [
+            line
+            for p in sorted(logs.glob("bot_json_*.log"))
+            for line in p.read_text(encoding="utf-8").splitlines()
+        ]
         return console.getvalue(), text, lines
 
     yield read
@@ -63,7 +67,9 @@ def test_levels_per_sink(sinks):
     log.info("info-marker %s", 2)
     log.error("error-marker %s", 3)
     console, text, lines = sinks()
-    assert "dbg-marker" not in console and "info-marker 2" in console and "error-marker 3" in console
+    assert (
+        "dbg-marker" not in console and "info-marker 2" in console and "error-marker 3" in console
+    )
     assert "dbg-marker 1" in text and "info-marker 2" in text and "error-marker 3" in text
     joined = "\n".join(lines)
     assert "dbg-marker" not in joined and "info-marker 2" in joined and "error-marker 3" in joined
@@ -95,7 +101,11 @@ def test_error_store_keeps_errors_only_with_source(sinks):
     logging.getLogger("x").warning("not stored")
     failing_job()
     sinks()
-    (entry,) = [e for e in module.get_recent_errors(50) if "marker" in e["message"] or "stored" in e["message"]]
+    (entry,) = [
+        e
+        for e in module.get_recent_errors(50)
+        if "marker" in e["message"] or "stored" in e["message"]
+    ]
     assert set(entry) == {"time", "level", "message", "module", "function", "line"}
     assert "store-marker 7" in entry["message"]
     # the old handler reported logging internals as the source; the correct source is checked separately

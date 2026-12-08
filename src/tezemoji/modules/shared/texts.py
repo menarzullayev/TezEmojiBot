@@ -4,23 +4,22 @@ import hashlib
 import json
 import re
 from pathlib import Path
-from typing import Dict
 
 _LOCALES_DIR = Path(__file__).resolve().parents[4] / "locales"
 _DEFAULT_LANG = "uz"
 
 # Injected at startup via configure_emoji_map() — zero config dependency in this module
-_EMOJI_TO_ID: Dict[str, str] = {}
+_EMOJI_TO_ID: dict[str, str] = {}
 
 
-def configure_emoji_map(emoji_map: Dict[str, str]) -> None:
+def configure_emoji_map(emoji_map: dict[str, str]) -> None:
     """Inject Premium emoji ID mapping at startup. Call once from bot_app.py:main()."""
     global _EMOJI_TO_ID
     _EMOJI_TO_ID = {k.replace("\ufe0f", ""): v for k, v in emoji_map.items()}
 
 
-def _load_locales() -> Dict[str, Dict[str, str]]:
-    locales: Dict[str, Dict[str, str]] = {}
+def _load_locales() -> dict[str, dict[str, str]]:
+    locales: dict[str, dict[str, str]] = {}
     for path in sorted(_LOCALES_DIR.glob("*.json")):
         lang = path.stem
         with path.open(encoding="utf-8") as f:
@@ -28,7 +27,7 @@ def _load_locales() -> Dict[str, Dict[str, str]]:
     return locales
 
 
-TEXTS: Dict[str, Dict[str, str]] = _load_locales()
+TEXTS: dict[str, dict[str, str]] = _load_locales()
 
 
 def apply_premium_emojis(text: str) -> str:
@@ -40,11 +39,11 @@ def apply_premium_emojis(text: str) -> str:
     """
     if not text:
         return ""
-        
+
     # Split on existing tg-emoji tags so we never double-wrap
     parts = re.split(r"(<tg-emoji[^>]*>.*?</tg-emoji>)", text, flags=re.DOTALL)
     result = []
-    
+
     for part in parts:
         if part.startswith("<tg-emoji"):
             result.append(part)
@@ -54,7 +53,7 @@ def apply_premium_emojis(text: str) -> str:
                 pattern = re.escape(char) + r"\ufe0f?"
                 part = re.sub(pattern, f"<tg-emoji emoji-id='{eid}'>{char}</tg-emoji>", part)
             result.append(part)
-            
+
     return "".join(result)
 
 
@@ -62,14 +61,14 @@ def get_text(key: str, lang: str = _DEFAULT_LANG, **kwargs: object) -> str:
     lang_texts = TEXTS.get(lang, TEXTS[_DEFAULT_LANG])
     # Fallback cascade: Target Lang -> Default Lang -> Slug
     text: str = lang_texts.get(key) or TEXTS[_DEFAULT_LANG].get(key) or key
-    
+
     if kwargs:
         try:
             text = text.format(**kwargs)
         except Exception:
             # If formatting fails (e.g. missing placeholder in translation), fallback to slug
             text = key
-            
+
     return apply_premium_emojis(text)
 
 

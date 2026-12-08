@@ -7,7 +7,6 @@ import random
 import re
 import uuid
 import zipfile
-from typing import List, Optional, Set, Union
 
 import structlog
 from aiogram import Bot, F, Router, types
@@ -60,11 +59,13 @@ logger = structlog.get_logger(__name__)
 
 router = Router()
 
+
 async def get_lang(user_id):
     return await user_repository.get_user_lang(user_id)
 
 
 # ─── /start Command ─────────────────────────────────────────────────────────
+
 
 @router.message(Command("start"))
 async def cmd_start(message: types.Message, bot: Bot, state: FSMContext):
@@ -72,19 +73,21 @@ async def cmd_start(message: types.Message, bot: Bot, state: FSMContext):
     if not message.from_user:
         return
 
-    result = await container.command_bus().dispatch(RegisterUserCommand(
-        user_id=message.from_user.id,
-        username=message.from_user.username,
-        first_name=message.from_user.first_name,
-        raw_start_text=message.text,
-        tg_lang=getattr(message.from_user, "language_code", None),
-    ))
+    result = await container.command_bus().dispatch(
+        RegisterUserCommand(
+            user_id=message.from_user.id,
+            username=message.from_user.username,
+            first_name=message.from_user.first_name,
+            raw_start_text=message.text,
+            tg_lang=getattr(message.from_user, "language_code", None),
+        )
+    )
     is_new = result.is_new
     deep_link = result.deep_link
 
     view = await container.user_service().build_welcome_view(
-        message.from_user.id, 
-        is_new, 
+        message.from_user.id,
+        is_new,
         message.from_user.first_name,
         getattr(message.from_user, "language_code", None),
         deep_link=deep_link,
@@ -111,12 +114,14 @@ async def cmd_start(message: types.Message, bot: Bot, state: FSMContext):
 
 # ─── /lang Command ──────────────────────────────────────────────────────────
 
+
 @router.message(Command("lang"))
 async def cmd_lang(message: types.Message):
     if not message.from_user:
         return
     view = await container.user_service().build_language_selector_view(message.from_user.id)
     await message.answer(view["text"], reply_markup=view["reply_markup"], parse_mode="HTML")
+
 
 @router.callback_query(F.data.startswith("onboard:"))
 async def handle_onboard_lang(callback: CallbackQuery, bot: Bot, state: FSMContext):
@@ -158,8 +163,6 @@ async def handle_pending_lang_lock(message: types.Message):
         pass
 
 
-
-
 @router.callback_query(F.data.startswith("ghost:"))
 async def handle_ghost_btn(callback: CallbackQuery):
     """Secondary nav ghost buttons under the welcome message."""
@@ -186,11 +189,11 @@ async def handle_set_lang(callback: CallbackQuery, bot: Bot, state: FSMContext):
     await user_repository.set_user_lang(uid, new_lang)
     await user_repository.set_lang_confirmed(uid)
     await callback.answer(texts.strip_html(texts.get_text("lang_updated", new_lang)))
-    
+
     # UX: "typing" delay — gives a premium, human-like feel
     await bot.send_chat_action(chat_id=callback.message.chat.id, action=ChatAction.TYPING)
     await asyncio.sleep(random.uniform(0.3, 0.5))
-    
+
     # Sync: Use build_welcome_view to keep UI consistent with onboarding
     view = await container.user_service().build_welcome_view(
         uid, is_new=False, first_name=callback.from_user.first_name
@@ -198,13 +201,14 @@ async def handle_set_lang(callback: CallbackQuery, bot: Bot, state: FSMContext):
     await callback.message.edit_text(
         view["text"],
         reply_markup=container.user_service().ghost_keyboard(new_lang),
-        parse_mode="HTML"
+        parse_mode="HTML",
     )
     await state.set_state(Onboarding.ready)
     logger.info("language_changed", user_id=uid, lang=new_lang)
 
 
 # ─── /help Command ──────────────────────────────────────────────────────────
+
 
 @router.message(Command("help"))
 async def cmd_help(message: types.Message):
@@ -216,12 +220,14 @@ async def cmd_help(message: types.Message):
 
 # ─── /format — Default format ────────────────────────────────────────────────
 
+
 @router.message(Command("format"))
 async def cmd_format(message: types.Message):
     if not message.from_user:
         return
     view = await container.user_service().build_format_view(message.from_user.id)
     await message.answer(view["text"], reply_markup=view["reply_markup"], parse_mode="HTML")
+
 
 @router.callback_query(F.data.startswith("set_fmt:"))
 async def handle_set_format(callback: CallbackQuery):
@@ -236,11 +242,14 @@ async def handle_set_format(callback: CallbackQuery):
     else:
         await user_repository.set_preferred_format(callback.from_user.id, fmt)
         await callback.answer(texts.strip_html(texts.get_text("format_set", lang, fmt=fmt.upper())))
-        await callback.message.edit_text(texts.get_text("format_set", lang, fmt=fmt.upper()), parse_mode="HTML")
+        await callback.message.edit_text(
+            texts.get_text("format_set", lang, fmt=fmt.upper()), parse_mode="HTML"
+        )
     logger.info("default_format_set", user_id=callback.from_user.id, fmt=fmt)
 
 
 # ─── /history Command ────────────────────────────────────────────────────────
+
 
 @router.message(Command("history"))
 async def cmd_history(message: types.Message):
@@ -252,6 +261,7 @@ async def cmd_history(message: types.Message):
 
 # ─── /stats and /mystats Commands ────────────────────────────────────────────
 
+
 @router.message(or_f(Command("stats"), Command("mystats")))
 async def cmd_stats(message: types.Message):
     if not message.from_user:
@@ -261,6 +271,7 @@ async def cmd_stats(message: types.Message):
 
 
 # ─── /invite Command ─────────────────────────────────────────────────────────
+
 
 @router.message(Command("invite"))
 async def cmd_invite(message: types.Message):
@@ -272,12 +283,20 @@ async def cmd_invite(message: types.Message):
 
 # ─── Custom Emoji & Sticker Handlers ────────────────────────────────────────
 
-@router.message(F.text & F.text.regexp(r'(?:https?://)?t\.me/(?:addstickers|addemoji)/([a-zA-Z0-9_]+)', flags=re.IGNORECASE))
+
+@router.message(
+    F.text
+    & F.text.regexp(
+        r"(?:https?://)?t\.me/(?:addstickers|addemoji)/([a-zA-Z0-9_]+)", flags=re.IGNORECASE
+    )
+)
 async def handle_pack_link_msg(message: types.Message, bot: Bot):
     if not message.from_user or not message.text:
         return
 
-    match = re.search(r'(?:https?://)?t\.me/(?:addstickers|addemoji)/([a-zA-Z0-9_]+)', message.text, re.IGNORECASE)
+    match = re.search(
+        r"(?:https?://)?t\.me/(?:addstickers|addemoji)/([a-zA-Z0-9_]+)", message.text, re.IGNORECASE
+    )
     if not match:
         return
 
@@ -292,17 +311,29 @@ async def handle_pack_link_msg(message: types.Message, bot: Bot):
         capped = min(total, config.MAX_PACK_EMOJIS)
         estimated_mb = round(capped * 0.015, 1)  # ~15KB per TGS (average actual size)
 
-        text = texts.get_text("pack_preview", lang,
+        text = texts.get_text(
+            "pack_preview",
+            lang,
             name=sticker_set.title,
             count=total,
             size=estimated_mb,
         )
-        kb = InlineKeyboardMarkup(inline_keyboard=[[
-            InlineKeyboardButton(text=texts.get_text("pack_confirm", lang),    callback_data=f"pack:{set_name}",
-                                 icon_custom_emoji_id=config.EMOJI_TO_ID["✅"]),
-            InlineKeyboardButton(text=texts.get_text("pack_cancel_btn", lang), callback_data="pack_cancel",
-                                 icon_custom_emoji_id=config.EMOJI_TO_ID["❌"]),
-        ]])
+        kb = InlineKeyboardMarkup(
+            inline_keyboard=[
+                [
+                    InlineKeyboardButton(
+                        text=texts.get_text("pack_confirm", lang),
+                        callback_data=f"pack:{set_name}",
+                        icon_custom_emoji_id=config.EMOJI_TO_ID["✅"],
+                    ),
+                    InlineKeyboardButton(
+                        text=texts.get_text("pack_cancel_btn", lang),
+                        callback_data="pack_cancel",
+                        icon_custom_emoji_id=config.EMOJI_TO_ID["❌"],
+                    ),
+                ]
+            ]
+        )
         await message.answer(text, reply_markup=kb, parse_mode="HTML")
     except Exception as e:
         logger.error("pack_link_preview_failed", error=str(e))
@@ -326,8 +357,8 @@ async def handle_custom_emoji_msg(message: types.Message, bot: Bot):
     preferred_fmt = await user_repository.get_preferred_format(message.from_user.id)
 
     # Deduplicate emoji IDs (bir xabarda 🌐🌐 → faqat bitta)
-    seen: Set[str] = set()
-    unique: List[str] = []
+    seen: set[str] = set()
+    unique: list[str] = []
     for e in custom_emojis:
         if e.custom_emoji_id and e.custom_emoji_id not in seen:
             seen.add(e.custom_emoji_id)
@@ -348,26 +379,38 @@ async def handle_custom_emoji_msg(message: types.Message, bot: Bot):
         await analytics_repository.log_emoji_usage(emoji_id)
         set_name = getattr(sticker, "set_name", None)
         stype = "tgs" if sticker.is_animated else ("webm" if sticker.is_video else "static_webp")
-        await show_format_selection(message, sticker, emoji_id, lang,
-                                    sticker_type=stype, set_name=set_name, preferred_fmt=preferred_fmt)
+        await show_format_selection(
+            message,
+            sticker,
+            emoji_id,
+            lang,
+            sticker_type=stype,
+            set_name=set_name,
+            preferred_fmt=preferred_fmt,
+        )
         return
 
     # ── Bir nechta emoji → batch mode ───────────────────────────────────────
     emojis_data = []
     for emoji_id, sticker in zip(unique, sticker_list, strict=False):
         await analytics_repository.log_emoji_usage(emoji_id)
-        await user_repository.save_file_info(emoji_id, sticker.file_id, getattr(sticker, "set_name", None))
+        await user_repository.save_file_info(
+            emoji_id, sticker.file_id, getattr(sticker, "set_name", None)
+        )
         stype = "tgs" if sticker.is_animated else ("webm" if sticker.is_video else "static_webp")
-        emojis_data.append({
-            "id": emoji_id,
-            "file_id": sticker.file_id,
-            "sticker_type": stype,
-            "set_name": getattr(sticker, "set_name", None),
-        })
+        emojis_data.append(
+            {
+                "id": emoji_id,
+                "file_id": sticker.file_id,
+                "sticker_type": stype,
+                "set_name": getattr(sticker, "set_name", None),
+            }
+        )
 
     batch_uuid = uuid.uuid4().hex  # 32 hex chars, callback safe (≤64 bytes)
     await config.redis_client.setex(
-        f"batch:{batch_uuid}", 3600,
+        f"batch:{batch_uuid}",
+        3600,
         json.dumps({"emojis": emojis_data}),
     )
 
@@ -425,9 +468,9 @@ async def handle_batch_format(callback: CallbackQuery):
     quality = await _get_quality(callback.from_user.id)
     for emoji_info in emojis:
         sticker_id = emoji_info["id"]
-        file_id    = emoji_info["file_id"]
-        set_name   = emoji_info.get("set_name")
-        stype      = emoji_info.get("sticker_type", "tgs")
+        file_id = emoji_info["file_id"]
+        set_name = emoji_info.get("set_name")
+        stype = emoji_info.get("sticker_type", "tgs")
 
         status_msg = await callback.message.answer(
             texts.get_text("processing", lang, progress_bar=texts.get_progress_bar(10), percent=10),
@@ -438,7 +481,9 @@ async def handle_batch_format(callback: CallbackQuery):
             formats_to_do = resolve_output_formats(stype, fmt)
             idem_key = make_key(callback.from_user.id, sticker_id, fmt)
             if not await check_and_reserve(config.redis_client, idem_key):
-                await status_msg.edit_text(texts.get_text("processing_shared", lang), parse_mode="HTML")
+                await status_msg.edit_text(
+                    texts.get_text("processing_shared", lang), parse_mode="HTML"
+                )
                 continue
 
             container.task_queue().enqueue_sticker(
@@ -490,9 +535,15 @@ async def handle_sticker_msg(message: types.Message):
     else:
         stype = "static_webp"
 
-    await show_format_selection(message, sticker, sticker.file_unique_id, lang,
-                                sticker_type=stype, set_name=sticker.set_name,
-                                preferred_fmt=preferred_fmt)
+    await show_format_selection(
+        message,
+        sticker,
+        sticker.file_unique_id,
+        lang,
+        sticker_type=stype,
+        set_name=sticker.set_name,
+        preferred_fmt=preferred_fmt,
+    )
 
 
 @router.message(or_f(F.video, F.animation, F.document.mime_type.startswith("video/")))
@@ -502,7 +553,7 @@ async def handle_video_msg(message: types.Message):
     logger.info("video_received", user_id=message.from_user.id)
     lang = await get_lang(message.from_user.id)
 
-    file_obj: Union[Video, Animation, Document]
+    file_obj: Video | Animation | Document
     if message.video:
         file_obj = message.video
     elif message.animation:
@@ -513,8 +564,10 @@ async def handle_video_msg(message: types.Message):
         return
 
     status_msg = await message.answer(
-        texts.get_text("processing_video", lang, progress_bar=texts.get_progress_bar(10), percent=10),
-        parse_mode="HTML"
+        texts.get_text(
+            "processing_video", lang, progress_bar=texts.get_progress_bar(10), percent=10
+        ),
+        parse_mode="HTML",
     )
 
     try:
@@ -528,21 +581,30 @@ async def handle_video_msg(message: types.Message):
 
 # ─── /quality — Sifat tanlash ────────────────────────────────────────────────
 
+
 @router.message(Command("quality"))
 async def cmd_quality(message: types.Message):
     if not message.from_user:
         return
     lang = await get_lang(message.from_user.id)
     current = await _get_quality(message.from_user.id)
-    kb = InlineKeyboardMarkup(inline_keyboard=[
-        [
-            InlineKeyboardButton(text=texts.get_text("quality_low", lang),    callback_data="quality:low"),
-            InlineKeyboardButton(text=texts.get_text("quality_medium", lang), callback_data="quality:medium"),
-        ],
-        [
-            InlineKeyboardButton(text=texts.get_text("quality_high", lang), callback_data="quality:high"),
-        ],
-    ])
+    kb = InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text=texts.get_text("quality_low", lang), callback_data="quality:low"
+                ),
+                InlineKeyboardButton(
+                    text=texts.get_text("quality_medium", lang), callback_data="quality:medium"
+                ),
+            ],
+            [
+                InlineKeyboardButton(
+                    text=texts.get_text("quality_high", lang), callback_data="quality:high"
+                ),
+            ],
+        ]
+    )
     await message.answer(
         texts.get_text("select_quality", lang) + f"\n\n<b>Joriy:</b> {current}",
         reply_markup=kb,
@@ -560,7 +622,9 @@ async def handle_set_quality(callback: CallbackQuery):
         return
     lang = await get_lang(callback.from_user.id)
     await config.redis_client.set(f"quality:{callback.from_user.id}", quality, ex=86400 * 365)
-    await callback.answer(texts.strip_html(texts.get_text("quality_set", lang, quality=quality.upper())))
+    await callback.answer(
+        texts.strip_html(texts.get_text("quality_set", lang, quality=quality.upper()))
+    )
     if isinstance(callback.message, types.Message):
         await callback.message.edit_text(
             texts.get_text("quality_set", lang, quality=quality.upper()),
@@ -583,7 +647,6 @@ async def _get_quality(user_id: int) -> str:
 
 
 # ─── /tosticker — Rasm → Stiker ──────────────────────────────────────────────
-
 
 
 @router.message(Command("tosticker"))
@@ -612,11 +675,12 @@ async def cmd_tosticker_receive(message: types.Message, bot: Bot, state: FSMCont
     quality = await _get_quality(message.from_user.id)
 
     from tezemoji.modules.processing.infrastructure.processor import QUALITY_SIZES
+
     size = QUALITY_SIZES.get(quality, 512)
 
     workspace = create_workspace()
     try:
-        file_obj: Union[PhotoSize, Document]
+        file_obj: PhotoSize | Document
         if message.photo:
             file_obj = message.photo[-1]
         elif message.document:
@@ -637,21 +701,30 @@ async def cmd_tosticker_receive(message: types.Message, bot: Bot, state: FSMCont
             get_branded_filename,
             image_to_sticker,
         )
+
         out_path = os.path.join(workspace, get_branded_filename("sticker", "webp"))
         loop = asyncio.get_running_loop()
         ok = await loop.run_in_executor(None, image_to_sticker, raw_path, out_path, size)
 
         if ok and os.path.exists(out_path):
             caption = texts.get_text("img_to_sticker_done", lang)
-            await bot.send_document(message.chat.id, FSInputFile(out_path, filename="sticker.webp"), caption=caption, parse_mode="HTML")
+            await bot.send_document(
+                message.chat.id,
+                FSInputFile(out_path, filename="sticker.webp"),
+                caption=caption,
+                parse_mode="HTML",
+            )
             await status_msg.edit_text(texts.get_text("done", lang), parse_mode="HTML")
         else:
-            await status_msg.edit_text(texts.get_text("img_to_sticker_error", lang), parse_mode="HTML")
+            await status_msg.edit_text(
+                texts.get_text("img_to_sticker_error", lang), parse_mode="HTML"
+            )
     except Exception as e:
         logger.error("to_sticker_failed", error=str(e))
         await message.answer(texts.get_text("error", lang, error=str(e)[:100]), parse_mode="HTML")
     finally:
         import shutil as _shutil
+
         if os.path.exists(workspace):
             _shutil.rmtree(workspace)
 
@@ -674,20 +747,25 @@ async def handle_any_msg(message: types.Message):
 
 # ─── Format Selection Keyboard ───────────────────────────────────────────────
 
+
 async def show_format_selection(
     message: types.Message,
     sticker,
     sticker_id: str,
     lang: str,
     sticker_type: str = "tgs",
-    set_name: Optional[str] = None,
-    preferred_fmt: Optional[str] = None,
+    set_name: str | None = None,
+    preferred_fmt: str | None = None,
 ):
     await asyncio.gather(
-        user_repository.save_file_info(sticker_id, sticker.file_id, getattr(sticker, "set_name", None)),
+        user_repository.save_file_info(
+            sticker_id, sticker.file_id, getattr(sticker, "set_name", None)
+        ),
         config.redis_client.setex(f"stype:{sticker_id}", 86400, sticker_type),
     )
-    view = container.user_service().build_format_selection_view(lang, sticker_id, sticker_type, set_name, preferred_fmt)
+    view = container.user_service().build_format_selection_view(
+        lang, sticker_id, sticker_type, set_name, preferred_fmt
+    )
     try:
         await message.reply(view["text"], reply_markup=view["reply_markup"], parse_mode="HTML")
     except Exception as e:
@@ -700,6 +778,7 @@ async def show_format_selection(
 
 
 # ─── Format Selection Callback ──────────────────────────────────────────────
+
 
 @router.callback_query(F.data.startswith("fmt:"))
 async def handle_format_selection(callback: CallbackQuery, bot: Bot):
@@ -757,7 +836,9 @@ async def handle_format_selection(callback: CallbackQuery, bot: Bot):
     if fmt != "all":
         cached_id, cache_source = await cache_repository.get_cached_file(sticker_id, fmt)
         is_hit = cache_source in {"redis", "db"}
-        cache_ops_total.labels(layer=cache_source or "miss", result="hit" if is_hit else "miss").inc()
+        cache_ops_total.labels(
+            layer=cache_source or "miss", result="hit" if is_hit else "miss"
+        ).inc()
         await cache_repository.log_cache_stat("hits" if is_hit else "misses")
         if cached_id:
             logger.info("cache_hit", output_format=fmt, sticker_id=sticker_id)
@@ -798,14 +879,19 @@ async def handle_cancel(callback: CallbackQuery):
 
 # ─── Core Processing ─────────────────────────────────────────────────────────
 
+
 async def process_selected_format(callback, fmt, file_id, sticker_id, lang, set_name=None):
-    cancel_kb = InlineKeyboardMarkup(inline_keyboard=[[
-        InlineKeyboardButton(
-            text=texts.get_text("cancel", lang),
-            callback_data="cancel_proc",
-            icon_custom_emoji_id=config.EMOJI_TO_ID.get("❌")
-        )
-    ]])
+    cancel_kb = InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text=texts.get_text("cancel", lang),
+                    callback_data="cancel_proc",
+                    icon_custom_emoji_id=config.EMOJI_TO_ID.get("❌"),
+                )
+            ]
+        ]
+    )
 
     status_msg = await callback.message.edit_text(
         texts.get_text("processing", lang, progress_bar=texts.get_progress_bar(10), percent=10),
@@ -861,6 +947,7 @@ async def process_selected_format(callback, fmt, file_id, sticker_id, lang, set_
 
 # ─── Pack Preview & Download ─────────────────────────────────────────────────
 
+
 @router.callback_query(F.data.startswith("pack_preview:"))
 async def handle_pack_preview(callback: CallbackQuery, bot: Bot):
     if not callback.data or not isinstance(callback.message, types.Message):
@@ -875,21 +962,35 @@ async def handle_pack_preview(callback: CallbackQuery, bot: Bot):
         capped = min(total, config.MAX_PACK_EMOJIS)
         estimated_mb = round(capped * 0.015, 1)  # ~15KB per TGS (average actual size)
 
-        text = texts.get_text("pack_preview", lang,
+        text = texts.get_text(
+            "pack_preview",
+            lang,
             name=sticker_set.title,
             count=total,
             size=estimated_mb,
         )
-        kb = InlineKeyboardMarkup(inline_keyboard=[[
-            InlineKeyboardButton(text=texts.get_text("pack_confirm", lang),    callback_data=f"pack:{set_name}",
-                                 icon_custom_emoji_id=config.EMOJI_TO_ID["✅"]),
-            InlineKeyboardButton(text=texts.get_text("pack_cancel_btn", lang), callback_data="pack_cancel",
-                                 icon_custom_emoji_id=config.EMOJI_TO_ID["❌"]),
-        ]])
+        kb = InlineKeyboardMarkup(
+            inline_keyboard=[
+                [
+                    InlineKeyboardButton(
+                        text=texts.get_text("pack_confirm", lang),
+                        callback_data=f"pack:{set_name}",
+                        icon_custom_emoji_id=config.EMOJI_TO_ID["✅"],
+                    ),
+                    InlineKeyboardButton(
+                        text=texts.get_text("pack_cancel_btn", lang),
+                        callback_data="pack_cancel",
+                        icon_custom_emoji_id=config.EMOJI_TO_ID["❌"],
+                    ),
+                ]
+            ]
+        )
         await callback.message.answer(text, reply_markup=kb, parse_mode="HTML")
     except Exception as e:
         logger.error("pack_preview_failed", error=str(e))
-        await callback.message.answer(texts.get_text("error", lang, error=str(e)), parse_mode="HTML")
+        await callback.message.answer(
+            texts.get_text("error", lang, error=str(e)), parse_mode="HTML"
+        )
 
 
 @router.callback_query(F.data == "pack_cancel")
@@ -910,8 +1011,7 @@ async def handle_pack_download(callback: CallbackQuery, bot: Bot):
     sticker_set = await bot.get_sticker_set(name=set_name)
     total = min(len(sticker_set.stickers), config.MAX_PACK_EMOJIS)
     status_msg = await callback.message.answer(
-        texts.get_text("pack_loading", lang, current=0, total=total),
-        parse_mode="HTML"
+        texts.get_text("pack_loading", lang, current=0, total=total), parse_mode="HTML"
     )
 
     workspace = create_workspace()
@@ -919,7 +1019,7 @@ async def handle_pack_download(callback: CallbackQuery, bot: Bot):
 
     try:
         with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zipf:
-            for i, sticker in enumerate(sticker_set.stickers[:config.MAX_PACK_EMOJIS]):
+            for i, sticker in enumerate(sticker_set.stickers[: config.MAX_PACK_EMOJIS]):
                 st_p = os.path.join(workspace, f"{sticker.file_unique_id}.tgs")
                 file = await bot.get_file(sticker.file_id)
                 await bot.download_file(file.file_path or "", st_p)
@@ -929,7 +1029,7 @@ async def handle_pack_download(callback: CallbackQuery, bot: Bot):
                     try:
                         await status_msg.edit_text(
                             texts.get_text("pack_loading", lang, current=i, total=total),
-                            parse_mode="HTML"
+                            parse_mode="HTML",
                         )
                     except Exception:
                         pass
@@ -971,6 +1071,7 @@ async def handle_text_fallback(message: types.Message):
 
 # ─── Inline Mode ────────────────────────────────────────────────────────────
 
+
 @router.inline_query()
 async def handle_inline_query(inline_query: InlineQuery):
     bot_username = config.BOT_USERNAME.lstrip("@")
@@ -988,7 +1089,7 @@ async def handle_inline_query(inline_query: InlineQuery):
                     f"👉 @{bot_username}"
                 ),
                 parse_mode="HTML",
-            )
+            ),
         )
     ]
     await inline_query.answer(results, cache_time=3600)  # type: ignore[arg-type]

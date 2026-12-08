@@ -25,26 +25,34 @@ async def client(aiohttp_client):
 
 # ── Middleware: Request-ID ─────────────────────────────────────────────────────
 
+
 class TestRequestIDMiddleware:
     async def test_response_has_request_id(self, client):
-        with patch("tezemoji.infrastructure.api.v1.routes.get_pool", return_value=None), \
-             patch("tezemoji.config.settings.API_KEY", ""):
+        with (
+            patch("tezemoji.infrastructure.api.v1.routes.get_pool", return_value=None),
+            patch("tezemoji.config.settings.API_KEY", ""),
+        ):
             resp = await client.get("/api/v1/health")
         assert "X-Request-ID" in resp.headers
 
     async def test_echoes_provided_request_id(self, client):
-        with patch("tezemoji.infrastructure.api.v1.routes.get_pool", return_value=None), \
-             patch("tezemoji.config.settings.API_KEY", ""):
+        with (
+            patch("tezemoji.infrastructure.api.v1.routes.get_pool", return_value=None),
+            patch("tezemoji.config.settings.API_KEY", ""),
+        ):
             resp = await client.get("/api/v1/health", headers={"X-Request-ID": "my-id-123"})
         assert resp.headers["X-Request-ID"] == "my-id-123"
 
 
 # ── Middleware: Auth ───────────────────────────────────────────────────────────
 
+
 class TestAuthMiddleware:
     async def test_public_health_no_key_needed(self, client):
-        with patch("tezemoji.infrastructure.api.v1.routes.get_pool", return_value=None), \
-             patch("tezemoji.config.settings.API_KEY", "secret"):
+        with (
+            patch("tezemoji.infrastructure.api.v1.routes.get_pool", return_value=None),
+            patch("tezemoji.config.settings.API_KEY", "secret"),
+        ):
             resp = await client.get("/api/v1/health")
         assert resp.status != 401
 
@@ -65,9 +73,11 @@ class TestAuthMiddleware:
         mock_pool.acquire.return_value.__aenter__ = AsyncMock(return_value=mock_conn)
         mock_pool.acquire.return_value.__aexit__ = AsyncMock(return_value=False)
 
-        with patch("tezemoji.infrastructure.api.v1.routes.get_pool", return_value=mock_pool), \
-             patch("tezemoji.config.settings.API_KEY", "secret"), \
-             patch("tezemoji.config.settings.redis_client") as mock_redis:
+        with (
+            patch("tezemoji.infrastructure.api.v1.routes.get_pool", return_value=mock_pool),
+            patch("tezemoji.config.settings.API_KEY", "secret"),
+            patch("tezemoji.config.settings.redis_client") as mock_redis,
+        ):
             mock_redis.info = AsyncMock(return_value={"used_memory_human": "1M"})
             resp = await client.get("/api/v1/stats", headers={"X-API-Key": "secret"})
         assert resp.status == 200
@@ -79,9 +89,11 @@ class TestAuthMiddleware:
         mock_pool.acquire.return_value.__aenter__ = AsyncMock(return_value=mock_conn)
         mock_pool.acquire.return_value.__aexit__ = AsyncMock(return_value=False)
 
-        with patch("tezemoji.infrastructure.api.v1.routes.get_pool", return_value=mock_pool), \
-             patch("tezemoji.config.settings.API_KEY", ""), \
-             patch("tezemoji.config.settings.redis_client") as mock_redis:
+        with (
+            patch("tezemoji.infrastructure.api.v1.routes.get_pool", return_value=mock_pool),
+            patch("tezemoji.config.settings.API_KEY", ""),
+            patch("tezemoji.config.settings.redis_client") as mock_redis,
+        ):
             mock_redis.info = AsyncMock(return_value={"used_memory_human": "1M"})
             resp = await client.get("/api/v1/stats")
         assert resp.status == 200
@@ -89,17 +101,21 @@ class TestAuthMiddleware:
 
 # ── Middleware: Rate Limit ─────────────────────────────────────────────────────
 
+
 class TestRateLimitMiddleware:
     async def test_too_many_requests_returns_429(self, client):
         import time
 
         from tezemoji.infrastructure.api import middleware as mw
+
         now = time.monotonic()
         # aiohttp TestClient connects from 127.0.0.1
         _rate_counters["127.0.0.1"] = [now] * mw._RATE_LIMIT
 
-        with patch("tezemoji.infrastructure.api.v1.routes.get_pool", return_value=None), \
-             patch("tezemoji.config.settings.API_KEY", ""):
+        with (
+            patch("tezemoji.infrastructure.api.v1.routes.get_pool", return_value=None),
+            patch("tezemoji.config.settings.API_KEY", ""),
+        ):
             resp = await client.get("/api/v1/health")
         assert resp.status == 429
         body = await resp.json()
@@ -108,12 +124,15 @@ class TestRateLimitMiddleware:
 
 # ── v1 Routes ─────────────────────────────────────────────────────────────────
 
+
 class TestV1Routes:
     async def test_health_ok(self, client):
         mock_pool = MagicMock()
-        with patch("tezemoji.infrastructure.api.v1.routes.get_pool", return_value=mock_pool), \
-             patch("tezemoji.config.settings.API_KEY", ""), \
-             patch("tezemoji.config.settings.redis_client") as mock_redis:
+        with (
+            patch("tezemoji.infrastructure.api.v1.routes.get_pool", return_value=mock_pool),
+            patch("tezemoji.config.settings.API_KEY", ""),
+            patch("tezemoji.config.settings.redis_client") as mock_redis,
+        ):
             mock_redis.ping = AsyncMock()
             resp = await client.get("/api/v1/health")
         assert resp.status == 200
@@ -122,8 +141,10 @@ class TestV1Routes:
         assert body["data"]["status"] == "ok"
 
     async def test_health_reports_db_false_when_pool_none(self, client):
-        with patch("tezemoji.infrastructure.api.v1.routes.get_pool", return_value=None), \
-             patch("tezemoji.config.settings.API_KEY", ""):
+        with (
+            patch("tezemoji.infrastructure.api.v1.routes.get_pool", return_value=None),
+            patch("tezemoji.config.settings.API_KEY", ""),
+        ):
             resp = await client.get("/api/v1/health")
         body = await resp.json()
         # db must be reported as down; redis may be up or down in test env
@@ -138,8 +159,10 @@ class TestV1Routes:
         assert body["api_version"] == "v1"
 
     async def test_user_not_found(self, client):
-        with patch("tezemoji.config.settings.API_KEY", ""), \
-             patch("tezemoji.infrastructure.api.v1.routes.user_repository") as mock_repo:
+        with (
+            patch("tezemoji.config.settings.API_KEY", ""),
+            patch("tezemoji.infrastructure.api.v1.routes.user_repository") as mock_repo,
+        ):
             mock_repo.user_exists = AsyncMock(return_value=False)
             resp = await client.get("/api/v1/users/999")
         assert resp.status == 404
@@ -152,12 +175,15 @@ class TestV1Routes:
 
 # ── v2 Routes ─────────────────────────────────────────────────────────────────
 
+
 class TestV2Routes:
     async def test_health_v2_has_components(self, client):
         mock_pool = MagicMock()
-        with patch("tezemoji.infrastructure.api.v2.routes.get_pool", return_value=mock_pool), \
-             patch("tezemoji.config.settings.API_KEY", ""), \
-             patch("tezemoji.config.settings.redis_client") as mock_redis:
+        with (
+            patch("tezemoji.infrastructure.api.v2.routes.get_pool", return_value=mock_pool),
+            patch("tezemoji.config.settings.API_KEY", ""),
+            patch("tezemoji.config.settings.redis_client") as mock_redis,
+        ):
             mock_redis.ping = AsyncMock()
             mock_redis.info = AsyncMock(return_value={"used_memory_human": "2M"})
             resp = await client.get("/api/v2/health")
@@ -169,9 +195,11 @@ class TestV2Routes:
         assert "uptime_seconds" in data
 
     async def test_v2_error_has_code(self, client):
-        with patch("tezemoji.config.settings.API_KEY", ""), \
-             patch("tezemoji.infrastructure.api.v2.routes.get_pool", return_value=None), \
-             patch("tezemoji.config.settings.redis_client") as mock_redis:
+        with (
+            patch("tezemoji.config.settings.API_KEY", ""),
+            patch("tezemoji.infrastructure.api.v2.routes.get_pool", return_value=None),
+            patch("tezemoji.config.settings.redis_client") as mock_redis,
+        ):
             mock_redis.ping = AsyncMock(side_effect=Exception("down"))
             resp = await client.get("/api/v2/stats")
         assert resp.status == 503
@@ -181,10 +209,12 @@ class TestV2Routes:
     async def test_v1_v2_isolated(self, client):
         """v1 and v2 health both reachable independently."""
         mock_pool = MagicMock()
-        with patch("tezemoji.infrastructure.api.v1.routes.get_pool", return_value=mock_pool), \
-             patch("tezemoji.infrastructure.api.v2.routes.get_pool", return_value=mock_pool), \
-             patch("tezemoji.config.settings.API_KEY", ""), \
-             patch("tezemoji.config.settings.redis_client") as mock_redis:
+        with (
+            patch("tezemoji.infrastructure.api.v1.routes.get_pool", return_value=mock_pool),
+            patch("tezemoji.infrastructure.api.v2.routes.get_pool", return_value=mock_pool),
+            patch("tezemoji.config.settings.API_KEY", ""),
+            patch("tezemoji.config.settings.redis_client") as mock_redis,
+        ):
             mock_redis.ping = AsyncMock()
             mock_redis.info = AsyncMock(return_value={"used_memory_human": "1M"})
             r1 = await client.get("/api/v1/health")
@@ -199,11 +229,14 @@ class TestV2Routes:
 
 # ── Response Envelope ─────────────────────────────────────────────────────────
 
+
 class TestResponseEnvelope:
     async def test_all_responses_have_api_version_and_request_id(self, client):
-        with patch("tezemoji.infrastructure.api.v1.routes.get_pool", return_value=None), \
-             patch("tezemoji.config.settings.API_KEY", ""), \
-             patch("tezemoji.config.settings.redis_client") as mock_redis:
+        with (
+            patch("tezemoji.infrastructure.api.v1.routes.get_pool", return_value=None),
+            patch("tezemoji.config.settings.API_KEY", ""),
+            patch("tezemoji.config.settings.redis_client") as mock_redis,
+        ):
             mock_redis.ping = AsyncMock(side_effect=Exception("down"))
             resp = await client.get("/api/v1/health")
         body = await resp.json()

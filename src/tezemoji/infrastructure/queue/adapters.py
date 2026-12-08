@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from typing import List, Optional
-
 
 class CeleryTaskQueueAdapter:
     """Wraps Celery task dispatch calls behind the ITaskQueue port.
@@ -16,18 +14,28 @@ class CeleryTaskQueueAdapter:
         msg_id: int,
         file_id: str,
         sticker_type: str,
-        formats: List[str],
+        formats: list[str],
         sticker_id: str,
         lang: str,
-        set_name: Optional[str],
+        set_name: str | None,
         show_reselect: bool,
         quality: str,
         idem_key: str,
     ) -> None:
         from tezemoji.runtime.tasks import process_sticker_task
+
         process_sticker_task.delay(
-            chat_id, msg_id, file_id, sticker_type, formats,
-            sticker_id, lang, set_name, show_reselect, quality, idem_key,
+            chat_id,
+            msg_id,
+            file_id,
+            sticker_type,
+            formats,
+            sticker_id,
+            lang,
+            set_name,
+            show_reselect,
+            quality,
+            idem_key,
         )
 
     def enqueue_video(
@@ -38,4 +46,5 @@ class CeleryTaskQueueAdapter:
         lang: str,
     ) -> None:
         from tezemoji.runtime.tasks import process_video_to_webm_task
+
         process_video_to_webm_task.delay(chat_id, msg_id, file_id, lang)

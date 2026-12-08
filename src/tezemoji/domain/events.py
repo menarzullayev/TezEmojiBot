@@ -9,7 +9,6 @@ or event bus subscribers. No infrastructure imports.
 
 import datetime
 from dataclasses import dataclass, field
-from typing import Optional
 
 
 def _now() -> datetime.datetime:
@@ -19,13 +18,14 @@ def _now() -> datetime.datetime:
 @dataclass(frozen=True)
 class DomainEvent:
     """Base class for all domain events."""
+
     pass
 
 
 @dataclass(frozen=True)
 class UserRegistered(DomainEvent):
     user_id: int
-    referrer_id: Optional[int] = None
+    referrer_id: int | None = None
     occurred_at: datetime.datetime = field(default_factory=_now, compare=False)
 
 
