@@ -61,4 +61,5 @@ class QueryBus:
         handler = self._handlers.get(type(query))
         if handler is None:
             raise LookupError(f"No handler registered for {type(query).__name__}")
-        return await handler.handle(query)
+        result: _R = await handler.handle(query)
+        return result

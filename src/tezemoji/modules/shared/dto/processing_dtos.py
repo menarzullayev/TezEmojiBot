@@ -10,7 +10,7 @@ class StickerConversionDTO:
     sticker_id: str
     sticker_type: str
     raw_path: str
-    formats: list = field(default_factory=list, compare=False, hash=False)
+    formats: list[str] = field(default_factory=list, compare=False, hash=False)
     workspace: str = ""
     lang: str = "uz"
     set_name: str | None = None
@@ -23,4 +23,4 @@ class StickerConversionDTO:
 class ConversionResultDTO:
     ok: bool
     sticker_id: str
-    formats_done: list = field(default_factory=list, compare=False, hash=False)
+    formats_done: list[str] = field(default_factory=list, compare=False, hash=False)

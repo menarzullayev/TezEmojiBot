@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import Any
 
 
 @dataclass(frozen=True)
@@ -21,8 +22,8 @@ class BanUserDTO:
 class BroadcastPayloadDTO:
     type: str
     text: str
-    entities: list = field(default_factory=list, compare=False, hash=False)
-    buttons: list = field(default_factory=list, compare=False, hash=False)
+    entities: list[Any] = field(default_factory=list, compare=False, hash=False)
+    buttons: list[Any] = field(default_factory=list, compare=False, hash=False)
     file_id: str | None = None
     lang: str | None = None
 
