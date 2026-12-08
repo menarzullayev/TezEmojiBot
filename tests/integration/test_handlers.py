@@ -65,13 +65,16 @@ async def test_start_new_user_calls_upsert_and_shows_lang_keyboard():
     mock_repo.add_referral.return_value = False
 
     from tezemoji.infrastructure.container import container
+    from tezemoji.modules.users.application.user_service import UserService
 
     mock_bus = AsyncMock()
     mock_bus.dispatch.return_value = MagicMock(is_new=True, deep_link={"type": None})
 
+    # container.user_service is a Singleton: override it, or an earlier test's real repo wins.
     with (
         container.user_repo.override(mock_repo),
         container.command_bus.override(mock_bus),
+        container.user_service.override(UserService(mock_repo, AsyncMock())),
         patch("tezemoji.presentation.bot.handlers.user.user_repository", mock_repo),
     ):
         await cmd_start(msg, bot, AsyncMock())
