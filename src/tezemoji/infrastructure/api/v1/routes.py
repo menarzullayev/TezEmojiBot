@@ -6,6 +6,7 @@ from __future__ import annotations
 from aiohttp import web
 
 from tezemoji.config import settings as config
+from tezemoji.infrastructure.api.middleware import REQUEST_ID_KEY
 from tezemoji.infrastructure.db.core import get_pool
 from tezemoji.infrastructure.db.repositories import user_repository
 
@@ -14,7 +15,7 @@ def _ok(data: object, request: web.Request) -> web.Response:
     return web.json_response(
         {
             "api_version": "v1",
-            "request_id": request.get("request_id", ""),
+            "request_id": request.get(REQUEST_ID_KEY, ""),
             "data": data,
         }
     )
@@ -24,7 +25,7 @@ def _err(message: str, status: int, request: web.Request) -> web.Response:
     return web.json_response(
         {
             "api_version": "v1",
-            "request_id": request.get("request_id", ""),
+            "request_id": request.get(REQUEST_ID_KEY, ""),
             "error": message,
         },
         status=status,

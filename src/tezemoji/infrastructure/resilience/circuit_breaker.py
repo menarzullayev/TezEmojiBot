@@ -3,6 +3,7 @@ from __future__ import annotations
 """Circuit breaker + exponential backoff retry pattern."""
 
 import asyncio
+import inspect
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -188,6 +189,6 @@ def with_circuit_breaker(
             breaker.record_failure()
             raise RetryExhaustedError(name, retries, last_error)
 
-        return async_wrapper if asyncio.iscoroutinefunction(func) else sync_wrapper
+        return async_wrapper if inspect.iscoroutinefunction(func) else sync_wrapper
 
     return decorator

@@ -15,6 +15,10 @@ logger = structlog.get_logger(__name__)
 
 Handler = Callable[[web.Request], Awaitable[web.StreamResponse]]
 
+# Typed request keys (aiohttp: RequestKey for request-level data; AppKey is for Application).
+REQUEST_ID_KEY = web.RequestKey("request_id", str)
+START_TIME_KEY = web.RequestKey("start_time", float)
+
 # Routes that require no API key
 _PUBLIC_PATHS = {"/api/v1/health", "/api/v2/health"}
 
@@ -22,11 +26,11 @@ _PUBLIC_PATHS = {"/api/v1/health", "/api/v2/health"}
 @web.middleware
 async def request_id_middleware(request: web.Request, handler: Handler) -> web.StreamResponse:
     request_id = request.headers.get("X-Request-ID") or str(uuid.uuid4())
-    request["request_id"] = request_id
-    request["start_time"] = time.monotonic()
+    request[REQUEST_ID_KEY] = request_id
+    request[START_TIME_KEY] = time.monotonic()
     response = await handler(request)
     response.headers["X-Request-ID"] = request_id
-    elapsed_ms = round((time.monotonic() - request["start_time"]) * 1000, 1)
+    elapsed_ms = round((time.monotonic() - request[START_TIME_KEY]) * 1000, 1)
     logger.debug(
         "api_request",
         method=request.method,
@@ -53,7 +57,7 @@ async def auth_middleware(request: web.Request, handler: Handler) -> web.StreamR
     provided = request.headers.get("X-API-Key", "")
     if provided != expected:
         return web.json_response(
-            {"error": "Unauthorized", "request_id": request.get("request_id", "")},
+            {"error": "Unauthorized", "request_id": request.get(REQUEST_ID_KEY, "")},
             status=401,
         )
     return await handler(request)
@@ -80,7 +84,7 @@ async def rate_limit_middleware(request: web.Request, handler: Handler) -> web.S
                 "error": "Rate limit exceeded",
                 "limit": _RATE_LIMIT,
                 "window_seconds": int(_RATE_WINDOW),
-                "request_id": request.get("request_id", ""),
+                "request_id": request.get(REQUEST_ID_KEY, ""),
             },
             status=429,
             headers={"Retry-After": str(int(_RATE_WINDOW))},
