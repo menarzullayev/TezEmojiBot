@@ -67,9 +67,9 @@ async def on_user_registered(event: UserRegistered) -> None:
 
 async def on_referral_detected(event: ReferralDetected) -> None:
     """Add referral and check for milestone rewards."""
-    from tezemoji.infrastructure.db.repositories import user_repository
     from tezemoji.infrastructure.events import get_event_bus
     from tezemoji.modules.premium.application.limits import MONTHS_MAP, REFERRAL_MILESTONE
+    from tezemoji.modules.users.infrastructure import user_repository
 
     try:
         added = await user_repository.add_referral(event.referrer_id, event.user_id)
@@ -107,9 +107,9 @@ async def on_referral_milestone(event: ReferralMilestoneReached) -> None:
     """Activate premium for referrer + notify them."""
     from aiogram import Bot
 
-    from tezemoji.infrastructure.db.repositories import user_repository
     from tezemoji.modules.premium.infrastructure import premium_repository
     from tezemoji.modules.shared import texts
+    from tezemoji.modules.users.infrastructure import user_repository
 
     try:
         await premium_repository.activate_premium(

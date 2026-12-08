@@ -53,7 +53,7 @@ async def test_async_dispatch_broadcasts():
             AsyncMock(),
         ) as mock_mark_done,
         patch(
-            "tezemoji.infrastructure.db.repositories.user_repository.get_all_active_user_ids",
+            "tezemoji.modules.users.infrastructure.user_repository.get_all_active_user_ids",
             AsyncMock(return_value=[1, 2, 3]),
         ),
         patch(

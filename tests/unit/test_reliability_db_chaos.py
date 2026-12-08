@@ -289,10 +289,10 @@ async def test_upsert_user_concurrent_same_id_idempotent():
         call_count += 1
 
     with patch(
-        "tezemoji.infrastructure.db.repositories.user_repository.db_session",
+        "tezemoji.modules.users.infrastructure.user_repository.db_session",
         lambda: _yield_conn(conn),
     ):
-        from tezemoji.infrastructure.db.repositories.user_repository import upsert_user
+        from tezemoji.modules.users.infrastructure.user_repository import upsert_user
 
         await asyncio.gather(
             upsert_user(42, username="u", first_name="U"),
@@ -334,13 +334,13 @@ async def test_get_user_lang_missing_user_returns_default():
 
     with (
         patch(
-            "tezemoji.infrastructure.db.repositories.user_repository.db_session",
+            "tezemoji.modules.users.infrastructure.user_repository.db_session",
             lambda: _yield_conn(conn),
         ),
-        patch("tezemoji.infrastructure.db.repositories.user_repository.config") as mock_cfg,
+        patch("tezemoji.modules.users.infrastructure.user_repository.config") as mock_cfg,
     ):
         mock_cfg.DEFAULT_LANG = "uz"
-        from tezemoji.infrastructure.db.repositories.user_repository import get_user_lang
+        from tezemoji.modules.users.infrastructure.user_repository import get_user_lang
 
         lang = await get_user_lang(77777)
 
@@ -357,7 +357,7 @@ async def test_repository_raises_when_pool_not_initialised():
     Repositories import db_session from core at module load time (original function).
     Overriding get_pool to None makes db_session assert-fail through that reference."""
     with patch("tezemoji.infrastructure.db.core.get_pool", return_value=None):
-        from tezemoji.infrastructure.db.repositories.user_repository import user_exists
+        from tezemoji.modules.users.infrastructure.user_repository import user_exists
 
         with pytest.raises(AssertionError, match="Database not initialized"):
             await user_exists(99)
@@ -393,10 +393,10 @@ async def test_add_referral_duplicate_returns_false():
     conn.execute = AsyncMock(return_value="INSERT 0 0")  # duplicate — no insert
 
     with patch(
-        "tezemoji.infrastructure.db.repositories.user_repository.db_session",
+        "tezemoji.modules.users.infrastructure.user_repository.db_session",
         lambda: _yield_conn(conn),
     ):
-        from tezemoji.infrastructure.db.repositories.user_repository import add_referral
+        from tezemoji.modules.users.infrastructure.user_repository import add_referral
 
         result = await add_referral(referrer_id=1, referee_id=2)
 
@@ -413,10 +413,10 @@ async def test_log_download_executes_insert_and_update():
     conn.execute = AsyncMock(return_value=None)
 
     with patch(
-        "tezemoji.infrastructure.db.repositories.user_repository.db_session",
+        "tezemoji.modules.users.infrastructure.user_repository.db_session",
         lambda: _yield_conn(conn),
     ):
-        from tezemoji.infrastructure.db.repositories.user_repository import log_download
+        from tezemoji.modules.users.infrastructure.user_repository import log_download
 
         await log_download(user_id=5, emoji_id="em1", format_name="gif", file_size=1024)
 

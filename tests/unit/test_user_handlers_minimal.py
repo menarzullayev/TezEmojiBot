@@ -102,10 +102,10 @@ async def test_handle_sticker_msg():
             AsyncMock(return_value="uz"),
         ),
         patch(
-            "tezemoji.infrastructure.db.repositories.user_repository.get_preferred_format",
+            "tezemoji.modules.users.infrastructure.user_repository.get_preferred_format",
             AsyncMock(return_value="png"),
         ),
-        patch("tezemoji.infrastructure.db.repositories.user_repository.upsert_user", AsyncMock()),
+        patch("tezemoji.modules.users.infrastructure.user_repository.upsert_user", AsyncMock()),
         patch(
             "tezemoji.infrastructure.db.repositories.analytics_repository.log_emoji_usage",
             AsyncMock(),

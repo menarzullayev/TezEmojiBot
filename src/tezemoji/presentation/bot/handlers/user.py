@@ -32,7 +32,6 @@ from tezemoji.infrastructure.container import container
 from tezemoji.infrastructure.db.repositories import (
     analytics_repository,
     cache_repository,
-    user_repository,
 )
 from tezemoji.infrastructure.idempotency import check_and_reserve, make_key
 from tezemoji.infrastructure.observability.metrics import (
@@ -53,6 +52,7 @@ from tezemoji.modules.processing.infrastructure.processor import (
 )
 from tezemoji.modules.shared import manager, texts
 from tezemoji.modules.users.application.commands.register_user import RegisterUserCommand
+from tezemoji.modules.users.infrastructure import user_repository
 from tezemoji.presentation.bot.states import Onboarding, ToStickerStates
 
 logger = structlog.get_logger(__name__)
