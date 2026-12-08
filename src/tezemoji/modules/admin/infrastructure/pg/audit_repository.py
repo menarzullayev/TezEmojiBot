@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 from datetime import datetime
+from typing import Any
 
 from tezemoji.domain.interfaces import IAuditRepository
 from tezemoji.infrastructure.db.core import db_session
@@ -14,8 +15,8 @@ class PostgresAuditRepository(IAuditRepository):
         action: str,
         target_type: str,
         target_id: str | None = None,
-        old_value: dict | None = None,
-        new_value: dict | None = None,
+        old_value: dict[str, Any] | None = None,
+        new_value: dict[str, Any] | None = None,
     ) -> None:
         async with db_session() as conn:
             await conn.execute(
@@ -32,7 +33,7 @@ class PostgresAuditRepository(IAuditRepository):
                 datetime.now(),
             )
 
-    async def get_recent_actions(self, limit: int = 50) -> list[dict]:
+    async def get_recent_actions(self, limit: int = 50) -> list[dict[str, Any]]:
         async with db_session() as conn:
             rows = await conn.fetch(
                 "SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT $1",

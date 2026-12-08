@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Any
 
 from tezemoji.config import settings as config
 from tezemoji.infrastructure.db.core import db_session
@@ -105,7 +106,7 @@ async def save_file_info(unique_id: str, file_id: str, set_name: str | None = No
         )
 
 
-async def get_file_info(unique_id: str):
+async def get_file_info(unique_id: str) -> tuple[str | None, str | None]:
     async with db_session() as conn:
         row = await conn.fetchrow(
             "SELECT file_id, set_name FROM file_cache WHERE unique_id = $1",
@@ -133,7 +134,7 @@ async def log_download(user_id: int, emoji_id: str, format_name: str, file_size:
         )
 
 
-async def get_user_history(user_id: int, limit: int = 10) -> list[dict]:
+async def get_user_history(user_id: int, limit: int = 10) -> list[dict[str, Any]]:
     async with db_session() as conn:
         rows = await conn.fetch(
             """
@@ -149,7 +150,7 @@ async def get_user_history(user_id: int, limit: int = 10) -> list[dict]:
         return [dict(row) for row in rows]
 
 
-async def get_user_stats(user_id: int) -> dict:
+async def get_user_stats(user_id: int) -> dict[str, Any]:
     async with db_session() as conn:
         user = await conn.fetchrow(
             """
@@ -229,7 +230,7 @@ async def ban_user(user_id: int, reason: str, banned_by: int) -> bool:
             reason,
             banned_by,
         )
-        return result == "UPDATE 1"
+        return str(result) == "UPDATE 1"
 
 
 async def unban_user(user_id: int) -> bool:
@@ -245,7 +246,7 @@ async def unban_user(user_id: int) -> bool:
             """,
             user_id,
         )
-        return result == "UPDATE 1"
+        return str(result) == "UPDATE 1"
 
 
 async def is_banned(user_id: int) -> bool:
@@ -254,7 +255,7 @@ async def is_banned(user_id: int) -> bool:
         return bool(row["is_banned"]) if row else False
 
 
-async def get_full_user_profile(user_id: int) -> dict | None:
+async def get_full_user_profile(user_id: int) -> dict[str, Any] | None:
     async with db_session() as conn:
         row = await conn.fetchrow(
             """
@@ -290,7 +291,7 @@ async def get_active_users_grouped_by_lang() -> dict[str, list[int]]:
 # ── Transactional helpers (accept an existing connection from UnitOfWork) ──────
 
 
-async def _ban_user_tx(conn, user_id: int, reason: str, banned_by: int) -> bool:
+async def _ban_user_tx(conn: Any, user_id: int, reason: str, banned_by: int) -> bool:
     result = await conn.execute(
         """
         UPDATE users SET
@@ -304,10 +305,10 @@ async def _ban_user_tx(conn, user_id: int, reason: str, banned_by: int) -> bool:
         reason,
         banned_by,
     )
-    return result == "UPDATE 1"
+    return str(result) == "UPDATE 1"
 
 
-async def _unban_user_tx(conn, user_id: int) -> bool:
+async def _unban_user_tx(conn: Any, user_id: int) -> bool:
     result = await conn.execute(
         """
         UPDATE users SET
@@ -319,4 +320,4 @@ async def _unban_user_tx(conn, user_id: int) -> bool:
         """,
         user_id,
     )
-    return result == "UPDATE 1"
+    return str(result) == "UPDATE 1"

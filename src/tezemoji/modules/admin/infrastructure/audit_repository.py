@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from typing import Any
 
 from tezemoji.infrastructure.db.core import db_session
 
@@ -10,8 +11,8 @@ async def log_action(
     action: str,
     target_type: str | None = None,
     target_id: str | None = None,
-    old_value: dict | None = None,
-    new_value: dict | None = None,
+    old_value: dict[str, Any] | None = None,
+    new_value: dict[str, Any] | None = None,
 ) -> None:
     async with db_session() as conn:
         await conn.execute(
@@ -28,7 +29,7 @@ async def log_action(
         )
 
 
-async def get_recent_actions(limit: int = 50) -> list[dict]:
+async def get_recent_actions(limit: int = 50) -> list[dict[str, Any]]:
     async with db_session() as conn:
         rows = await conn.fetch(
             """
@@ -47,13 +48,13 @@ async def get_recent_actions(limit: int = 50) -> list[dict]:
 
 
 async def _log_action_tx(
-    conn,
+    conn: Any,
     actor_id: int,
     action: str,
     target_type: str | None = None,
     target_id: str | None = None,
-    old_value: dict | None = None,
-    new_value: dict | None = None,
+    old_value: dict[str, Any] | None = None,
+    new_value: dict[str, Any] | None = None,
 ) -> None:
     await conn.execute(
         """
@@ -69,7 +70,7 @@ async def _log_action_tx(
     )
 
 
-async def get_actor_actions(actor_id: int, limit: int = 20) -> list[dict]:
+async def get_actor_actions(actor_id: int, limit: int = 20) -> list[dict[str, Any]]:
     async with db_session() as conn:
         rows = await conn.fetch(
             """

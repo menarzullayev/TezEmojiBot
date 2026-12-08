@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Any
 
 from tezemoji.config import settings as config
 from tezemoji.domain.interfaces import IUserRepository
@@ -125,7 +126,7 @@ class PostgresUserRepository(IUserRepository):
                 "UPDATE users SET total_downloads = total_downloads + 1 WHERE user_id = $1", user_id
             )
 
-    async def get_user_history(self, user_id: int, limit: int = 10) -> list[dict]:
+    async def get_user_history(self, user_id: int, limit: int = 10) -> list[dict[str, Any]]:
         async with read_session() as conn:
             rows = await conn.fetch(
                 "SELECT emoji_id, format, file_size, created_at FROM downloads WHERE user_id = $1 ORDER BY created_at DESC LIMIT $2",
@@ -134,7 +135,7 @@ class PostgresUserRepository(IUserRepository):
             )
             return [dict(row) for row in rows]
 
-    async def get_user_stats(self, user_id: int) -> dict:
+    async def get_user_stats(self, user_id: int) -> dict[str, Any]:
         async with read_session() as conn:
             user = await conn.fetchrow(
                 "SELECT total_downloads, joined_at, preferred_format, referral_count FROM users WHERE user_id = $1",
@@ -188,7 +189,7 @@ class PostgresUserRepository(IUserRepository):
                 reason,
                 banned_by,
             )
-            return result == "UPDATE 1"
+            return str(result) == "UPDATE 1"
 
     async def unban_user(self, user_id: int) -> bool:
         async with db_session() as conn:
@@ -196,14 +197,14 @@ class PostgresUserRepository(IUserRepository):
                 "UPDATE users SET is_banned = FALSE, ban_reason = NULL, banned_at = NULL, banned_by = NULL WHERE user_id = $1 AND is_banned = TRUE",
                 user_id,
             )
-            return result == "UPDATE 1"
+            return str(result) == "UPDATE 1"
 
     async def is_banned(self, user_id: int) -> bool:
         async with read_session() as conn:
             row = await conn.fetchrow("SELECT is_banned FROM users WHERE user_id = $1", user_id)
             return bool(row["is_banned"]) if row else False
 
-    async def get_full_user_profile(self, user_id: int) -> dict | None:
+    async def get_full_user_profile(self, user_id: int) -> dict[str, Any] | None:
         async with read_session() as conn:
             row = await conn.fetchrow(
                 "SELECT user_id, first_name, username, joined_at, total_downloads, referral_count, is_premium, premium_until, is_banned, ban_reason, banned_at, banned_by FROM users WHERE user_id = $1",
