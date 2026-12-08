@@ -13,7 +13,6 @@ from tezemoji.infrastructure.db.repositories.pg.analytics_repository import (
 )
 from tezemoji.infrastructure.db.repositories.pg.audit_repository import PostgresAuditRepository
 from tezemoji.infrastructure.db.repositories.pg.cache_repository import PostgresCacheRepository
-from tezemoji.infrastructure.db.repositories.pg.premium_repository import PostgresPremiumRepository
 from tezemoji.infrastructure.db.repositories.pg.user_repository import PostgresUserRepository
 from tezemoji.infrastructure.queue.adapters import CeleryTaskQueueAdapter
 from tezemoji.modules.admin.application.admin_service import AdminService
@@ -32,6 +31,7 @@ from tezemoji.modules.premium.application.queries.build_invoice_payload import (
     BuildInvoicePayloadHandler,
 )
 from tezemoji.modules.premium.application.queries.get_premium_view import GetPremiumViewHandler
+from tezemoji.modules.premium.infrastructure.pg.premium_repository import PostgresPremiumRepository
 from tezemoji.modules.processing.application.commands.convert_sticker import ConvertStickerHandler
 from tezemoji.modules.shared.cqrs import CommandBus, QueryBus
 from tezemoji.modules.users.application.commands.register_user import RegisterUserHandler

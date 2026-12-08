@@ -54,9 +54,9 @@ async def test_is_premium_db_failure_propagates():
     deny premium users; raising lets the caller decide."""
     exc = RuntimeError("DB connection timeout")
     with patch(
-        "tezemoji.infrastructure.db.repositories.premium_repository.db_session", _failing_db(exc)
+        "tezemoji.modules.premium.infrastructure.premium_repository.db_session", _failing_db(exc)
     ):
-        from tezemoji.infrastructure.db.repositories.premium_repository import is_premium
+        from tezemoji.modules.premium.infrastructure.premium_repository import is_premium
 
         with pytest.raises(RuntimeError, match="DB connection timeout"):
             await is_premium(42)
@@ -72,10 +72,10 @@ async def test_is_premium_expired_entry_updates_and_returns_false():
     conn.execute = AsyncMock()
 
     with patch(
-        "tezemoji.infrastructure.db.repositories.premium_repository.db_session",
+        "tezemoji.modules.premium.infrastructure.premium_repository.db_session",
         lambda: _yield_conn(conn),
     ):
-        from tezemoji.infrastructure.db.repositories.premium_repository import is_premium
+        from tezemoji.modules.premium.infrastructure.premium_repository import is_premium
 
         result = await is_premium(99)
 
@@ -96,10 +96,10 @@ async def test_activate_premium_partial_write_propagates():
     conn.execute = AsyncMock(side_effect=[None, RuntimeError("disk full")])
 
     with patch(
-        "tezemoji.infrastructure.db.repositories.premium_repository.db_session",
+        "tezemoji.modules.premium.infrastructure.premium_repository.db_session",
         lambda: _yield_conn(conn),
     ):
-        from tezemoji.infrastructure.db.repositories.premium_repository import activate_premium
+        from tezemoji.modules.premium.infrastructure.premium_repository import activate_premium
 
         with pytest.raises(RuntimeError, match="disk full"):
             await activate_premium(user_id=1, days=30, stars=99, charge_id="ch_1")
@@ -110,9 +110,9 @@ async def test_activate_premium_db_failure_propagates():
     """DB failure before any writes must propagate — no silent data loss."""
     exc = ConnectionError("pool exhausted")
     with patch(
-        "tezemoji.infrastructure.db.repositories.premium_repository.db_session", _failing_db(exc)
+        "tezemoji.modules.premium.infrastructure.premium_repository.db_session", _failing_db(exc)
     ):
-        from tezemoji.infrastructure.db.repositories.premium_repository import activate_premium
+        from tezemoji.modules.premium.infrastructure.premium_repository import activate_premium
 
         with pytest.raises(ConnectionError):
             await activate_premium(user_id=2, days=30, stars=99, charge_id="ch_2")
@@ -147,10 +147,10 @@ async def test_use_promo_code_partial_write_propagates():
     )
 
     with patch(
-        "tezemoji.infrastructure.db.repositories.premium_repository.db_session",
+        "tezemoji.modules.premium.infrastructure.premium_repository.db_session",
         lambda: _yield_conn(conn),
     ):
-        from tezemoji.infrastructure.db.repositories.premium_repository import use_promo_code
+        from tezemoji.modules.premium.infrastructure.premium_repository import use_promo_code
 
         with pytest.raises(RuntimeError, match="write conflict"):
             await use_promo_code(user_id=10, code="TEZ-OK")
@@ -176,10 +176,10 @@ async def test_use_promo_code_already_used_after_partial_write():
     conn.fetchval = AsyncMock(return_value=999)  # existing id found
 
     with patch(
-        "tezemoji.infrastructure.db.repositories.premium_repository.db_session",
+        "tezemoji.modules.premium.infrastructure.premium_repository.db_session",
         lambda: _yield_conn(conn),
     ):
-        from tezemoji.infrastructure.db.repositories.premium_repository import use_promo_code
+        from tezemoji.modules.premium.infrastructure.premium_repository import use_promo_code
 
         result = await use_promo_code(user_id=10, code="TEZ-OK")
 
@@ -313,10 +313,10 @@ async def test_revoke_premium_missing_user_returns_false():
     conn.execute = AsyncMock(return_value="UPDATE 0")
 
     with patch(
-        "tezemoji.infrastructure.db.repositories.premium_repository.db_session",
+        "tezemoji.modules.premium.infrastructure.premium_repository.db_session",
         lambda: _yield_conn(conn),
     ):
-        from tezemoji.infrastructure.db.repositories.premium_repository import revoke_premium
+        from tezemoji.modules.premium.infrastructure.premium_repository import revoke_premium
 
         result = await revoke_premium(99999)
 
@@ -373,10 +373,10 @@ async def test_deactivate_promo_not_found_returns_false():
     conn.execute = AsyncMock(return_value="UPDATE 0")
 
     with patch(
-        "tezemoji.infrastructure.db.repositories.premium_repository.db_session",
+        "tezemoji.modules.premium.infrastructure.premium_repository.db_session",
         lambda: _yield_conn(conn),
     ):
-        from tezemoji.infrastructure.db.repositories.premium_repository import deactivate_promo
+        from tezemoji.modules.premium.infrastructure.premium_repository import deactivate_promo
 
         result = await deactivate_promo("NOSUCHCODE")
 

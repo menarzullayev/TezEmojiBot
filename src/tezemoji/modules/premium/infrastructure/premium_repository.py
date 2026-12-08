@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
-from ..core import db_session
+from tezemoji.infrastructure.db.core import db_session
 
 
 async def is_premium(user_id: int) -> bool:
