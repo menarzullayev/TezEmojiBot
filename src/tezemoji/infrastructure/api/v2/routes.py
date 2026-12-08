@@ -8,6 +8,7 @@ import time
 from aiohttp import web
 
 from tezemoji.config import settings as config
+from tezemoji.infrastructure.api.middleware import REQUEST_ID_KEY
 from tezemoji.infrastructure.db.core import get_pool
 from tezemoji.infrastructure.db.repositories import user_repository
 
@@ -15,7 +16,7 @@ from tezemoji.infrastructure.db.repositories import user_repository
 def _ok(data: object, request: web.Request, meta: dict | None = None) -> web.Response:
     payload: dict = {
         "api_version": "v2",
-        "request_id": request.get("request_id", ""),
+        "request_id": request.get(REQUEST_ID_KEY, ""),
         "data": data,
     }
     if meta:
@@ -27,7 +28,7 @@ def _err(message: str, status: int, request: web.Request, code: str = "ERROR") -
     return web.json_response(
         {
             "api_version": "v2",
-            "request_id": request.get("request_id", ""),
+            "request_id": request.get(REQUEST_ID_KEY, ""),
             "error": {"code": code, "message": message},
         },
         status=status,

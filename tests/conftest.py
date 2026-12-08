@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import asyncio
 import os
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -49,8 +48,7 @@ def mock_db_conn():
 
 @pytest.fixture(autouse=True)
 def patch_db_session(mock_db_conn):
-    @asyncio.iscoroutinefunction
-    async def mock_session():
+    def mock_session():
         class Context:
             async def __aenter__(self):
                 return mock_db_conn
