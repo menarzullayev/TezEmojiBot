@@ -5,9 +5,9 @@ from tezemoji.infrastructure.db.core import init_db as _core_init_db
 from tezemoji.infrastructure.db.repositories import (
     analytics_repository,
     cache_repository,
-    premium_repository,
     user_repository,
 )
+from tezemoji.modules.premium.infrastructure import premium_repository
 
 
 async def init_db() -> None:  # type: ignore[no-redef]

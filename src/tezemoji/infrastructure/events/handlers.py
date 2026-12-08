@@ -107,7 +107,8 @@ async def on_referral_milestone(event: ReferralMilestoneReached) -> None:
     """Activate premium for referrer + notify them."""
     from aiogram import Bot
 
-    from tezemoji.infrastructure.db.repositories import premium_repository, user_repository
+    from tezemoji.infrastructure.db.repositories import user_repository
+    from tezemoji.modules.premium.infrastructure import premium_repository
     from tezemoji.modules.shared import texts
 
     try:

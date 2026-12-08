@@ -15,7 +15,7 @@ async def test_free_user_limit_enforced(mock_redis):
     mock_redis.get.return_value = "10"
 
     with patch(
-        "tezemoji.infrastructure.db.repositories.premium_repository.is_premium",
+        "tezemoji.modules.premium.infrastructure.premium_repository.is_premium",
         AsyncMock(return_value=False),
     ):
         allowed, used, limit = await check_limit(user_id)
@@ -33,7 +33,7 @@ async def test_premium_user_unlimited(mock_redis):
     mock_redis.get.return_value = "100"
 
     with patch(
-        "tezemoji.infrastructure.db.repositories.premium_repository.is_premium",
+        "tezemoji.modules.premium.infrastructure.premium_repository.is_premium",
         AsyncMock(return_value=True),
     ):
         allowed, used, limit = await check_limit(user_id)

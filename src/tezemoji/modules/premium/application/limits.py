@@ -6,7 +6,7 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from tezemoji.config import settings as config
 from tezemoji.domain.entities.user import DAILY_FREE_LIMIT, REFERRAL_MILESTONE
-from tezemoji.infrastructure.db.repositories import premium_repository
+from tezemoji.modules.premium.infrastructure import premium_repository
 
 # Re-export domain constants so existing imports keep working
 __all__ = ["DAILY_FREE_LIMIT", "MONTHS_MAP", "REFERRAL_MILESTONE", "VALID_MONTHS"]
