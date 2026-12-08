@@ -2,9 +2,9 @@
 
 TezEmojiBot observability stack production-first tarzda ishlaydi:
 
-- `python -m tezemoji.cli run-bot` internal metrics endpointi: `127.0.0.1:9091`
-- `python -m tezemoji.cli run-worker` Prometheus metrics endpointi: `127.0.0.1:9093`
-- `python -m tezemoji.cli run-api` health/readiness/metrics serveri: `127.0.0.1:9091`
+- `uv run python -m tezemoji.cli run-bot` internal metrics endpointi: `127.0.0.1:9091`
+- `uv run python -m tezemoji.cli run-worker` Prometheus metrics endpointi: `127.0.0.1:9093`
+- `uv run python -m tezemoji.cli run-api` health/readiness/metrics serveri: `127.0.0.1:9091`
 - Jaeger OTLP ingest: `127.0.0.1:4317`
 - Jaeger UI: `http://127.0.0.1:16686`
 
@@ -49,9 +49,9 @@ docker compose -f docker-compose.jaeger.yml up -d
 ### 2. Application processes
 
 ```bash
-python -m tezemoji.cli run-bot
-python -m tezemoji.cli run-worker
-python -m tezemoji.cli run-api
+uv run python -m tezemoji.cli run-bot
+uv run python -m tezemoji.cli run-worker
+uv run python -m tezemoji.cli run-api
 ```
 
 ### 3. Prometheus

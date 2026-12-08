@@ -18,6 +18,7 @@ jobs:
     uses: menarzullayev/.github/.github/workflows/ci-python.yml@v1.6
     with:
       redis: true
+      import-linter: true
       # PR1 is tooling only: legacy code is not covered by tests yet (0008.16). PR3 restores 80.
       diff-cover-min: 0
       # Fluent and required-files gates arrive with PR3/PR4.

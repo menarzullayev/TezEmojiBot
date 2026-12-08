@@ -15,7 +15,7 @@
   become_user: "{{ bot_user }}"
 
 - name: Install Python dependencies (uv.lock)
-  command: /usr/local/bin/uv sync --frozen --extra dev
+  command: /usr/local/bin/uv sync --frozen --no-dev
   become_user: "{{ bot_user }}"
   args:
     chdir: "{{ bot_dir }}"

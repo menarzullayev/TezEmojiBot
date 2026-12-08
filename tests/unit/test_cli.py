@@ -37,10 +37,11 @@ def test_cli_run_beat_dispatches_loglevel() -> None:
 
 def test_run_worker_uses_worker_main() -> None:
     from tezemoji import cli
+    from tezemoji.infrastructure.queue.celery_app import app
 
     with (
-        patch("tezemoji.cli.setup_logger"),
-        patch.object(cli.app, "worker_main") as mock_worker_main,
+        patch("tezemoji.infrastructure.observability.logger.setup_logger"),
+        patch.object(app, "worker_main") as mock_worker_main,
     ):
         cli.run_worker("warning")
 
@@ -49,8 +50,12 @@ def test_run_worker_uses_worker_main() -> None:
 
 def test_run_beat_uses_app_start() -> None:
     from tezemoji import cli
+    from tezemoji.infrastructure.queue.celery_app import app
 
-    with patch("tezemoji.cli.setup_logger"), patch.object(cli.app, "start") as mock_start:
+    with (
+        patch("tezemoji.infrastructure.observability.logger.setup_logger"),
+        patch.object(app, "start") as mock_start,
+    ):
         cli.run_beat("debug")
 
     mock_start.assert_called_once_with(["beat", "--loglevel=debug"])
