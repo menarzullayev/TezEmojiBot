@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from typing import Any
 
 import asyncpg
 
@@ -20,7 +22,7 @@ def get_read_pool() -> asyncpg.Pool | None:
 
 
 @asynccontextmanager
-async def db_session():
+async def db_session() -> AsyncIterator[Any]:
     """Session on primary pool — use in CommandHandlers and UnitOfWork."""
     pool = get_pool()
     assert pool is not None, "Database not initialized"
@@ -29,7 +31,7 @@ async def db_session():
 
 
 @asynccontextmanager
-async def read_session():
+async def read_session() -> AsyncIterator[Any]:
     """Session on read replica — use in QueryHandlers for read-only queries."""
     pool = get_read_pool()
     assert pool is not None, "Database not initialized"

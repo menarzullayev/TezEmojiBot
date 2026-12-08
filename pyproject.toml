@@ -304,21 +304,12 @@ exclude = ["venv/", "scratch/"]
 module = [
     "tezemoji.infrastructure.api.v2.routes",
     "tezemoji.infrastructure.container",
-    "tezemoji.infrastructure.db.core",
-    "tezemoji.infrastructure.db.database",
-    "tezemoji.infrastructure.db.repositories.ad_repository",
-    "tezemoji.infrastructure.db.repositories.adapters",
-    "tezemoji.infrastructure.db.repositories.analytics_repository",
     "tezemoji.modules.admin.infrastructure.audit_repository",
-    "tezemoji.infrastructure.db.repositories.broadcast_repository",
-    "tezemoji.infrastructure.db.repositories.cache_repository",
-    "tezemoji.infrastructure.db.repositories.pg.analytics_repository",
     "tezemoji.modules.admin.infrastructure.pg.audit_repository",
     "tezemoji.modules.premium.infrastructure.pg.premium_repository",
     "tezemoji.modules.users.infrastructure.pg.user_repository",
     "tezemoji.modules.premium.infrastructure.premium_repository",
     "tezemoji.modules.users.infrastructure.user_repository",
-    "tezemoji.infrastructure.db.uow",
     "tezemoji.infrastructure.observability.logger",
     "tezemoji.infrastructure.observability.metrics",
     "tezemoji.infrastructure.observability.tracing",
@@ -349,6 +340,8 @@ module = [
     "tezemoji.runtime.internal_api",
     "tezemoji.runtime.tasks",
     "tezemoji.runtime.worker_runtime",
+    "tezemoji.infrastructure.db.database",
+    "tezemoji.infrastructure.db.repositories.adapters",
 ]
 ignore_errors = true
 
@@ -366,6 +359,8 @@ module = [
     "imageio_ffmpeg",
     "celery",
     "celery.*",
+    "asyncpg",
+    "asyncpg.*",
 ]
 ignore_missing_imports = true
 

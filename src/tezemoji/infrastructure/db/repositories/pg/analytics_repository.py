@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 from tezemoji.domain.interfaces import IAnalyticsRepository
 from tezemoji.infrastructure.db.core import db_session, read_session
 
@@ -12,7 +14,7 @@ class PostgresAnalyticsRepository(IAnalyticsRepository):
                 emoji_id,
             )
 
-    async def get_global_stats(self) -> dict:
+    async def get_global_stats(self) -> dict[str, Any]:
         async with read_session() as conn:
             user_count = await conn.fetchval("SELECT COUNT(*) FROM users")
             download_count = await conn.fetchval("SELECT SUM(total_downloads) FROM users")

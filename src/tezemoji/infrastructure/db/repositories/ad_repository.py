@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from typing import Any
 
 from ..core import db_session
 
@@ -9,18 +10,19 @@ _AD_INTERVAL_KEY = "ad_interval"
 _DEFAULT_INTERVAL = 5
 
 
-async def get_ad_payload() -> dict | None:
+async def get_ad_payload() -> dict[str, Any] | None:
     async with db_session() as conn:
         row = await conn.fetchrow("SELECT value FROM bot_settings WHERE key = $1", _AD_PAYLOAD_KEY)
     if not row:
         return None
     try:
-        return json.loads(row["value"])
+        data: dict[str, Any] = json.loads(row["value"])
+        return data
     except Exception:
         return None
 
 
-async def set_ad_payload(payload: dict | None) -> None:
+async def set_ad_payload(payload: dict[str, Any] | None) -> None:
     async with db_session() as conn:
         if payload is None:
             await conn.execute("DELETE FROM bot_settings WHERE key = $1", _AD_PAYLOAD_KEY)
