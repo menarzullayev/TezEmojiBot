@@ -5,6 +5,7 @@ from __future__ import annotations
 Tests verify that handlers correctly coordinate with repositories,
 limits, cache, and task management — not just individual mock calls.
 """
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -12,7 +13,7 @@ from aiogram import types
 
 from tezemoji.presentation.bot.handlers.user import (
     cmd_start,
-    handle_cancel,  # type: ignore[attr-defined]
+    handle_cancel,
     handle_format_selection,
     handle_set_lang,
     handle_sticker_msg,
@@ -119,7 +120,7 @@ async def test_start_existing_user_no_lang_keyboard():
     # Ghost keyboard must NOT be the language selector (no onboard: buttons)
     kb = kwargs["reply_markup"]
     all_datas = [btn.callback_data for row in kb.inline_keyboard for btn in row]
-    assert all(not d.startswith("onboard:") for d in all_datas)
+    assert all(d is not None and not d.startswith("onboard:") for d in all_datas)
 
 
 @pytest.mark.asyncio
@@ -134,7 +135,7 @@ async def test_start_referral_activates_milestone_premium():
     from tezemoji.infrastructure.events.handlers import on_referral_detected
 
     reset_event_bus()
-    published: list = []
+    published: list[Any] = []
 
     async def capture_handler(event):
         published.append(event)

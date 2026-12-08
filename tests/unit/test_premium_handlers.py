@@ -13,7 +13,6 @@ from aiogram import types
 from aiogram.fsm.context import FSMContext
 
 from tezemoji.presentation.bot.handlers.premium import (
-    PromoStates,
     _is_command_text,
     cmd_premium,
     cmd_promo,
@@ -24,6 +23,7 @@ from tezemoji.presentation.bot.handlers.premium import (
     pre_checkout,
     successful_payment,
 )
+from tezemoji.presentation.bot.states import PromoStates
 
 # ─── helpers ─────────────────────────────────────────────────────────────────
 

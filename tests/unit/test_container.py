@@ -2,6 +2,7 @@ from __future__ import annotations
 
 """DI Container tests — shows how to swap real repos for mocks."""
 
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -141,7 +142,7 @@ class TestContainerMiddlewareInjection:
         c = make_test_container()
         middleware = ContainerMiddleware(c)
 
-        captured_data: dict = {}
+        captured_data: dict[str, Any] = {}
 
         async def fake_handler(event, data):
             captured_data.update(data)

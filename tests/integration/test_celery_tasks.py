@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import tempfile
 from pathlib import Path
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -166,7 +167,7 @@ def test_video_task_labels_error_on_exception():
 # ─── _async_process_sticker ──────────────────────────────────────────────────
 
 
-def _make_sticker_mock_bot(_tmp_raw_path: str = ""):
+def _make_sticker_mock_bot(_tmp_raw_path: str = "") -> Any:
     """Create a mock Bot that fakes file download by writing a dummy file."""
     mock_bot = AsyncMock()
     mock_bot.edit_message_text = AsyncMock()

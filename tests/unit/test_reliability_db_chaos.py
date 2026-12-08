@@ -12,6 +12,7 @@ Tests verify real failure modes:
 import asyncio
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta
+from typing import Any
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -19,7 +20,7 @@ import pytest
 # ─── helpers ──────────────────────────────────────────────────────────────────
 
 
-def _failing_db(exc: Exception):
+def _failing_db(exc: Exception) -> Any:
     """Return an asynccontextmanager that raises *exc* on entry."""
 
     @asynccontextmanager

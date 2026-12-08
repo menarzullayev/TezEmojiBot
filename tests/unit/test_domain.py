@@ -127,7 +127,12 @@ class TestRenderQuality:
 # ── User entity ───────────────────────────────────────────────────────────────
 
 
-def _make_user(daily_used=0, is_premium=False, is_banned=False, referral_count=0) -> User:
+def _make_user(
+    daily_used: int = 0,
+    is_premium: bool = False,
+    is_banned: bool = False,
+    referral_count: int = 0,
+) -> User:
     return User(
         user_id=100,
         lang=Language.UZ,

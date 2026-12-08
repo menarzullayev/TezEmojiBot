@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   ci:
-    uses: menarzullayev/.github/.github/workflows/ci-python.yml@v1.7
+    uses: menarzullayev/.github/.github/workflows/ci-python.yml@v1.8
     with:
       redis: true
       import-linter: true

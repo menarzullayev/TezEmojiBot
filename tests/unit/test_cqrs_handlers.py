@@ -3,6 +3,7 @@ from __future__ import annotations
 """Unit tests for CQRS command and query handlers."""
 
 from contextlib import asynccontextmanager
+from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -21,7 +22,7 @@ from tezemoji.modules.users.application.queries.get_user_stats import (
 )
 
 
-def _make_uow_factory(conn: AsyncMock) -> MagicMock:
+def _make_uow_factory(conn: AsyncMock) -> Any:
     """Return a factory whose __call__ yields a context manager providing conn."""
     uow = MagicMock()
     uow.conn = conn
@@ -63,7 +64,7 @@ async def test_base_command_handler_raises():
 
 @pytest.mark.asyncio
 async def test_base_query_handler_raises():
-    class Bare(QueryHandler[Query, None]):
+    class Bare(QueryHandler[Query[Any], None]):
         pass
 
     with pytest.raises(NotImplementedError):
@@ -182,7 +183,7 @@ async def test_ban_rollback_on_exception(ban_conn):
             rolled_back = True
             raise
 
-    handler = BanUserHandler(uow_factory=failing_factory)
+    handler = BanUserHandler(uow_factory=cast(Any, failing_factory))
     with (
         patch(
             "tezemoji.modules.admin.application.commands.ban_user._ban_user_tx",

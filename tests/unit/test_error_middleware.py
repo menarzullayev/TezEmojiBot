@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -78,7 +79,8 @@ async def test_error_middleware_unhandled_error():
 async def test_error_middleware_telegram_error():
     mw = ErrorMiddleware()
     # Mocking TelegramAPIError is tricky, use a subclass
-    handler = AsyncMock(side_effect=TelegramBadRequest(method="test", message="bad stuff"))
+    bad = TelegramBadRequest(method=cast(Any, "test"), message="bad stuff")
+    handler = AsyncMock(side_effect=bad)
     event = MagicMock(spec=Message)
     user = MagicMock()
     user.id = 123
