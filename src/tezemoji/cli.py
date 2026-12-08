@@ -6,33 +6,41 @@ from collections.abc import Sequence
 
 import structlog
 
-from tezemoji.infrastructure.observability.logger import setup_logger
-from tezemoji.infrastructure.queue.celery_app import app
-from tezemoji.runtime.bot_app import run as run_bot_runtime
-from tezemoji.runtime.internal_api import serve_internal_api
-
+# Runtime modules are imported inside each command: they read settings at import time,
+# so `--help` must not need BOT_TOKEN / POSTGRES_DSN.
 logger = structlog.get_logger(__name__)
 
 
 def run_bot() -> None:
     """Run the Telegram bot polling process."""
+    from tezemoji.runtime.bot_app import run as run_bot_runtime
+
     run_bot_runtime()
 
 
 def run_worker(loglevel: str = "info") -> None:
     """Run the Celery worker."""
+    from tezemoji.infrastructure.observability.logger import setup_logger
+    from tezemoji.infrastructure.queue.celery_app import app
+
     setup_logger()
     app.worker_main(["worker", f"--loglevel={loglevel}"])
 
 
 def run_beat(loglevel: str = "info") -> None:
     """Run the Celery beat scheduler."""
+    from tezemoji.infrastructure.observability.logger import setup_logger
+    from tezemoji.infrastructure.queue.celery_app import app
+
     setup_logger()
     app.start(["beat", f"--loglevel={loglevel}"])
 
 
 def run_api() -> None:
     """Run the internal API server."""
+    from tezemoji.infrastructure.observability.logger import setup_logger
+    from tezemoji.runtime.internal_api import serve_internal_api
+
     try:
         setup_logger()
         asyncio.run(serve_internal_api())

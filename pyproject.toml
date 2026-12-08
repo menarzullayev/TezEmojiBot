@@ -453,3 +453,42 @@ exclude_lines = [
 
 [tool.coverage.html]
 directory = "htmlcov"
+
+# Layer contracts (PR2a, 0008.7 / 0007 L3). Domain never imports outer layers.
+[tool.importlinter]
+root_packages = ["tezemoji"]
+
+[[tool.importlinter.contracts]]
+name = "Core domain does not import outer layers"
+type = "forbidden"
+source_modules = ["tezemoji.domain"]
+forbidden_modules = [
+    "tezemoji.infrastructure",
+    "tezemoji.presentation",
+    "tezemoji.runtime",
+    "tezemoji.modules",
+    "tezemoji.config",
+]
+
+[[tool.importlinter.contracts]]
+name = "Feature domain does not import application, infrastructure, presentation or runtime"
+type = "forbidden"
+source_modules = [
+    "tezemoji.modules.admin.domain",
+    "tezemoji.modules.premium.domain",
+    "tezemoji.modules.processing.domain",
+    "tezemoji.modules.users.domain",
+]
+forbidden_modules = [
+    "tezemoji.modules.admin.application",
+    "tezemoji.modules.admin.infrastructure",
+    "tezemoji.modules.premium.application",
+    "tezemoji.modules.premium.infrastructure",
+    "tezemoji.modules.processing.application",
+    "tezemoji.modules.processing.infrastructure",
+    "tezemoji.modules.users.application",
+    "tezemoji.modules.users.infrastructure",
+    "tezemoji.infrastructure",
+    "tezemoji.presentation",
+    "tezemoji.runtime",
+]
