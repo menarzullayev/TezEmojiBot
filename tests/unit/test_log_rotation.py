@@ -7,6 +7,8 @@ import logging
 import os
 import time
 import zipfile
+from datetime import datetime
+from pathlib import Path
 
 import pytest
 
@@ -17,7 +19,7 @@ def _record(text: str) -> logging.LogRecord:
     return logging.LogRecord("t", logging.INFO, __file__, 1, text, None, None)
 
 
-def _read(path) -> str:
+def _read(path: Path) -> str:
     if path.suffix == ".gz":
         return gzip.decompress(path.read_bytes()).decode()
     with zipfile.ZipFile(path) as archive:
@@ -44,7 +46,7 @@ def test_rotates_by_size_and_loses_nothing(tmp_path, compression):
 def test_a_repeating_clock_never_overwrites_an_archive(tmp_path, monkeypatch):
     from tezemoji.infrastructure.observability import log_rotation
 
-    class FrozenClock(log_rotation.datetime):
+    class FrozenClock(datetime):
         @classmethod
         def now(cls, tz=None):
             return cls(2026, 1, 1, 12, 0, 0, 0)

@@ -131,7 +131,7 @@ async def test_ready_endpoint_reports_degraded_components():
     ):
         response = await internal_api.handle_ready(request)
 
-    payload = json.loads(response.text)
+    payload = json.loads(response.text or "")
     assert response.status == 503
     assert payload["ready"] is False
     assert payload["components"] == {"db": False, "redis": False}
@@ -149,7 +149,7 @@ async def test_health_endpoint_reports_ready_components():
     ):
         response = await internal_api.handle_health(request)
 
-    payload = json.loads(response.text)
+    payload = json.loads(response.text or "")
     assert response.status == 200
     assert payload["status"] == "ok"
     assert payload["db"] is True

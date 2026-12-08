@@ -2,6 +2,8 @@ from __future__ import annotations
 
 """Circuit breaker + retry resilience tests."""
 
+from typing import cast
+
 import pytest
 
 from tezemoji.infrastructure.resilience import (
@@ -39,7 +41,7 @@ class TestCircuitBreaker:
         assert breaker.state == BreakerState.OPEN
         time.sleep(0.15)
         assert breaker.can_execute()
-        assert breaker.state == BreakerState.HALF_OPEN
+        assert cast(BreakerState, breaker.state) == BreakerState.HALF_OPEN
 
     def test_closed_on_success_in_half_open(self):
         import time

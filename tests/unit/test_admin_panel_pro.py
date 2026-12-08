@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -40,7 +41,7 @@ def admin_service():
     return container.admin_service()
 
 
-def _patch_admin(is_admin: bool):
+def _patch_admin(is_admin: bool) -> Any:
     return patch(
         "tezemoji.presentation.bot.handlers.admin.container.admin_service",
         return_value=MagicMock(is_admin=MagicMock(return_value=is_admin)),

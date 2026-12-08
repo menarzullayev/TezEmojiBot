@@ -298,61 +298,10 @@ files = ["src/tezemoji", "tests"]
 mypy_path = "src"
 exclude = ["venv/", "scratch/"]
 
-# Legacy strict-typing debt measured in PR1 (mypy --strict, 1278 errors in 102 modules).
-# shortcut: remove a module from this list when it is typed (PR2/PR3 per file group).
+# Legacy strict-typing debt (src only; tests are on the 0008.73 override below).
+# shortcut: remove a module from this list when it is typed (typing series, 0008.70).
 [[tool.mypy.overrides]]
 module = [
-    "conftest",
-    "e2e.test_production_journeys",
-    "e2e.test_user_journeys",
-    "integration.test_cache_flow",
-    "integration.test_celery_tasks",
-    "integration.test_database",
-    "integration.test_database_premium",
-    "integration.test_handlers",
-    "integration.test_limits_integration",
-    "unit.test_admin_handlers",
-    "unit.test_admin_panel_pro",
-    "unit.test_admin_service",
-    "unit.test_admin_service_pro",
-    "unit.test_api_gateway",
-    "unit.test_cli",
-    "unit.test_container",
-    "unit.test_cqrs_handlers",
-    "unit.test_domain",
-    "unit.test_error_middleware",
-    "unit.test_event_bus",
-    "unit.test_idempotency",
-    "unit.test_internal_api",
-    "unit.test_limits",
-    "unit.test_log_rotation",
-    "unit.test_logger",
-    "unit.test_logging_sinks",
-    "unit.test_manager",
-    "unit.test_observability",
-    "unit.test_premium",
-    "unit.test_premium_emoji_properties",
-    "unit.test_premium_handlers",
-    "unit.test_premium_service",
-    "unit.test_processing_service_hardcore",
-    "unit.test_processor",
-    "unit.test_register_user",
-    "unit.test_reliability_concurrency",
-    "unit.test_reliability_db_chaos",
-    "unit.test_reliability_limits",
-    "unit.test_reliability_recovery",
-    "unit.test_resilience",
-    "unit.test_secrets",
-    "unit.test_segmented_broadcast",
-    "unit.test_sentry_init",
-    "unit.test_settings_required",
-    "unit.test_tasks",
-    "unit.test_texts",
-    "unit.test_throttling",
-    "unit.test_throttling_impl",
-    "unit.test_user_handlers_minimal",
-    "unit.test_user_service",
-    "unit.test_worker_runtime",
     "tezemoji.config.settings",
     "tezemoji.domain.entities.subscription",
     "tezemoji.domain.entities.user",
@@ -406,6 +355,12 @@ module = [
     "tezemoji.runtime.worker_runtime",
 ]
 ignore_errors = true
+
+# 0008.73: tests use the same strict typing except untyped defs/calls.
+[[tool.mypy.overrides]]
+module = ["unit.*", "integration.*", "e2e.*", "conftest"]
+disallow_untyped_defs = false
+disallow_untyped_calls = false
 
 [[tool.mypy.overrides]]
 # Untyped third-party packages only (no ignore_missing_imports globally).

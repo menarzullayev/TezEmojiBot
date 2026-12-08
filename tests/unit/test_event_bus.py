@@ -2,6 +2,7 @@ from __future__ import annotations
 
 """Event Bus (EDA) tests."""
 
+from typing import Any, cast
 from unittest.mock import AsyncMock
 
 import pytest
@@ -80,7 +81,7 @@ class TestEventBus:
             StickerConverted(user_id=1, emoji_id="a", format="gif", quality="low"),
             StickerConverted(user_id=2, emoji_id="b", format="webp", quality="high"),
         ]
-        await bus.publish_many(events)
+        await bus.publish_many(cast(Any, events))
         assert handler.await_count == 2
 
     def test_singleton(self):

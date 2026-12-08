@@ -2,6 +2,7 @@ from __future__ import annotations
 
 """Secret management unit tests (no live Vault required)."""
 
+from typing import Any
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -10,7 +11,7 @@ from tezemoji.infrastructure.secrets.loader import SecretLoader
 from tezemoji.infrastructure.secrets.vault import VaultClient
 
 
-def _make_vault_response(data: dict) -> dict:
+def _make_vault_response(data: dict[str, Any]) -> dict[str, Any]:
     return {"data": {"data": data}}
 
 
@@ -49,7 +50,7 @@ class TestVaultClient:
 
 
 class TestSecretLoader:
-    def _loader(self, secrets: dict) -> SecretLoader:
+    def _loader(self, secrets: dict[str, Any]) -> SecretLoader:
         vault = MagicMock(spec=VaultClient)
         vault.read_secret.return_value = secrets
         vault.is_authenticated.return_value = True

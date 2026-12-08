@@ -5,6 +5,7 @@ from __future__ import annotations
 Tests cover: all admin commands require is_admin(), non-admin users are silently
 ignored, and admin users trigger the correct service calls.
 """
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -48,7 +49,7 @@ def _msg(user_id=1, text="/admin", username="admin", first_name="Admin"):
     return msg
 
 
-def _patch_admin(is_admin: bool):
+def _patch_admin(is_admin: bool) -> Any:
     mock_service = MagicMock()
     mock_service.is_admin.return_value = is_admin
     # Patch the method to return our service mock

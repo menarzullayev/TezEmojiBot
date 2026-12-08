@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from types import SimpleNamespace
+from typing import Any, cast
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -36,7 +37,7 @@ async def test_tracing_middleware_records_error_status():
         error_metric.labels.return_value.inc = error_inc
 
         with pytest.raises(ValueError):
-            await middleware(failing_handler, event, {})
+            await middleware(failing_handler, cast(Any, event), {})
 
     duration_metric.labels.assert_called_once_with(handler="failing_handler", status="error")
     error_metric.labels.assert_called_once_with(handler="failing_handler", error_type="ValueError")

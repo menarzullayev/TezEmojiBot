@@ -111,7 +111,8 @@ def test_error_store_renders_event_fields_and_real_source():
     handler = module._ErrorStoreHandler(level=logging.ERROR)
     root = logging.getLogger()
     old_handlers, old_level = list(root.handlers), root.level
-    root.handlers[:], _ = [handler], root.setLevel(logging.NOTSET)
+    root.handlers[:] = [handler]
+    root.setLevel(logging.NOTSET)
     try:
         module.configure_structlog()
 
