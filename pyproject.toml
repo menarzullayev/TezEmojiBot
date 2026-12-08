@@ -335,8 +335,6 @@ module = [
     "tezemoji.runtime.internal_api",
     "tezemoji.runtime.tasks",
     "tezemoji.runtime.worker_runtime",
-    "tezemoji.infrastructure.db.database",
-    "tezemoji.infrastructure.db.repositories.adapters",
 ]
 ignore_errors = true
 
