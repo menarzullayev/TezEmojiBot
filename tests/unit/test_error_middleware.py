@@ -114,13 +114,13 @@ def test_get_user_id():
 async def test_get_lang_safe():
     assert await _get_lang_safe(None) == "uz"
     with patch(
-        "tezemoji.infrastructure.db.repositories.user_repository.get_user_lang",
+        "tezemoji.modules.users.infrastructure.user_repository.get_user_lang",
         AsyncMock(return_value="tr"),
     ):
         assert await _get_lang_safe(123) == "tr"
 
     with patch(
-        "tezemoji.infrastructure.db.repositories.user_repository.get_user_lang",
+        "tezemoji.modules.users.infrastructure.user_repository.get_user_lang",
         AsyncMock(side_effect=Exception),
     ):
         assert await _get_lang_safe(123) == "uz"

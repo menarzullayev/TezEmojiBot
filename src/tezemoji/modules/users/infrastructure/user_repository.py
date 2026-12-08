@@ -3,8 +3,7 @@ from __future__ import annotations
 from datetime import datetime
 
 from tezemoji.config import settings as config
-
-from ..core import db_session
+from tezemoji.infrastructure.db.core import db_session
 
 
 async def upsert_user(

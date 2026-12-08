@@ -13,7 +13,6 @@ from tezemoji.infrastructure.db.repositories.pg.analytics_repository import (
 )
 from tezemoji.infrastructure.db.repositories.pg.audit_repository import PostgresAuditRepository
 from tezemoji.infrastructure.db.repositories.pg.cache_repository import PostgresCacheRepository
-from tezemoji.infrastructure.db.repositories.pg.user_repository import PostgresUserRepository
 from tezemoji.infrastructure.queue.adapters import CeleryTaskQueueAdapter
 from tezemoji.modules.admin.application.admin_service import AdminService
 from tezemoji.modules.admin.application.commands.ban_user import BanUserHandler, UnbanUserHandler
@@ -41,6 +40,7 @@ from tezemoji.modules.users.application.queries.get_invite_view import GetInvite
 from tezemoji.modules.users.application.queries.get_user_stats import GetUserStatsQueryHandler
 from tezemoji.modules.users.application.queries.get_welcome_view import GetWelcomeViewHandler
 from tezemoji.modules.users.application.user_service import UserService
+from tezemoji.modules.users.infrastructure.pg.user_repository import PostgresUserRepository
 
 
 async def _init_pool() -> AsyncGenerator[asyncpg.Pool]:

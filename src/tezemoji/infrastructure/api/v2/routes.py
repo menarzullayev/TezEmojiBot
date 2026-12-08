@@ -10,7 +10,7 @@ from aiohttp import web
 from tezemoji.config import settings as config
 from tezemoji.infrastructure.api.middleware import REQUEST_ID_KEY
 from tezemoji.infrastructure.db.core import get_pool
-from tezemoji.infrastructure.db.repositories import user_repository
+from tezemoji.modules.users.infrastructure import user_repository
 
 
 def _ok(data: object, request: web.Request, meta: dict | None = None) -> web.Response:

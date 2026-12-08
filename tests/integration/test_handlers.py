@@ -159,11 +159,11 @@ async def test_start_referral_activates_milestone_premium():
         container.command_bus.override(mock_bus),
         patch("tezemoji.presentation.bot.handlers.user.user_repository", mock_repo),
         patch(
-            "tezemoji.infrastructure.db.repositories.user_repository.add_referral",
+            "tezemoji.modules.users.infrastructure.user_repository.add_referral",
             AsyncMock(return_value=True),
         ),
         patch(
-            "tezemoji.infrastructure.db.repositories.user_repository.get_referral_count",
+            "tezemoji.modules.users.infrastructure.user_repository.get_referral_count",
             AsyncMock(return_value=10),
         ),
     ):
@@ -193,23 +193,21 @@ async def test_sticker_handler_upserts_user_and_shows_format_keyboard():
 
     with (
         patch(
-            "tezemoji.infrastructure.db.repositories.user_repository.upsert_user", AsyncMock()
+            "tezemoji.modules.users.infrastructure.user_repository.upsert_user", AsyncMock()
         ) as mock_upsert,
         patch(
-            "tezemoji.infrastructure.db.repositories.user_repository.get_user_lang",
+            "tezemoji.modules.users.infrastructure.user_repository.get_user_lang",
             AsyncMock(return_value="uz"),
         ),
         patch(
-            "tezemoji.infrastructure.db.repositories.user_repository.get_preferred_format",
+            "tezemoji.modules.users.infrastructure.user_repository.get_preferred_format",
             AsyncMock(return_value=None),
         ),
         patch(
             "tezemoji.infrastructure.db.repositories.analytics_repository.log_emoji_usage",
             AsyncMock(),
         ) as mock_analytics,
-        patch(
-            "tezemoji.infrastructure.db.repositories.user_repository.save_file_info", AsyncMock()
-        ),
+        patch("tezemoji.modules.users.infrastructure.user_repository.save_file_info", AsyncMock()),
     ):
         await handle_sticker_msg(msg)
 
@@ -239,13 +237,13 @@ async def test_sticker_handler_detects_video_type():
         saved_sticker_id = sticker_id
 
     with (
-        patch("tezemoji.infrastructure.db.repositories.user_repository.upsert_user", AsyncMock()),
+        patch("tezemoji.modules.users.infrastructure.user_repository.upsert_user", AsyncMock()),
         patch(
-            "tezemoji.infrastructure.db.repositories.user_repository.get_user_lang",
+            "tezemoji.modules.users.infrastructure.user_repository.get_user_lang",
             AsyncMock(return_value="uz"),
         ),
         patch(
-            "tezemoji.infrastructure.db.repositories.user_repository.get_preferred_format",
+            "tezemoji.modules.users.infrastructure.user_repository.get_preferred_format",
             AsyncMock(return_value=None),
         ),
         patch(
@@ -253,7 +251,7 @@ async def test_sticker_handler_detects_video_type():
             AsyncMock(),
         ),
         patch(
-            "tezemoji.infrastructure.db.repositories.user_repository.save_file_info",
+            "tezemoji.modules.users.infrastructure.user_repository.save_file_info",
             AsyncMock(side_effect=capture_save),
         ),
     ):
@@ -273,7 +271,7 @@ async def test_format_selection_cache_hit_sends_document():
 
     with (
         patch(
-            "tezemoji.infrastructure.db.repositories.user_repository.get_user_lang",
+            "tezemoji.modules.users.infrastructure.user_repository.get_user_lang",
             AsyncMock(return_value="uz"),
         ),
         patch(
@@ -282,7 +280,7 @@ async def test_format_selection_cache_hit_sends_document():
         ),
         patch("tezemoji.presentation.bot.handlers.user.increment_daily_usage", AsyncMock()),
         patch(
-            "tezemoji.infrastructure.db.repositories.user_repository.get_file_info",
+            "tezemoji.modules.users.infrastructure.user_repository.get_file_info",
             AsyncMock(return_value=("file_id_abc", None)),
         ),
         patch(
@@ -292,7 +290,7 @@ async def test_format_selection_cache_hit_sends_document():
         patch(
             "tezemoji.infrastructure.db.repositories.cache_repository.log_cache_stat", AsyncMock()
         ),
-        patch("tezemoji.infrastructure.db.repositories.user_repository.log_download", AsyncMock()),
+        patch("tezemoji.modules.users.infrastructure.user_repository.log_download", AsyncMock()),
     ):
         await handle_format_selection(cb, bot)
 
@@ -309,7 +307,7 @@ async def test_format_selection_cache_hit_mp4_sends_video():
 
     with (
         patch(
-            "tezemoji.infrastructure.db.repositories.user_repository.get_user_lang",
+            "tezemoji.modules.users.infrastructure.user_repository.get_user_lang",
             AsyncMock(return_value="uz"),
         ),
         patch(
@@ -318,7 +316,7 @@ async def test_format_selection_cache_hit_mp4_sends_video():
         ),
         patch("tezemoji.presentation.bot.handlers.user.increment_daily_usage", AsyncMock()),
         patch(
-            "tezemoji.infrastructure.db.repositories.user_repository.get_file_info",
+            "tezemoji.modules.users.infrastructure.user_repository.get_file_info",
             AsyncMock(return_value=("file_id_mp4", None)),
         ),
         patch(
@@ -328,7 +326,7 @@ async def test_format_selection_cache_hit_mp4_sends_video():
         patch(
             "tezemoji.infrastructure.db.repositories.cache_repository.log_cache_stat", AsyncMock()
         ),
-        patch("tezemoji.infrastructure.db.repositories.user_repository.log_download", AsyncMock()),
+        patch("tezemoji.modules.users.infrastructure.user_repository.log_download", AsyncMock()),
     ):
         await handle_format_selection(cb, bot)
 
@@ -344,7 +342,7 @@ async def test_format_selection_limit_reached_shows_upgrade():
 
     with (
         patch(
-            "tezemoji.infrastructure.db.repositories.user_repository.get_user_lang",
+            "tezemoji.modules.users.infrastructure.user_repository.get_user_lang",
             AsyncMock(return_value="uz"),
         ),
         patch(
@@ -369,7 +367,7 @@ async def test_format_selection_limit_reached_does_not_process():
     mock_cache = AsyncMock(return_value=(None, "miss"))
     with (
         patch(
-            "tezemoji.infrastructure.db.repositories.user_repository.get_user_lang",
+            "tezemoji.modules.users.infrastructure.user_repository.get_user_lang",
             AsyncMock(return_value="uz"),
         ),
         patch(
@@ -394,7 +392,7 @@ async def test_format_selection_increments_usage_on_allowed():
     mock_incr = AsyncMock()
     with (
         patch(
-            "tezemoji.infrastructure.db.repositories.user_repository.get_user_lang",
+            "tezemoji.modules.users.infrastructure.user_repository.get_user_lang",
             AsyncMock(return_value="uz"),
         ),
         patch(
@@ -403,7 +401,7 @@ async def test_format_selection_increments_usage_on_allowed():
         ),
         patch("tezemoji.presentation.bot.handlers.user.increment_daily_usage", mock_incr),
         patch(
-            "tezemoji.infrastructure.db.repositories.user_repository.get_file_info",
+            "tezemoji.modules.users.infrastructure.user_repository.get_file_info",
             AsyncMock(return_value=("file_id_ok", None)),
         ),
         patch(
@@ -446,11 +444,9 @@ async def test_set_lang_updates_db_and_edits_message():
 
     with (
         container.user_service.override(mock_service),
+        patch("tezemoji.modules.users.infrastructure.user_repository.set_user_lang", mock_set_lang),
         patch(
-            "tezemoji.infrastructure.db.repositories.user_repository.set_user_lang", mock_set_lang
-        ),
-        patch(
-            "tezemoji.infrastructure.db.repositories.user_repository.set_lang_confirmed",
+            "tezemoji.modules.users.infrastructure.user_repository.set_lang_confirmed",
             AsyncMock(),
         ),
         patch("tezemoji.presentation.bot.handlers.user.asyncio.sleep", AsyncMock()),
@@ -475,7 +471,7 @@ async def test_cancel_handler_cancels_task_and_edits_message():
 
     with (
         patch(
-            "tezemoji.infrastructure.db.repositories.user_repository.get_user_lang",
+            "tezemoji.modules.users.infrastructure.user_repository.get_user_lang",
             AsyncMock(return_value="uz"),
         ),
         patch("tezemoji.modules.shared.manager.cancel_task", return_value=True),
@@ -496,7 +492,7 @@ async def test_cancel_handler_no_task_does_nothing():
 
     with (
         patch(
-            "tezemoji.infrastructure.db.repositories.user_repository.get_user_lang",
+            "tezemoji.modules.users.infrastructure.user_repository.get_user_lang",
             AsyncMock(return_value="uz"),
         ),
         patch("tezemoji.modules.shared.manager.cancel_task", return_value=False),

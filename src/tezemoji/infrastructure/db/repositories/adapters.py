@@ -11,9 +11,9 @@ from tezemoji.infrastructure.db.repositories import (
     analytics_repository,
     audit_repository,
     cache_repository,
-    user_repository,
 )
 from tezemoji.modules.premium.infrastructure import premium_repository
+from tezemoji.modules.users.infrastructure import user_repository
 
 
 class UserRepositoryAdapter:

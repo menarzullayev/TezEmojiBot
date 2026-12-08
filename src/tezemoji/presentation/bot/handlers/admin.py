@@ -17,10 +17,10 @@ from tezemoji.infrastructure.container import Container, container
 from tezemoji.infrastructure.db.repositories import (
     broadcast_repository,
     cache_repository,
-    user_repository,
 )
 from tezemoji.infrastructure.interfaces import IAuditRepository
 from tezemoji.modules.shared.texts import apply_premium_emojis
+from tezemoji.modules.users.infrastructure import user_repository
 
 logger = structlog.get_logger(__name__)
 

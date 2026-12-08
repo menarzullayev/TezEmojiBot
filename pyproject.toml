@@ -131,13 +131,13 @@ ignore = []
 # shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
 "src/tezemoji/modules/premium/infrastructure/pg/premium_repository.py" = ["DTZ005", "E501"]
 # shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
-"src/tezemoji/infrastructure/db/repositories/pg/user_repository.py" = ["DTZ005", "E501", "S110", "SIM105"]
+"src/tezemoji/modules/users/infrastructure/pg/user_repository.py" = ["DTZ005", "E501", "S110", "SIM105"]
 # shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
 "src/tezemoji/modules/premium/infrastructure/premium_repository.py" = ["DTZ005", "TID252"]
 # shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
 "src/tezemoji/infrastructure/db/repositories/settings_repository.py" = ["TID252"]
 # shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
-"src/tezemoji/infrastructure/db/repositories/user_repository.py" = ["DTZ005", "S110", "SIM105", "TID252"]
+"src/tezemoji/modules/users/infrastructure/user_repository.py" = ["DTZ005", "S110", "SIM105", "TID252"]
 # shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
 "src/tezemoji/infrastructure/db/uow.py" = ["E402", "S101"]
 # shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
@@ -367,9 +367,9 @@ module = [
     "tezemoji.infrastructure.db.repositories.pg.analytics_repository",
     "tezemoji.infrastructure.db.repositories.pg.audit_repository",
     "tezemoji.modules.premium.infrastructure.pg.premium_repository",
-    "tezemoji.infrastructure.db.repositories.pg.user_repository",
+    "tezemoji.modules.users.infrastructure.pg.user_repository",
     "tezemoji.modules.premium.infrastructure.premium_repository",
-    "tezemoji.infrastructure.db.repositories.user_repository",
+    "tezemoji.modules.users.infrastructure.user_repository",
     "tezemoji.infrastructure.db.uow",
     "tezemoji.infrastructure.observability.logger",
     "tezemoji.infrastructure.observability.metrics",

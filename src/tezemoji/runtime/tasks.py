@@ -320,7 +320,8 @@ def dispatch_scheduled_broadcasts_task():
 
 async def _async_dispatch_broadcasts(redis) -> None:
     from tezemoji.infrastructure.container import container
-    from tezemoji.infrastructure.db.repositories import broadcast_repository, user_repository
+    from tezemoji.infrastructure.db.repositories import broadcast_repository
+    from tezemoji.modules.users.infrastructure import user_repository
 
     bot = Bot(token=config.BOT_TOKEN)
     try:

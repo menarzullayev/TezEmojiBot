@@ -7,7 +7,7 @@ from aiogram import BaseMiddleware
 from aiogram.types import TelegramObject
 
 from tezemoji.config import settings as config
-from tezemoji.infrastructure.db.repositories import user_repository
+from tezemoji.modules.users.infrastructure import user_repository
 
 
 class BanCheckMiddleware(BaseMiddleware):

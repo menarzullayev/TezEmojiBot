@@ -6,8 +6,8 @@ from aiogram.types import CallbackQuery, Message
 from opentelemetry import trace
 
 from tezemoji.domain.exceptions import DomainError
-from tezemoji.infrastructure.db.repositories import user_repository
 from tezemoji.modules.shared.texts import get_text
+from tezemoji.modules.users.infrastructure import user_repository
 
 logger = structlog.get_logger(__name__)
 
