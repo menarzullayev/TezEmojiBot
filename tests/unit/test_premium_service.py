@@ -15,6 +15,7 @@ from tezemoji.modules.premium.application.premium_service import PremiumService
 
 # ─── MONTHS_MAP / VALID_MONTHS constants ─────────────────────────────────────
 
+
 def test_months_map_covers_all_valid_months():
     for m in VALID_MONTHS:
         assert m in MONTHS_MAP, f"MONTHS_MAP missing entry for {m} months"
@@ -37,10 +38,11 @@ def test_daily_free_limit_is_positive():
 
 
 def test_valid_months_is_sorted():
-    assert VALID_MONTHS == sorted(VALID_MONTHS)
+    assert sorted(VALID_MONTHS) == VALID_MONTHS
 
 
 # ─── build_premium_keyboard ──────────────────────────────────────────────────
+
 
 def test_build_premium_keyboard_returns_inline_markup():
     kb = build_premium_keyboard("uz")
@@ -62,6 +64,7 @@ def test_build_premium_keyboard_buttons_have_buy_callbacks():
 
 # ─── PremiumService Tests ─────────────────────────────────────────────
 
+
 @pytest.fixture
 def premium_service():
     return PremiumService(
@@ -75,7 +78,7 @@ def premium_service():
 async def test_activate_successful_payment_monthly(premium_service):
     """Valid monthly payload must activate 30 days and return plan info."""
     premium_service._user_repo.get_user_lang.return_value = "uz"
-    
+
     result = await premium_service.activate_successful_payment(
         user_id=1, payload="premium:monthly:1", charge_id="ch_1"
     )
@@ -120,6 +123,7 @@ async def test_activate_successful_payment_unknown_plan_returns_none(premium_ser
 
 # ─── redeem_promo ─────────────────────────────────────────────────────────────
 
+
 @pytest.mark.asyncio
 async def test_redeem_promo_success_activates_premium(premium_service):
     """Successful promo redemption must activate premium and return ok=True."""
@@ -157,7 +161,10 @@ async def test_redeem_promo_expired_returns_error(premium_service):
 
 @pytest.mark.asyncio
 async def test_redeem_promo_already_used_returns_error(premium_service):
-    premium_service._premium_repo.use_promo_code.return_value = {"ok": False, "reason": "already_used"}
+    premium_service._premium_repo.use_promo_code.return_value = {
+        "ok": False,
+        "reason": "already_used",
+    }
     premium_service._user_repo.get_user_lang.return_value = "uz"
 
     result = await premium_service.redeem_promo(user_id=8, code="USED123")

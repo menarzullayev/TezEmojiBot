@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING
 
 import structlog
 
@@ -19,10 +19,10 @@ logger = structlog.get_logger(__name__)
 @dataclass(frozen=True)
 class RegisterUserCommand(Command):
     user_id: int
-    username: Optional[str]
-    first_name: Optional[str]
-    raw_start_text: Optional[str]
-    tg_lang: Optional[str]
+    username: str | None
+    first_name: str | None
+    raw_start_text: str | None
+    tg_lang: str | None
 
 
 @dataclass(frozen=True)
@@ -31,7 +31,7 @@ class RegisterUserResult:
     deep_link: dict
 
 
-def _parse_deep_link(raw_text: Optional[str]) -> dict:
+def _parse_deep_link(raw_text: str | None) -> dict:
     parts = (raw_text or "").split(maxsplit=1)
     if len(parts) != 2:
         return {"type": None}
@@ -52,7 +52,7 @@ def _parse_deep_link(raw_text: Optional[str]) -> dict:
 
 
 class RegisterUserHandler(CommandHandler[RegisterUserCommand]):
-    def __init__(self, user_repo: IUserRepository, event_bus: Optional[IBroker]) -> None:
+    def __init__(self, user_repo: IUserRepository, event_bus: IBroker | None) -> None:
         self._user_repo = user_repo
         self._bus = event_bus
 
@@ -87,9 +87,11 @@ class RegisterUserHandler(CommandHandler[RegisterUserCommand]):
 
         days = MONTHS_MAP[1]
         if self._bus is not None:
-            await self._bus.publish(ReferralMilestoneReached(
-                referrer_id=referrer_id,
-                referral_count=new_count,
-                reward_days=days,
-            ))
+            await self._bus.publish(
+                ReferralMilestoneReached(
+                    referrer_id=referrer_id,
+                    referral_count=new_count,
+                    reward_days=days,
+                )
+            )
         return RegisterUserResult(is_new=is_new, deep_link=deep_link)

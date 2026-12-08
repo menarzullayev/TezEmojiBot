@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from typing import Optional
-
 import structlog
 from aiogram import Bot, F, Router, types
 from aiogram.filters import Command
@@ -22,12 +20,12 @@ router = Router()
 # Plans now live in domain SubscriptionPlan.all_plans() — no local dict needed.
 
 
-
-def _is_command_text(text: Optional[str]) -> bool:
+def _is_command_text(text: str | None) -> bool:
     return bool(text and text.lstrip().startswith("/"))
 
 
 # ─── /premium ────────────────────────────────────────────────────────────────
+
 
 @router.message(Command("premium"), Onboarding.ready)
 async def cmd_premium(message: types.Message, state: FSMContext):
@@ -51,6 +49,7 @@ async def cmd_premium(message: types.Message, state: FSMContext):
 
 # ─── /promo — Promo kod (to'g'ridan-to'g'ri buyruq) ─────────────────────────
 
+
 @router.message(Command("promo"), Onboarding.ready)
 async def cmd_promo(message: types.Message, state: FSMContext):
     if not message.from_user:
@@ -66,12 +65,15 @@ async def cmd_promo(message: types.Message, state: FSMContext):
 
 # ─── Buy callback → send invoice ─────────────────────────────────────────────
 
+
 @router.callback_query(F.data.startswith("buy:"))
 async def handle_buy(callback: CallbackQuery, bot: Bot):
     if not callback.from_user:
         return
     plan_key = callback.data.split(":")[1]  # type: ignore[union-attr]
-    invoice_payload = await container.premium_service().build_invoice_payload(callback.from_user.id, plan_key)
+    invoice_payload = await container.premium_service().build_invoice_payload(
+        callback.from_user.id, plan_key
+    )
     if not invoice_payload:
         await callback.answer("Unknown plan", show_alert=True)
         return
@@ -89,12 +91,14 @@ async def handle_buy(callback: CallbackQuery, bot: Bot):
 
 # ─── Pre-checkout ─────────────────────────────────────────────────────────────
 
+
 @router.pre_checkout_query()
 async def pre_checkout(query: types.PreCheckoutQuery, bot: Bot):
     await bot.answer_pre_checkout_query(query.id, ok=True)
 
 
 # ─── Successful payment ───────────────────────────────────────────────────────
+
 
 @router.message(F.successful_payment)
 async def successful_payment(message: types.Message):
@@ -103,7 +107,9 @@ async def successful_payment(message: types.Message):
     payload = message.successful_payment.invoice_payload
     charge_id = message.successful_payment.telegram_payment_charge_id
 
-    result = await container.premium_service().activate_successful_payment(message.from_user.id, payload, charge_id)
+    result = await container.premium_service().activate_successful_payment(
+        message.from_user.id, payload, charge_id
+    )
     if not result:
         logger.error("unknown_payment_payload", payload=payload)
         return
@@ -121,6 +127,7 @@ async def successful_payment(message: types.Message):
 
 
 # ─── Promo code flow ──────────────────────────────────────────────────────────
+
 
 @router.callback_query(F.data == "enter_promo")
 async def handle_enter_promo(callback: CallbackQuery, state: FSMContext):

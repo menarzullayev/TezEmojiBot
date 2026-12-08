@@ -26,6 +26,8 @@ class ConvertStickerHandler(CommandHandler[ConvertStickerCommand]):
                 progress_cb=lambda p, f: None,
                 quality=dto.quality,
             )
-            return ConversionResultDTO(ok=True, sticker_id=dto.sticker_id, formats_done=list(dto.formats))
+            return ConversionResultDTO(
+                ok=True, sticker_id=dto.sticker_id, formats_done=list(dto.formats)
+            )
         except Exception:
             return ConversionResultDTO(ok=False, sticker_id=dto.sticker_id, formats_done=[])

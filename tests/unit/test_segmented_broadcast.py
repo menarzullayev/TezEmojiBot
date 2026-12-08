@@ -18,13 +18,13 @@ async def test_execute_segmented_broadcast_success(admin_service):
 
     payloads = {
         "uz": {"type": "text", "text": "Uzbek text", "buttons": []},
-        "ru": {"type": "text", "text": "Russian text", "buttons": []}
+        "ru": {"type": "text", "text": "Russian text", "buttons": []},
     }
 
     grouped_users = {
         "uz": [1, 2],
         "ru": [3],
-        "tr": [4] # fallback to uz
+        "tr": [4],  # fallback to uz
     }
 
     result = await admin_service.execute_segmented_broadcast(bot, payloads, grouped_users)

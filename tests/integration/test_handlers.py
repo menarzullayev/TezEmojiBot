@@ -20,6 +20,7 @@ from tezemoji.presentation.bot.handlers.user import (
 
 # ─── helpers ─────────────────────────────────────────────────────────────────
 
+
 def _make_message(user_id=1, text="/start", username="u", first_name="U"):
     msg = AsyncMock(spec=types.Message)
     msg.from_user = MagicMock(spec=types.User)
@@ -49,6 +50,7 @@ def _make_callback(data="fmt:gif:emoji123", user_id=1, first_name="U"):
 
 # ─── /start integration ──────────────────────────────────────────────────────
 
+
 @pytest.mark.asyncio
 async def test_start_new_user_calls_upsert_and_shows_lang_keyboard():
     """New /start user must be upserted in DB and receive a language keyboard."""
@@ -63,12 +65,15 @@ async def test_start_new_user_calls_upsert_and_shows_lang_keyboard():
     mock_repo.add_referral.return_value = False
 
     from tezemoji.infrastructure.container import container
+
     mock_bus = AsyncMock()
     mock_bus.dispatch.return_value = MagicMock(is_new=True, deep_link={"type": None})
-    
-    with container.user_repo.override(mock_repo), \
-         container.command_bus.override(mock_bus), \
-         patch("tezemoji.presentation.bot.handlers.user.user_repository", mock_repo):
+
+    with (
+        container.user_repo.override(mock_repo),
+        container.command_bus.override(mock_bus),
+        patch("tezemoji.presentation.bot.handlers.user.user_repository", mock_repo),
+    ):
         await cmd_start(msg, bot, AsyncMock())
 
     mock_bus.dispatch.assert_called_once()
@@ -91,13 +96,16 @@ async def test_start_existing_user_no_lang_keyboard():
     mock_repo.get_lang_confirmed.return_value = True
 
     from tezemoji.infrastructure.container import container
+
     container.user_service.reset()
     mock_bus = AsyncMock()
     mock_bus.dispatch.return_value = MagicMock(is_new=False, deep_link={"type": None})
-    
-    with container.user_repo.override(mock_repo), \
-         container.command_bus.override(mock_bus), \
-         patch("tezemoji.presentation.bot.handlers.user.user_repository", mock_repo):
+
+    with (
+        container.user_repo.override(mock_repo),
+        container.command_bus.override(mock_bus),
+        patch("tezemoji.presentation.bot.handlers.user.user_repository", mock_repo),
+    ):
         await cmd_start(msg, bot, AsyncMock())
 
     msg.answer.assert_called_once()
@@ -141,15 +149,24 @@ async def test_start_referral_activates_milestone_premium():
     mock_repo.get_referral_count.return_value = 10
 
     from tezemoji.infrastructure.container import container
+
     container.user_service.reset()
     mock_bus = AsyncMock()
     mock_bus.dispatch.return_value = MagicMock(is_new=True, deep_link={"type": "referral"})
-    
-    with container.user_repo.override(mock_repo), \
-         container.command_bus.override(mock_bus), \
-         patch("tezemoji.presentation.bot.handlers.user.user_repository", mock_repo), \
-         patch("tezemoji.infrastructure.db.repositories.user_repository.add_referral", AsyncMock(return_value=True)), \
-         patch("tezemoji.infrastructure.db.repositories.user_repository.get_referral_count", AsyncMock(return_value=10)):
+
+    with (
+        container.user_repo.override(mock_repo),
+        container.command_bus.override(mock_bus),
+        patch("tezemoji.presentation.bot.handlers.user.user_repository", mock_repo),
+        patch(
+            "tezemoji.infrastructure.db.repositories.user_repository.add_referral",
+            AsyncMock(return_value=True),
+        ),
+        patch(
+            "tezemoji.infrastructure.db.repositories.user_repository.get_referral_count",
+            AsyncMock(return_value=10),
+        ),
+    ):
         await cmd_start(msg, bot, AsyncMock())
 
     reset_event_bus()
@@ -162,6 +179,7 @@ async def test_start_referral_activates_milestone_premium():
 
 # ─── handle_sticker_msg integration ─────────────────────────────────────────
 
+
 @pytest.mark.asyncio
 async def test_sticker_handler_upserts_user_and_shows_format_keyboard():
     """Sticker message must upsert user, log analytics, and show format keyboard."""
@@ -173,16 +191,26 @@ async def test_sticker_handler_upserts_user_and_shows_format_keyboard():
     msg.sticker.is_video = False
     msg.sticker.set_name = "test_pack"
 
-    with patch("tezemoji.infrastructure.db.repositories.user_repository.upsert_user",
-               AsyncMock()) as mock_upsert, \
-         patch("tezemoji.infrastructure.db.repositories.user_repository.get_user_lang",
-               AsyncMock(return_value="uz")), \
-         patch("tezemoji.infrastructure.db.repositories.user_repository.get_preferred_format",
-               AsyncMock(return_value=None)), \
-         patch("tezemoji.infrastructure.db.repositories.analytics_repository.log_emoji_usage",
-               AsyncMock()) as mock_analytics, \
-         patch("tezemoji.infrastructure.db.repositories.user_repository.save_file_info",
-               AsyncMock()):
+    with (
+        patch(
+            "tezemoji.infrastructure.db.repositories.user_repository.upsert_user", AsyncMock()
+        ) as mock_upsert,
+        patch(
+            "tezemoji.infrastructure.db.repositories.user_repository.get_user_lang",
+            AsyncMock(return_value="uz"),
+        ),
+        patch(
+            "tezemoji.infrastructure.db.repositories.user_repository.get_preferred_format",
+            AsyncMock(return_value=None),
+        ),
+        patch(
+            "tezemoji.infrastructure.db.repositories.analytics_repository.log_emoji_usage",
+            AsyncMock(),
+        ) as mock_analytics,
+        patch(
+            "tezemoji.infrastructure.db.repositories.user_repository.save_file_info", AsyncMock()
+        ),
+    ):
         await handle_sticker_msg(msg)
 
     mock_upsert.assert_called_once_with(400, username="u", first_name="U")
@@ -210,15 +238,25 @@ async def test_sticker_handler_detects_video_type():
         nonlocal saved_sticker_id
         saved_sticker_id = sticker_id
 
-    with patch("tezemoji.infrastructure.db.repositories.user_repository.upsert_user", AsyncMock()), \
-         patch("tezemoji.infrastructure.db.repositories.user_repository.get_user_lang",
-               AsyncMock(return_value="uz")), \
-         patch("tezemoji.infrastructure.db.repositories.user_repository.get_preferred_format",
-               AsyncMock(return_value=None)), \
-         patch("tezemoji.infrastructure.db.repositories.analytics_repository.log_emoji_usage",
-               AsyncMock()), \
-         patch("tezemoji.infrastructure.db.repositories.user_repository.save_file_info",
-               AsyncMock(side_effect=capture_save)):
+    with (
+        patch("tezemoji.infrastructure.db.repositories.user_repository.upsert_user", AsyncMock()),
+        patch(
+            "tezemoji.infrastructure.db.repositories.user_repository.get_user_lang",
+            AsyncMock(return_value="uz"),
+        ),
+        patch(
+            "tezemoji.infrastructure.db.repositories.user_repository.get_preferred_format",
+            AsyncMock(return_value=None),
+        ),
+        patch(
+            "tezemoji.infrastructure.db.repositories.analytics_repository.log_emoji_usage",
+            AsyncMock(),
+        ),
+        patch(
+            "tezemoji.infrastructure.db.repositories.user_repository.save_file_info",
+            AsyncMock(side_effect=capture_save),
+        ),
+    ):
         await handle_sticker_msg(msg)
 
     assert saved_sticker_id == "vid_unique"
@@ -226,25 +264,36 @@ async def test_sticker_handler_detects_video_type():
 
 # ─── handle_format_selection integration ─────────────────────────────────────
 
+
 @pytest.mark.asyncio
 async def test_format_selection_cache_hit_sends_document():
     """Format selection with a Redis/DB cache hit should send cached document."""
     cb = _make_callback(data="fmt:gif:emoji_cache")
     bot = AsyncMock()
 
-    with patch("tezemoji.infrastructure.db.repositories.user_repository.get_user_lang",
-               AsyncMock(return_value="uz")), \
-         patch("tezemoji.presentation.bot.handlers.user.check_limit",
-               AsyncMock(return_value=(True, 2, 10))), \
-         patch("tezemoji.presentation.bot.handlers.user.increment_daily_usage", AsyncMock()), \
-         patch("tezemoji.infrastructure.db.repositories.user_repository.get_file_info",
-               AsyncMock(return_value=("file_id_abc", None))), \
-         patch("tezemoji.infrastructure.db.repositories.cache_repository.get_cached_file",
-               AsyncMock(return_value=("cached_tg_id", "redis"))), \
-         patch("tezemoji.infrastructure.db.repositories.cache_repository.log_cache_stat",
-               AsyncMock()), \
-         patch("tezemoji.infrastructure.db.repositories.user_repository.log_download",
-               AsyncMock()):
+    with (
+        patch(
+            "tezemoji.infrastructure.db.repositories.user_repository.get_user_lang",
+            AsyncMock(return_value="uz"),
+        ),
+        patch(
+            "tezemoji.presentation.bot.handlers.user.check_limit",
+            AsyncMock(return_value=(True, 2, 10)),
+        ),
+        patch("tezemoji.presentation.bot.handlers.user.increment_daily_usage", AsyncMock()),
+        patch(
+            "tezemoji.infrastructure.db.repositories.user_repository.get_file_info",
+            AsyncMock(return_value=("file_id_abc", None)),
+        ),
+        patch(
+            "tezemoji.infrastructure.db.repositories.cache_repository.get_cached_file",
+            AsyncMock(return_value=("cached_tg_id", "redis")),
+        ),
+        patch(
+            "tezemoji.infrastructure.db.repositories.cache_repository.log_cache_stat", AsyncMock()
+        ),
+        patch("tezemoji.infrastructure.db.repositories.user_repository.log_download", AsyncMock()),
+    ):
         await handle_format_selection(cb, bot)
 
     cb.message.reply_document.assert_called_once()
@@ -258,19 +307,29 @@ async def test_format_selection_cache_hit_mp4_sends_video():
     cb = _make_callback(data="fmt:mp4:emoji_mp4")
     bot = AsyncMock()
 
-    with patch("tezemoji.infrastructure.db.repositories.user_repository.get_user_lang",
-               AsyncMock(return_value="uz")), \
-         patch("tezemoji.presentation.bot.handlers.user.check_limit",
-               AsyncMock(return_value=(True, 0, 10))), \
-         patch("tezemoji.presentation.bot.handlers.user.increment_daily_usage", AsyncMock()), \
-         patch("tezemoji.infrastructure.db.repositories.user_repository.get_file_info",
-               AsyncMock(return_value=("file_id_mp4", None))), \
-         patch("tezemoji.infrastructure.db.repositories.cache_repository.get_cached_file",
-               AsyncMock(return_value=("cached_mp4_id", "db"))), \
-         patch("tezemoji.infrastructure.db.repositories.cache_repository.log_cache_stat",
-               AsyncMock()), \
-         patch("tezemoji.infrastructure.db.repositories.user_repository.log_download",
-               AsyncMock()):
+    with (
+        patch(
+            "tezemoji.infrastructure.db.repositories.user_repository.get_user_lang",
+            AsyncMock(return_value="uz"),
+        ),
+        patch(
+            "tezemoji.presentation.bot.handlers.user.check_limit",
+            AsyncMock(return_value=(True, 0, 10)),
+        ),
+        patch("tezemoji.presentation.bot.handlers.user.increment_daily_usage", AsyncMock()),
+        patch(
+            "tezemoji.infrastructure.db.repositories.user_repository.get_file_info",
+            AsyncMock(return_value=("file_id_mp4", None)),
+        ),
+        patch(
+            "tezemoji.infrastructure.db.repositories.cache_repository.get_cached_file",
+            AsyncMock(return_value=("cached_mp4_id", "db")),
+        ),
+        patch(
+            "tezemoji.infrastructure.db.repositories.cache_repository.log_cache_stat", AsyncMock()
+        ),
+        patch("tezemoji.infrastructure.db.repositories.user_repository.log_download", AsyncMock()),
+    ):
         await handle_format_selection(cb, bot)
 
     cb.message.reply_video.assert_called_once()
@@ -283,10 +342,16 @@ async def test_format_selection_limit_reached_shows_upgrade():
     cb = _make_callback(data="fmt:gif:emoji_limit")
     bot = AsyncMock()
 
-    with patch("tezemoji.infrastructure.db.repositories.user_repository.get_user_lang",
-               AsyncMock(return_value="uz")), \
-         patch("tezemoji.presentation.bot.handlers.user.check_limit",
-               AsyncMock(return_value=(False, 10, 10))):
+    with (
+        patch(
+            "tezemoji.infrastructure.db.repositories.user_repository.get_user_lang",
+            AsyncMock(return_value="uz"),
+        ),
+        patch(
+            "tezemoji.presentation.bot.handlers.user.check_limit",
+            AsyncMock(return_value=(False, 10, 10)),
+        ),
+    ):
         await handle_format_selection(cb, bot)
 
     cb.answer.assert_called_once()
@@ -302,12 +367,19 @@ async def test_format_selection_limit_reached_does_not_process():
     bot = AsyncMock()
 
     mock_cache = AsyncMock(return_value=(None, "miss"))
-    with patch("tezemoji.infrastructure.db.repositories.user_repository.get_user_lang",
-               AsyncMock(return_value="uz")), \
-         patch("tezemoji.presentation.bot.handlers.user.check_limit",
-               AsyncMock(return_value=(False, 10, 10))), \
-         patch("tezemoji.infrastructure.db.repositories.cache_repository.get_cached_file",
-               mock_cache):
+    with (
+        patch(
+            "tezemoji.infrastructure.db.repositories.user_repository.get_user_lang",
+            AsyncMock(return_value="uz"),
+        ),
+        patch(
+            "tezemoji.presentation.bot.handlers.user.check_limit",
+            AsyncMock(return_value=(False, 10, 10)),
+        ),
+        patch(
+            "tezemoji.infrastructure.db.repositories.cache_repository.get_cached_file", mock_cache
+        ),
+    ):
         await handle_format_selection(cb, bot)
 
     mock_cache.assert_not_called()
@@ -320,26 +392,38 @@ async def test_format_selection_increments_usage_on_allowed():
     bot = AsyncMock()
 
     mock_incr = AsyncMock()
-    with patch("tezemoji.infrastructure.db.repositories.user_repository.get_user_lang",
-               AsyncMock(return_value="uz")), \
-         patch("tezemoji.presentation.bot.handlers.user.check_limit",
-               AsyncMock(return_value=(True, 5, 10))), \
-         patch("tezemoji.presentation.bot.handlers.user.increment_daily_usage", mock_incr), \
-         patch("tezemoji.infrastructure.db.repositories.user_repository.get_file_info",
-               AsyncMock(return_value=("file_id_ok", None))), \
-         patch("tezemoji.infrastructure.db.repositories.cache_repository.get_cached_file",
-               AsyncMock(return_value=(None, "miss"))), \
-         patch("tezemoji.infrastructure.db.repositories.cache_repository.log_cache_stat",
-               AsyncMock()), \
-         patch("tezemoji.presentation.bot.handlers.user.process_selected_format", AsyncMock()), \
-         patch("tezemoji.modules.shared.manager.register_task"), \
-         patch("tezemoji.config.settings.render_semaphore.locked", return_value=False):
+    with (
+        patch(
+            "tezemoji.infrastructure.db.repositories.user_repository.get_user_lang",
+            AsyncMock(return_value="uz"),
+        ),
+        patch(
+            "tezemoji.presentation.bot.handlers.user.check_limit",
+            AsyncMock(return_value=(True, 5, 10)),
+        ),
+        patch("tezemoji.presentation.bot.handlers.user.increment_daily_usage", mock_incr),
+        patch(
+            "tezemoji.infrastructure.db.repositories.user_repository.get_file_info",
+            AsyncMock(return_value=("file_id_ok", None)),
+        ),
+        patch(
+            "tezemoji.infrastructure.db.repositories.cache_repository.get_cached_file",
+            AsyncMock(return_value=(None, "miss")),
+        ),
+        patch(
+            "tezemoji.infrastructure.db.repositories.cache_repository.log_cache_stat", AsyncMock()
+        ),
+        patch("tezemoji.presentation.bot.handlers.user.process_selected_format", AsyncMock()),
+        patch("tezemoji.modules.shared.manager.register_task"),
+        patch("tezemoji.config.settings.render_semaphore.locked", return_value=False),
+    ):
         await handle_format_selection(cb, bot)
 
     mock_incr.assert_called_once_with(1)
 
 
 # ─── handle_set_lang integration ─────────────────────────────────────────────
+
 
 @pytest.mark.asyncio
 async def test_set_lang_updates_db_and_edits_message():
@@ -353,14 +437,24 @@ async def test_set_lang_updates_db_and_edits_message():
 
     mock_set_lang = AsyncMock()
     mock_service = MagicMock()
-    mock_service.build_welcome_view = AsyncMock(return_value={"lang": "ru", "text": "Welcome", "reply_markup": MagicMock()})
+    mock_service.build_welcome_view = AsyncMock(
+        return_value={"lang": "ru", "text": "Welcome", "reply_markup": MagicMock()}
+    )
     mock_service.ghost_keyboard.return_value = MagicMock()
-    
+
     from tezemoji.infrastructure.container import container
-    with container.user_service.override(mock_service), \
-         patch("tezemoji.infrastructure.db.repositories.user_repository.set_user_lang", mock_set_lang), \
-         patch("tezemoji.infrastructure.db.repositories.user_repository.set_lang_confirmed", AsyncMock()), \
-         patch("tezemoji.presentation.bot.handlers.user.asyncio.sleep", AsyncMock()):
+
+    with (
+        container.user_service.override(mock_service),
+        patch(
+            "tezemoji.infrastructure.db.repositories.user_repository.set_user_lang", mock_set_lang
+        ),
+        patch(
+            "tezemoji.infrastructure.db.repositories.user_repository.set_lang_confirmed",
+            AsyncMock(),
+        ),
+        patch("tezemoji.presentation.bot.handlers.user.asyncio.sleep", AsyncMock()),
+    ):
         await handle_set_lang(cb, bot, AsyncMock())
 
     mock_set_lang.assert_called_once_with(1, "ru")
@@ -371,6 +465,7 @@ async def test_set_lang_updates_db_and_edits_message():
 
 # ─── handle_cancel integration ───────────────────────────────────────────────
 
+
 @pytest.mark.asyncio
 async def test_cancel_handler_cancels_task_and_edits_message():
     """Cancel callback with a running task should cancel it and show 'cancelled' text."""
@@ -378,9 +473,13 @@ async def test_cancel_handler_cancels_task_and_edits_message():
     cb.message = AsyncMock(spec=types.Message)
     cb.message.edit_text = AsyncMock()
 
-    with patch("tezemoji.infrastructure.db.repositories.user_repository.get_user_lang",
-               AsyncMock(return_value="uz")), \
-         patch("tezemoji.modules.shared.manager.cancel_task", return_value=True):
+    with (
+        patch(
+            "tezemoji.infrastructure.db.repositories.user_repository.get_user_lang",
+            AsyncMock(return_value="uz"),
+        ),
+        patch("tezemoji.modules.shared.manager.cancel_task", return_value=True),
+    ):
         await handle_cancel(cb)
 
     cb.message.edit_text.assert_called_once()
@@ -395,9 +494,13 @@ async def test_cancel_handler_no_task_does_nothing():
     cb.message = AsyncMock(spec=types.Message)
     cb.message.edit_text = AsyncMock()
 
-    with patch("tezemoji.infrastructure.db.repositories.user_repository.get_user_lang",
-               AsyncMock(return_value="uz")), \
-         patch("tezemoji.modules.shared.manager.cancel_task", return_value=False):
+    with (
+        patch(
+            "tezemoji.infrastructure.db.repositories.user_repository.get_user_lang",
+            AsyncMock(return_value="uz"),
+        ),
+        patch("tezemoji.modules.shared.manager.cancel_task", return_value=False),
+    ):
         await handle_cancel(cb)
 
     cb.message.edit_text.assert_not_called()

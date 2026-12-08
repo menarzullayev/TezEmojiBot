@@ -1,14 +1,12 @@
 from __future__ import annotations
 
-from typing import Optional
-
 from .broker import Handler, IBroker, InMemoryBroker
 
 # Backward-compat alias — existing imports like `from tezemoji.infrastructure.events import get_event_bus`
 # continue to work without any changes.
 EventBus = InMemoryBroker
 
-_bus: Optional[InMemoryBroker] = None
+_bus: InMemoryBroker | None = None
 
 
 def get_event_bus() -> InMemoryBroker:

@@ -43,7 +43,7 @@ from tezemoji.modules.users.application.queries.get_welcome_view import GetWelco
 from tezemoji.modules.users.application.user_service import UserService
 
 
-async def _init_pool() -> AsyncGenerator[asyncpg.Pool, None]:
+async def _init_pool() -> AsyncGenerator[asyncpg.Pool]:
     pool = await asyncpg.create_pool(
         dsn=config.POSTGRES_DSN,
         min_size=2,
@@ -54,7 +54,7 @@ async def _init_pool() -> AsyncGenerator[asyncpg.Pool, None]:
     await pool.close()
 
 
-async def _init_redis() -> AsyncGenerator[Redis, None]:
+async def _init_redis() -> AsyncGenerator[Redis]:
     client = Redis(
         host=config.REDIS_HOST,
         port=config.REDIS_PORT,
@@ -87,13 +87,25 @@ class Container(containers.DeclarativeContainer):
     redis: providers.Resource[Redis] = providers.Resource(_init_redis)
 
     # ── Repository singletons ───────────────────────────────────────────────
-    user_repo: providers.Singleton[PostgresUserRepository] = providers.Singleton(PostgresUserRepository)
-    premium_repo: providers.Singleton[PostgresPremiumRepository] = providers.Singleton(PostgresPremiumRepository)
-    cache_repo: providers.Singleton[PostgresCacheRepository] = providers.Singleton(PostgresCacheRepository)
-    analytics_repo: providers.Singleton[PostgresAnalyticsRepository] = providers.Singleton(PostgresAnalyticsRepository)
+    user_repo: providers.Singleton[PostgresUserRepository] = providers.Singleton(
+        PostgresUserRepository
+    )
+    premium_repo: providers.Singleton[PostgresPremiumRepository] = providers.Singleton(
+        PostgresPremiumRepository
+    )
+    cache_repo: providers.Singleton[PostgresCacheRepository] = providers.Singleton(
+        PostgresCacheRepository
+    )
+    analytics_repo: providers.Singleton[PostgresAnalyticsRepository] = providers.Singleton(
+        PostgresAnalyticsRepository
+    )
     ad_repo: providers.Singleton[PostgresAdRepository] = providers.Singleton(PostgresAdRepository)
-    audit_repo: providers.Singleton[PostgresAuditRepository] = providers.Singleton(PostgresAuditRepository)
-    task_queue: providers.Singleton[CeleryTaskQueueAdapter] = providers.Singleton(CeleryTaskQueueAdapter)
+    audit_repo: providers.Singleton[PostgresAuditRepository] = providers.Singleton(
+        PostgresAuditRepository
+    )
+    task_queue: providers.Singleton[CeleryTaskQueueAdapter] = providers.Singleton(
+        CeleryTaskQueueAdapter
+    )
 
     # ── CQRS buses ─────────────────────────────────────────────────────────
     command_bus: providers.Singleton[CommandBus] = providers.Singleton(CommandBus)
@@ -149,9 +161,11 @@ class Container(containers.DeclarativeContainer):
         user_repo=user_repo,
         premium_repo=premium_repo,
     )
-    build_invoice_payload_handler: providers.Singleton[BuildInvoicePayloadHandler] = providers.Singleton(
-        BuildInvoicePayloadHandler,
-        user_repo=user_repo,
+    build_invoice_payload_handler: providers.Singleton[BuildInvoicePayloadHandler] = (
+        providers.Singleton(
+            BuildInvoicePayloadHandler,
+            user_repo=user_repo,
+        )
     )
 
     # ── Services ─────────────────────────────────────────────────────────────
@@ -178,19 +192,37 @@ class Container(containers.DeclarativeContainer):
 
     # ── Admin command handlers ──────────────────────────────────────────────
     ban_user_handler: providers.Singleton[BanUserHandler] = providers.Singleton(BanUserHandler)
-    unban_user_handler: providers.Singleton[UnbanUserHandler] = providers.Singleton(UnbanUserHandler)
-    grant_premium_handler: providers.Singleton[GrantPremiumHandler] = providers.Singleton(GrantPremiumHandler)
-    revoke_premium_handler: providers.Singleton[RevokePremiumHandler] = providers.Singleton(RevokePremiumHandler)
-    create_promo_handler: providers.Singleton[CreatePromoHandler] = providers.Singleton(CreatePromoHandler)
-    deactivate_promo_handler: providers.Singleton[DeactivatePromoHandler] = providers.Singleton(DeactivatePromoHandler)
+    unban_user_handler: providers.Singleton[UnbanUserHandler] = providers.Singleton(
+        UnbanUserHandler
+    )
+    grant_premium_handler: providers.Singleton[GrantPremiumHandler] = providers.Singleton(
+        GrantPremiumHandler
+    )
+    revoke_premium_handler: providers.Singleton[RevokePremiumHandler] = providers.Singleton(
+        RevokePremiumHandler
+    )
+    create_promo_handler: providers.Singleton[CreatePromoHandler] = providers.Singleton(
+        CreatePromoHandler
+    )
+    deactivate_promo_handler: providers.Singleton[DeactivatePromoHandler] = providers.Singleton(
+        DeactivatePromoHandler
+    )
 
     # ── Admin query handlers ────────────────────────────────────────────────
-    get_admin_dashboard_handler: providers.Singleton[GetAdminDashboardHandler] = providers.Singleton(GetAdminDashboardHandler)
-    get_health_snapshot_handler: providers.Singleton[GetHealthSnapshotHandler] = providers.Singleton(GetHealthSnapshotHandler)
-    list_promos_handler: providers.Singleton[ListPromosHandler] = providers.Singleton(ListPromosHandler)
+    get_admin_dashboard_handler: providers.Singleton[GetAdminDashboardHandler] = (
+        providers.Singleton(GetAdminDashboardHandler)
+    )
+    get_health_snapshot_handler: providers.Singleton[GetHealthSnapshotHandler] = (
+        providers.Singleton(GetHealthSnapshotHandler)
+    )
+    list_promos_handler: providers.Singleton[ListPromosHandler] = providers.Singleton(
+        ListPromosHandler
+    )
 
     # ── Processing command handlers ─────────────────────────────────────────
-    convert_sticker_handler: providers.Singleton[ConvertStickerHandler] = providers.Singleton(ConvertStickerHandler)
+    convert_sticker_handler: providers.Singleton[ConvertStickerHandler] = providers.Singleton(
+        ConvertStickerHandler
+    )
 
 
 def _wire_buses(c: Container) -> None:

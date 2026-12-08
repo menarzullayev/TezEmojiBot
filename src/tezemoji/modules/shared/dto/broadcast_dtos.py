@@ -2,15 +2,14 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Optional
 
 
 @dataclass(frozen=True)
 class BroadcastScheduleDTO:
     actor_id: int
     payload: dict = field(default_factory=dict, compare=False, hash=False)
-    scheduled_at: Optional[datetime] = None
-    lang_filter: Optional[str] = None
+    scheduled_at: datetime | None = None
+    lang_filter: str | None = None
 
 
 @dataclass(frozen=True)

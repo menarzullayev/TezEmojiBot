@@ -17,16 +17,15 @@ dependencies = [
     "imageio-ffmpeg==0.8.2",
     "numpy==2.5.5",
     # Config & settings
-    "pydantic-settings==2.16.3",
-    "python-dotenv==1.2.4",
-    # Database
+    "pydantic-settings==2.16.4",
+        # Database
     "asyncpg==0.32.0",
     "psycopg2-binary==2.9.13",
-    "sqlalchemy==2.1.9",
+    "sqlalchemy==2.1.10",
     "alembic==1.20.1",
     "aiosqlite==0.22.1",
     # Cache / queue
-    "redis==8.2.0",
+    "redis==5.3.1",
     "celery==5.7.0",
     # Observability
     "structlog==26.1.0",
@@ -46,97 +45,373 @@ dependencies = [
     "opentelemetry-instrumentation-requests==0.66b2",
     "opentelemetry-instrumentation-sqlalchemy==0.66b2",
     "opentelemetry-instrumentation-celery==0.66b2",
-    "sentry-sdk==3.0.1",
+    "sentry-sdk==3.0.2",
 ]
 
-[project.optional-dependencies]
+[project.scripts]
+tezemoji = "tezemoji.cli:main"
+
+[dependency-groups]
 dev = [
     "pytest==9.2.0",
     "pytest-asyncio==1.5.0",
     "pytest-aiohttp==1.1.1",
     "pytest-mock==3.17.0",
     "pytest-cov==7.1.0",
-    # CI runs both; they were installed outside this file before.
     "ruff==0.17.6",
     "mypy==2.4.1",
+    "diff-cover==12.0.0",
 ]
-
-[project.scripts]
-tezemoji = "tezemoji.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.ruff]
-target-version = "py312"
+target-version = "py314"
 line-length = 100
-exclude = ["venv", "scratch", ".git", "__pycache__"]
+exclude = [".venv", "venv", "scratch", ".git", "__pycache__", "node_modules"]
 
 [tool.ruff.lint]
-select = [
-    "E",    # pycodestyle errors
-    "F",    # pyflakes
-    "I",    # isort
-    "UP",   # pyupgrade
-    "B",    # flake8-bugbear
-    "ASYNC",# flake8-async
-    "RUF",  # ruff-specific
-    "N",    # pep8 naming conventions
-    "ERA",  # eradicate commented-out code
-    "ANN",  # type annotations (enforced on new code; existing files exempted below)
-]
-ignore = [
-    "E501",    # line too long (100 chars is enough, some bot messages are long)
-    "E402",    # module-level startup/import layout is intentionally explicit
-    "E701",    # multiple statements on one line — used intentionally in compact repo/service code
-    "B008",    # do not perform function calls in default arguments
-    "B904",    # not enforcing exception chaining across the whole codebase
-    "E731",    # small decorator aliases are acceptable here
-    "RUF001",  # ambiguous unicode characters (we use emojis in strings)
-    "RUF002",  # ambiguous unicode in docstring
-    "RUF003",  # ambiguous unicode in comment
-    "RUF059",  # allow intentionally ignored unpacked values in tests
-    "UP",      # keep broad pyupgrade modernization out of CI for now
-    "ASYNC240", # os.path in async — we use asyncio not trio/anyio
-    "ANN401",  # dynamically typed Any allowed in infrastructure adapters
-]
+# Central strict set (standards/python-dependencies.md, ci-python.yml).
+select = ["E", "F", "W", "I", "N", "UP", "B", "A", "C4", "SIM", "S", "ASYNC", "RUF", "PT", "T20", "DTZ", "TID"]
+ignore = []
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**/*.py" = ["ANN", "S101"]
-"alembic/**/*.py" = ["ANN", "I"]
-"src/tezemoji/infrastructure/**/*.py" = ["ANN"]
-"src/tezemoji/modules/**/*.py" = ["ANN"]
-"src/tezemoji/presentation/**/*.py" = ["ANN"]
-"src/tezemoji/runtime/**/*.py" = ["ANN"]
-"src/tezemoji/config/**/*.py" = ["ANN"]
-"src/tezemoji/domain/**/*.py" = ["ANN"]
+# Permanent: tests use assert, fixture passwords and dummy tokens.
+"tests/**/*.py" = ["S101", "S105", "S106"]
+# Legacy debt measured in PR1 (ruff 0.17.6). Each entry is removed by the PR that cleans the file.
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"alembic/versions/20260421_000003_ad_system.py" = ["E402"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"alembic/versions/20260425_000004_audit_logs.py" = ["E402"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"alembic/versions/20260425_000005_rate_limits.py" = ["E402"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"alembic/versions/20260425_000006_lang_confirmed.py" = ["E402"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"modify_json.py" = ["E501", "RUF001", "T201"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/domain/entities/subscription.py" = ["DTZ005", "E402"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/domain/entities/user.py" = ["E402"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/domain/events.py" = ["DTZ005", "E402"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/domain/value_objects.py" = ["B904", "E402", "UP042"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/infrastructure/api/__init__.py" = ["E402"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/infrastructure/api/gateway.py" = ["E402", "S104"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/infrastructure/api/middleware.py" = ["E402"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/infrastructure/api/v1/routes.py" = ["E402", "S110"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/infrastructure/api/v2/routes.py" = ["E402", "E501", "S110"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/infrastructure/db/core.py" = ["S101"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/infrastructure/db/repositories/ad_repository.py" = ["TID252"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/infrastructure/db/repositories/adapters.py" = ["E402"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/infrastructure/db/repositories/analytics_repository.py" = ["TID252"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/infrastructure/db/repositories/broadcast_repository.py" = ["TID252"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/infrastructure/db/repositories/cache_repository.py" = ["DTZ005", "S110", "SIM105", "TID252"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/infrastructure/db/repositories/pg/ad_repository.py" = ["E501"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/infrastructure/db/repositories/pg/analytics_repository.py" = ["E501"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/infrastructure/db/repositories/pg/audit_repository.py" = ["DTZ005", "E501"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/infrastructure/db/repositories/pg/cache_repository.py" = ["DTZ005", "E501", "S110", "SIM105"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/infrastructure/db/repositories/pg/premium_repository.py" = ["DTZ005", "E501"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/infrastructure/db/repositories/pg/user_repository.py" = ["DTZ005", "E501", "S110", "SIM105"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/infrastructure/db/repositories/premium_repository.py" = ["DTZ005", "TID252"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/infrastructure/db/repositories/settings_repository.py" = ["TID252"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/infrastructure/db/repositories/user_repository.py" = ["DTZ005", "S110", "SIM105", "TID252"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/infrastructure/db/uow.py" = ["E402", "S101"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/infrastructure/events/__init__.py" = ["E402"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/infrastructure/events/bus.py" = ["E501"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/infrastructure/events/handlers.py" = ["E402"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/infrastructure/idempotency/__init__.py" = ["E402"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/infrastructure/idempotency/store.py" = ["E402"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/infrastructure/observability/log_rotation.py" = ["DTZ005"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/infrastructure/observability/logger.py" = ["DTZ005", "DTZ006"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/infrastructure/observability/metrics.py" = ["S110"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/infrastructure/observability/tracing.py" = ["E402", "UP007"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/infrastructure/resilience/__init__.py" = ["E402"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/infrastructure/resilience/adapters.py" = ["E402", "E731"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/infrastructure/resilience/circuit_breaker.py" = ["E402", "SIM103"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/infrastructure/secrets/__init__.py" = ["E402"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/infrastructure/secrets/loader.py" = ["E402"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/infrastructure/secrets/vault.py" = ["E402"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/modules/admin/application/admin_service.py" = ["ASYNC240", "DTZ007", "E501", "S311"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/modules/premium/application/limits.py" = ["DTZ011"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/modules/premium/application/queries/build_invoice_payload.py" = ["UP045"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/modules/processing/application/processing_service.py" = ["ASYNC240"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/modules/processing/infrastructure/processor.py" = ["RUF003", "S110", "S603", "S607"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/modules/shared/cqrs.py" = ["UP046"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/modules/shared/texts.py" = ["S324"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/modules/users/application/user_service.py" = ["RUF001"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/presentation/bot/handlers/admin.py" = ["E501"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/presentation/bot/handlers/user.py" = ["ASYNC240", "E501", "S110", "S311", "SIM105"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/presentation/bot/middleware/ban_check.py" = ["SIM102"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/presentation/bot/middleware/container_middleware.py" = ["E402"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/presentation/bot/middleware/error_middleware.py" = ["S110"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/presentation/bot/middleware/throttling.py" = ["S110", "SIM105"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/presentation/bot/middleware/tracing_middleware.py" = ["E402"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/runtime/beat_entrypoint.py" = ["E402"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/runtime/bot_app.py" = ["RUF001", "S104"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/runtime/bot_entrypoint.py" = ["E402"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/runtime/internal_api.py" = ["S110"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/runtime/tasks.py" = ["ASYNC240", "S110", "SIM105"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/runtime/worker_entrypoint.py" = ["E402"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"src/tezemoji/runtime/worker_runtime.py" = ["E501"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"test_fallback.py" = ["T201"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"tests/integration/test_cache_flow.py" = ["E402", "RUF059"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"tests/integration/test_celery_tasks.py" = ["ASYNC240", "PT011", "S108"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"tests/integration/test_database_premium.py" = ["DTZ005", "E402"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"tests/integration/test_handlers.py" = ["E402"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"tests/integration/test_limits_integration.py" = ["DTZ011", "E402", "RUF059", "SIM105"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"tests/unit/test_admin_handlers.py" = ["E402", "RUF059"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"tests/unit/test_admin_panel_pro.py" = ["DTZ001"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"tests/unit/test_container.py" = ["E402"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"tests/unit/test_cqrs_handlers.py" = ["E402"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"tests/unit/test_domain.py" = ["DTZ005", "E402"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"tests/unit/test_entrypoints.py" = ["E402"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"tests/unit/test_error_middleware.py" = ["RUF059"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"tests/unit/test_event_bus.py" = ["E402"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"tests/unit/test_internal_api.py" = ["SIM117"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"tests/unit/test_limits.py" = ["DTZ011", "E402"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"tests/unit/test_log_rotation.py" = ["PT011"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"tests/unit/test_logger.py" = ["E402", "PT018"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"tests/unit/test_logging_sinks.py" = ["E501", "PT018"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"tests/unit/test_manager.py" = ["E402"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"tests/unit/test_observability.py" = ["PT011", "SIM117"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"tests/unit/test_premium_emoji_properties.py" = ["PT018"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"tests/unit/test_premium_handlers.py" = ["E402"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"tests/unit/test_premium_service.py" = ["PT018"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"tests/unit/test_processing_service_hardcore.py" = ["E501", "PT017"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"tests/unit/test_reliability_db_chaos.py" = ["DTZ005", "E402"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"tests/unit/test_reliability_limits.py" = ["E501"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"tests/unit/test_resilience.py" = ["E402"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"tests/unit/test_secrets.py" = ["E402"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"tests/unit/test_sentry_init.py" = ["E501"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"tests/unit/test_settings_required.py" = ["E501"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"tests/unit/test_tasks.py" = ["S108"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"tests/unit/test_texts.py" = ["E402"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"tests/unit/test_throttling.py" = ["E402"]
+# shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
+"tests/unit/test_vsa_imports.py" = ["E402", "PT006"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["config", "db", "handlers", "middleware", "utils", "tasks", "celery_app", "tezemoji"]
+known-first-party = ["tezemoji"]
 
 [tool.mypy]
-python_version = "3.12"
-warn_return_any = false
-warn_unused_ignores = false
-check_untyped_defs = true
-no_implicit_optional = true
-strict_optional = true
+python_version = "3.14"
+strict = true
+files = ["src/tezemoji", "tests"]
+mypy_path = "src"
 exclude = ["venv/", "scratch/"]
 
+# Legacy strict-typing debt measured in PR1 (mypy --strict, 1278 errors in 102 modules).
+# shortcut: remove a module from this list when it is typed (PR2/PR3 per file group).
 [[tool.mypy.overrides]]
+module = [
+    "conftest",
+    "e2e.test_production_journeys",
+    "e2e.test_user_journeys",
+    "integration.test_cache_flow",
+    "integration.test_celery_tasks",
+    "integration.test_database",
+    "integration.test_database_premium",
+    "integration.test_handlers",
+    "integration.test_limits_integration",
+    "unit.test_admin_handlers",
+    "unit.test_admin_panel_pro",
+    "unit.test_admin_service",
+    "unit.test_admin_service_pro",
+    "unit.test_api_gateway",
+    "unit.test_cli",
+    "unit.test_container",
+    "unit.test_cqrs_handlers",
+    "unit.test_domain",
+    "unit.test_error_middleware",
+    "unit.test_event_bus",
+    "unit.test_idempotency",
+    "unit.test_internal_api",
+    "unit.test_limits",
+    "unit.test_log_rotation",
+    "unit.test_logger",
+    "unit.test_logging_sinks",
+    "unit.test_manager",
+    "unit.test_observability",
+    "unit.test_premium",
+    "unit.test_premium_emoji_properties",
+    "unit.test_premium_handlers",
+    "unit.test_premium_service",
+    "unit.test_processing_service_hardcore",
+    "unit.test_processor",
+    "unit.test_register_user",
+    "unit.test_reliability_concurrency",
+    "unit.test_reliability_db_chaos",
+    "unit.test_reliability_limits",
+    "unit.test_reliability_recovery",
+    "unit.test_resilience",
+    "unit.test_secrets",
+    "unit.test_segmented_broadcast",
+    "unit.test_sentry_init",
+    "unit.test_settings_required",
+    "unit.test_tasks",
+    "unit.test_texts",
+    "unit.test_throttling",
+    "unit.test_throttling_impl",
+    "unit.test_user_handlers_minimal",
+    "unit.test_user_service",
+    "unit.test_worker_runtime",
+    "tezemoji.config.settings",
+    "tezemoji.domain.entities.subscription",
+    "tezemoji.domain.entities.user",
+    "tezemoji.domain.interfaces",
+    "tezemoji.infrastructure.api.v2.routes",
+    "tezemoji.infrastructure.container",
+    "tezemoji.infrastructure.db.core",
+    "tezemoji.infrastructure.db.database",
+    "tezemoji.infrastructure.db.repositories.ad_repository",
+    "tezemoji.infrastructure.db.repositories.adapters",
+    "tezemoji.infrastructure.db.repositories.analytics_repository",
+    "tezemoji.infrastructure.db.repositories.audit_repository",
+    "tezemoji.infrastructure.db.repositories.broadcast_repository",
+    "tezemoji.infrastructure.db.repositories.cache_repository",
+    "tezemoji.infrastructure.db.repositories.pg.analytics_repository",
+    "tezemoji.infrastructure.db.repositories.pg.audit_repository",
+    "tezemoji.infrastructure.db.repositories.pg.premium_repository",
+    "tezemoji.infrastructure.db.repositories.pg.user_repository",
+    "tezemoji.infrastructure.db.repositories.premium_repository",
+    "tezemoji.infrastructure.db.repositories.user_repository",
+    "tezemoji.infrastructure.db.uow",
+    "tezemoji.infrastructure.observability.logger",
+    "tezemoji.infrastructure.observability.metrics",
+    "tezemoji.infrastructure.observability.tracing",
+    "tezemoji.infrastructure.queue.celery_app",
+    "tezemoji.infrastructure.resilience.circuit_breaker",
+    "tezemoji.infrastructure.secrets.loader",
+    "tezemoji.infrastructure.secrets.vault",
+    "tezemoji.modules.admin.application.admin_service",
+    "tezemoji.modules.admin.application.queries.get_dashboard",
+    "tezemoji.modules.admin.application.queries.get_health_snapshot",
+    "tezemoji.modules.premium.application.premium_service",
+    "tezemoji.modules.processing.application.processing_service",
+    "tezemoji.modules.processing.infrastructure.processor",
+    "tezemoji.modules.shared.cqrs",
+    "tezemoji.modules.shared.dto.admin_dtos",
+    "tezemoji.modules.shared.dto.broadcast_dtos",
+    "tezemoji.modules.shared.dto.processing_dtos",
+    "tezemoji.modules.shared.manager",
+    "tezemoji.modules.users.application.commands.register_user",
+    "tezemoji.modules.users.application.queries.get_user_stats",
+    "tezemoji.modules.users.application.queries.get_welcome_view",
+    "tezemoji.modules.users.application.user_service",
+    "tezemoji.presentation.bot.handlers.admin",
+    "tezemoji.presentation.bot.handlers.premium",
+    "tezemoji.presentation.bot.handlers.user",
+    "tezemoji.presentation.bot.middleware.error_middleware",
+    "tezemoji.runtime.bot_app",
+    "tezemoji.runtime.internal_api",
+    "tezemoji.runtime.tasks",
+    "tezemoji.runtime.worker_runtime",
+]
+ignore_errors = true
+
+[[tool.mypy.overrides]]
+# Untyped third-party packages only (no ignore_missing_imports globally).
 module = [
     "rlottie_python",
     "imageio",
     "imageio_ffmpeg",
     "celery",
     "celery.*",
-    "redis.*",
-    "aiosqlite",
-    "asyncpg",
-    "PIL.*",
-    "numpy",
-    "psutil",
-    "prometheus_client",
 ]
 ignore_missing_imports = true
 

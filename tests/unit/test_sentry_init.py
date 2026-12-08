@@ -1,4 +1,5 @@
 """init_sentry must work with the installed sentry-sdk: unknown options raise TypeError at start-up."""
+
 import sentry_sdk
 
 from tezemoji.infrastructure.observability import sentry

@@ -72,7 +72,7 @@ def create_dispatcher(app_container) -> Dispatcher:
     )
     storage = RedisStorage.from_url(
         _redis_fsm_url,
-        state_ttl=86400,   # 24h — stale sessions auto-expire
+        state_ttl=86400,  # 24h — stale sessions auto-expire
         data_ttl=86400,
     )
     logger.info("fsm_storage_redis")
@@ -102,69 +102,69 @@ def create_dispatcher(app_container) -> Dispatcher:
 async def register_bot_commands(bot: Bot) -> None:
     user_commands = {
         None: [
-            BotCommand(command="start",      description="Start the bot"),
-            BotCommand(command="help",       description="Guide"),
-            BotCommand(command="tosticker",  description="Image → Sticker (WebP)"),
-            BotCommand(command="quality",    description="Output quality (Low/Medium/High)"),
-            BotCommand(command="format",     description="Set default format"),
-            BotCommand(command="lang",       description="Change language"),
-            BotCommand(command="stats",      description="My statistics"),
-            BotCommand(command="history",    description="Recent downloads"),
-            BotCommand(command="invite",     description="Invite friends"),
-            BotCommand(command="premium",    description="Premium subscription"),
-            BotCommand(command="promo",      description="Activate promo code"),
+            BotCommand(command="start", description="Start the bot"),
+            BotCommand(command="help", description="Guide"),
+            BotCommand(command="tosticker", description="Image → Sticker (WebP)"),
+            BotCommand(command="quality", description="Output quality (Low/Medium/High)"),
+            BotCommand(command="format", description="Set default format"),
+            BotCommand(command="lang", description="Change language"),
+            BotCommand(command="stats", description="My statistics"),
+            BotCommand(command="history", description="Recent downloads"),
+            BotCommand(command="invite", description="Invite friends"),
+            BotCommand(command="premium", description="Premium subscription"),
+            BotCommand(command="promo", description="Activate promo code"),
         ],
         "uz": [
-            BotCommand(command="start",      description="Botni boshlash"),
-            BotCommand(command="help",       description="Yo'riqnoma"),
-            BotCommand(command="tosticker",  description="Rasm → Stiker (WebP)"),
-            BotCommand(command="quality",    description="Chiqish sifati (Low/Medium/High)"),
-            BotCommand(command="format",     description="Default formatni o'rnatish"),
-            BotCommand(command="lang",       description="Tilni o'zgartirish"),
-            BotCommand(command="stats",      description="Statistikam"),
-            BotCommand(command="history",    description="Oxirgi yuklashlar"),
-            BotCommand(command="invite",     description="Do'stlarni taklif qilish"),
-            BotCommand(command="premium",    description="Premium obuna"),
-            BotCommand(command="promo",      description="Promo kodni faollashtirish"),
+            BotCommand(command="start", description="Botni boshlash"),
+            BotCommand(command="help", description="Yo'riqnoma"),
+            BotCommand(command="tosticker", description="Rasm → Stiker (WebP)"),
+            BotCommand(command="quality", description="Chiqish sifati (Low/Medium/High)"),
+            BotCommand(command="format", description="Default formatni o'rnatish"),
+            BotCommand(command="lang", description="Tilni o'zgartirish"),
+            BotCommand(command="stats", description="Statistikam"),
+            BotCommand(command="history", description="Oxirgi yuklashlar"),
+            BotCommand(command="invite", description="Do'stlarni taklif qilish"),
+            BotCommand(command="premium", description="Premium obuna"),
+            BotCommand(command="promo", description="Promo kodni faollashtirish"),
         ],
         "ru": [
-            BotCommand(command="start",      description="Запустить бота"),
-            BotCommand(command="help",       description="Инструкция"),
-            BotCommand(command="tosticker",  description="Изображение → Стикер (WebP)"),
-            BotCommand(command="quality",    description="Качество вывода (Low/Medium/High)"),
-            BotCommand(command="format",     description="Формат по умолчанию"),
-            BotCommand(command="lang",       description="Изменить язык"),
-            BotCommand(command="stats",      description="Моя статистика"),
-            BotCommand(command="history",    description="Последние загрузки"),
-            BotCommand(command="invite",     description="Пригласить друзей"),
-            BotCommand(command="premium",    description="Подписка Premium"),
-            BotCommand(command="promo",      description="Активировать промо код"),
+            BotCommand(command="start", description="Запустить бота"),
+            BotCommand(command="help", description="Инструкция"),
+            BotCommand(command="tosticker", description="Изображение → Стикер (WebP)"),
+            BotCommand(command="quality", description="Качество вывода (Low/Medium/High)"),
+            BotCommand(command="format", description="Формат по умолчанию"),
+            BotCommand(command="lang", description="Изменить язык"),
+            BotCommand(command="stats", description="Моя статистика"),
+            BotCommand(command="history", description="Последние загрузки"),
+            BotCommand(command="invite", description="Пригласить друзей"),
+            BotCommand(command="premium", description="Подписка Premium"),
+            BotCommand(command="promo", description="Активировать промо код"),
         ],
         "en": [
-            BotCommand(command="start",      description="Start the bot"),
-            BotCommand(command="help",       description="Guide"),
-            BotCommand(command="tosticker",  description="Image → Sticker (WebP)"),
-            BotCommand(command="quality",    description="Output quality (Low/Medium/High)"),
-            BotCommand(command="format",     description="Set default format"),
-            BotCommand(command="lang",       description="Change language"),
-            BotCommand(command="stats",      description="My statistics"),
-            BotCommand(command="history",    description="Recent downloads"),
-            BotCommand(command="invite",     description="Invite friends"),
-            BotCommand(command="premium",    description="Premium subscription"),
-            BotCommand(command="promo",      description="Activate promo code"),
+            BotCommand(command="start", description="Start the bot"),
+            BotCommand(command="help", description="Guide"),
+            BotCommand(command="tosticker", description="Image → Sticker (WebP)"),
+            BotCommand(command="quality", description="Output quality (Low/Medium/High)"),
+            BotCommand(command="format", description="Set default format"),
+            BotCommand(command="lang", description="Change language"),
+            BotCommand(command="stats", description="My statistics"),
+            BotCommand(command="history", description="Recent downloads"),
+            BotCommand(command="invite", description="Invite friends"),
+            BotCommand(command="premium", description="Premium subscription"),
+            BotCommand(command="promo", description="Activate promo code"),
         ],
         "tr": [
-            BotCommand(command="start",      description="Botu başlat"),
-            BotCommand(command="help",       description="Kılavuz"),
-            BotCommand(command="tosticker",  description="Resim → Sticker (WebP)"),
-            BotCommand(command="quality",    description="Çıkış kalitesi (Low/Medium/High)"),
-            BotCommand(command="format",     description="Varsayılan format"),
-            BotCommand(command="lang",       description="Dil değiştir"),
-            BotCommand(command="stats",      description="İstatistiklerim"),
-            BotCommand(command="history",    description="Son indirmeler"),
-            BotCommand(command="invite",     description="Arkadaş davet et"),
-            BotCommand(command="premium",    description="Premium abonelik"),
-            BotCommand(command="promo",      description="Promo kodu aktifleştir"),
+            BotCommand(command="start", description="Botu başlat"),
+            BotCommand(command="help", description="Kılavuz"),
+            BotCommand(command="tosticker", description="Resim → Sticker (WebP)"),
+            BotCommand(command="quality", description="Çıkış kalitesi (Low/Medium/High)"),
+            BotCommand(command="format", description="Varsayılan format"),
+            BotCommand(command="lang", description="Dil değiştir"),
+            BotCommand(command="stats", description="İstatistiklerim"),
+            BotCommand(command="history", description="Son indirmeler"),
+            BotCommand(command="invite", description="Arkadaş davet et"),
+            BotCommand(command="premium", description="Premium abonelik"),
+            BotCommand(command="promo", description="Promo kodu aktifleştir"),
         ],
     }
 
@@ -209,11 +209,14 @@ async def main() -> None:
 
     # Inject emoji map into shared texts module (decouples texts.py from config)
     from tezemoji.modules.shared.texts import configure_emoji_map
+
     configure_emoji_map(config.EMOJI_TO_ID)
 
     # Secret management — Vault (if configured) or .env fallback
     secret_loader = None
-    if config.VAULT_URL and (config.VAULT_TOKEN or (config.VAULT_ROLE_ID and config.VAULT_SECRET_ID)):
+    if config.VAULT_URL and (
+        config.VAULT_TOKEN or (config.VAULT_ROLE_ID and config.VAULT_SECRET_ID)
+    ):
         secret_loader = start_secret_refresh(
             config.VAULT_URL,
             vault_token=config.VAULT_TOKEN,
@@ -250,26 +253,30 @@ async def main() -> None:
 
     # Register event handlers (EDA wiring)
     bus = get_event_bus()
-    bus.subscribe(StickerConverted,         event_handlers.on_sticker_converted_ad)
-    bus.subscribe(StickerConverted,         event_handlers.on_sticker_converted_metrics)
-    bus.subscribe(UserRegistered,           event_handlers.on_user_registered)
-    bus.subscribe(ReferralDetected,          event_handlers.on_referral_detected)
+    bus.subscribe(StickerConverted, event_handlers.on_sticker_converted_ad)
+    bus.subscribe(StickerConverted, event_handlers.on_sticker_converted_metrics)
+    bus.subscribe(UserRegistered, event_handlers.on_user_registered)
+    bus.subscribe(ReferralDetected, event_handlers.on_referral_detected)
     bus.subscribe(ReferralMilestoneReached, event_handlers.on_referral_milestone)
-    bus.subscribe(PremiumActivated,         event_handlers.on_premium_activated)
-    bus.subscribe(UserBanned,               event_handlers.on_user_banned)
-    bus.subscribe(UserUnbanned,             event_handlers.on_user_unbanned)
+    bus.subscribe(PremiumActivated, event_handlers.on_premium_activated)
+    bus.subscribe(UserBanned, event_handlers.on_user_banned)
+    bus.subscribe(UserUnbanned, event_handlers.on_user_unbanned)
     logger.info("event_bus_handlers_registered")
 
     # Inject live event_bus into register_user_handler (replaces Object(None) placeholder)
     from dependency_injector import providers as di_providers
 
     from tezemoji.modules.users.application.commands.register_user import RegisterUserHandler
+
     container.register_user_handler.override(
-        di_providers.Singleton(RegisterUserHandler, user_repo=container.user_repo, event_bus=di_providers.Object(bus))
+        di_providers.Singleton(
+            RegisterUserHandler, user_repo=container.user_repo, event_bus=di_providers.Object(bus)
+        )
     )
 
     # Wire CQRS buses — must happen after container.wire() so handlers are fully resolved
     from tezemoji.infrastructure.container import _wire_buses
+
     _wire_buses(container)
     logger.info("cqrs_buses_wired")
 
@@ -304,7 +311,7 @@ async def _run_polling(bot, dp, runner, gateway_runner, secret_loader, app_conta
             logger.error("polling_failed_retrying", error=str(exc), retry_in_s=retry_delay)
             await asyncio.sleep(retry_delay)
             retry_delay = min(retry_delay * 2, max_delay)
-    
+
     await _shutdown(bot, runner, gateway_runner, secret_loader, app_container)
 
 

@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import asyncio
 import functools
-from typing import TYPE_CHECKING, Dict, Optional
+from typing import TYPE_CHECKING
 
 import structlog
 
@@ -16,7 +16,12 @@ if TYPE_CHECKING:
 
 logger = structlog.get_logger(__name__)
 
-_VAULT_PATHS = ("tezemojibot/bot", "tezemojibot/database", "tezemojibot/cache", "tezemojibot/gateway")
+_VAULT_PATHS = (
+    "tezemojibot/bot",
+    "tezemojibot/database",
+    "tezemojibot/cache",
+    "tezemojibot/gateway",
+)
 _VAULT_PATH_LEGACY = "tezemojibot"
 _REFRESH_INTERVAL = 60  # seconds
 
@@ -31,13 +36,13 @@ class SecretLoader:
 
     def __init__(self, client: VaultClient) -> None:
         self._client = client
-        self._task: Optional[asyncio.Task] = None
+        self._task: asyncio.Task | None = None
 
     # ── Public API ────────────────────────────────────────────────────────────
 
-    def load_once(self) -> Dict[str, str]:
+    def load_once(self) -> dict[str, str]:
         """Blocking load at startup — reads from all sub-paths, falls back to legacy path."""
-        combined: Dict[str, str] = {}
+        combined: dict[str, str] = {}
         for path in _VAULT_PATHS:
             chunk = self._client.read_secret(path)
             if chunk:
@@ -69,7 +74,7 @@ class SecretLoader:
         while True:
             await asyncio.sleep(_REFRESH_INTERVAL)
             try:
-                combined: Dict[str, str] = {}
+                combined: dict[str, str] = {}
                 for path in _VAULT_PATHS:
                     chunk = await asyncio.get_event_loop().run_in_executor(
                         None, functools.partial(self._client.read_secret, path)
@@ -88,7 +93,7 @@ class SecretLoader:
                 logger.warning("vault_refresh_failed", error=str(exc))
 
     @staticmethod
-    def _apply(secrets: Dict[str, str]) -> None:
+    def _apply(secrets: dict[str, str]) -> None:
         """Hot-patch the live config module with updated values."""
         try:
             import tezemoji.config.settings as cfg
@@ -115,7 +120,7 @@ class SecretLoader:
 
 # ── Singleton ──────────────────────────────────────────────────────────────────
 
-_loader: Optional[SecretLoader] = None
+_loader: SecretLoader | None = None
 
 
 def get_secret_loader() -> SecretLoader:
@@ -136,7 +141,12 @@ def start_secret_refresh(
     Call `loader.start_background_refresh()` once the event loop is running.
     """
     global _loader
-    client = VaultClient(url=vault_url, token=vault_token or None, role_id=role_id or None, secret_id=secret_id or None)
+    client = VaultClient(
+        url=vault_url,
+        token=vault_token or None,
+        role_id=role_id or None,
+        secret_id=secret_id or None,
+    )
 
     if not client.is_authenticated():
         logger.warning("vault_auth_failed_env_only")

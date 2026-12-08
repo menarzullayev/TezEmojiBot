@@ -48,4 +48,3 @@ async def get_global_stats() -> dict:
         "cache_misses": cache_misses or 0,
         "cached_count": cached_count or 0,
     }
-

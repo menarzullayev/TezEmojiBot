@@ -1,10 +1,8 @@
 from __future__ import annotations
 
-from typing import Dict
-
 from ..core import db_session
 
-_DEFAULTS: Dict[str, float] = {
+_DEFAULTS: dict[str, float] = {
     "free": 1.0,
     "premium": 3.0,
     "admin": 0.0,
@@ -21,7 +19,7 @@ async def get_rate_limit(role: str) -> float:
     if row:
         try:
             return float(row["value"])
-        except (ValueError, TypeError):
+        except ValueError, TypeError:
             pass
     return _DEFAULTS.get(role, 1.0)
 

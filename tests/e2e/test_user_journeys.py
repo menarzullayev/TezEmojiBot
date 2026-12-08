@@ -20,8 +20,12 @@ async def test_start_stats_invite_journey():
     message.answer = AsyncMock()
 
     mock_svc = MagicMock()
-    mock_svc.register_user_and_handle_referral = AsyncMock(return_value={"is_new": True, "deep_link": {"type": None}})
-    mock_svc.build_welcome_view = AsyncMock(return_value={"text": "welcome", "lang": "uz", "reply_markup": None})
+    mock_svc.register_user_and_handle_referral = AsyncMock(
+        return_value={"is_new": True, "deep_link": {"type": None}}
+    )
+    mock_svc.build_welcome_view = AsyncMock(
+        return_value={"text": "welcome", "lang": "uz", "reply_markup": None}
+    )
     mock_svc.get_stats_view = AsyncMock(return_value={"text": "stats", "lang": "uz"})
     mock_svc.get_invite_view = AsyncMock(return_value={"text": "invite", "lang": "uz"})
 
@@ -29,6 +33,7 @@ async def test_start_stats_invite_journey():
     mock_bus.dispatch.return_value = MagicMock(is_new=True, deep_link={"type": None})
 
     from tezemoji.infrastructure.container import container
+
     with container.user_service.override(mock_svc), container.command_bus.override(mock_bus):
         state = AsyncMock()
         await cmd_start(message, AsyncMock(), state)
@@ -57,9 +62,12 @@ async def test_promo_command_enters_waiting_state():
     state = AsyncMock()
 
     mock_svc = MagicMock()
-    mock_svc.build_promo_entry_view = AsyncMock(return_value={"text": "promo", "lang": "uz", "reply_markup": None})
+    mock_svc.build_promo_entry_view = AsyncMock(
+        return_value={"text": "promo", "lang": "uz", "reply_markup": None}
+    )
 
     from tezemoji.infrastructure.container import container
+
     with container.premium_service.override(mock_svc):
         await cmd_promo(message, state)
 

@@ -10,11 +10,13 @@ logger = structlog.get_logger(__name__)
 # Store running tasks: {user_id: asyncio.Task}
 _active_tasks: dict[int, asyncio.Task[Any]] = {}
 
+
 def register_task(user_id, task):
     """Registers a task for a user. Cancels existing task if any."""
     cancel_task(user_id)
     _active_tasks[user_id] = task
     logger.debug("task_registered", user_id=user_id)
+
 
 def cancel_task(user_id):
     """Cancels the active task for a user."""
@@ -24,6 +26,7 @@ def cancel_task(user_id):
         logger.info("task_cancelled", user_id=user_id)
         return True
     return False
+
 
 def unregister_task(user_id):
     """Removes task from active list without cancelling (e.g. when finished)."""

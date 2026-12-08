@@ -38,7 +38,10 @@ def test_cli_run_beat_dispatches_loglevel() -> None:
 def test_run_worker_uses_worker_main() -> None:
     from tezemoji import cli
 
-    with patch("tezemoji.cli.setup_logger"), patch.object(cli.app, "worker_main") as mock_worker_main:
+    with (
+        patch("tezemoji.cli.setup_logger"),
+        patch.object(cli.app, "worker_main") as mock_worker_main,
+    ):
         cli.run_worker("warning")
 
     mock_worker_main.assert_called_once_with(["worker", "--loglevel=warning"])

@@ -1,4 +1,5 @@
 """POSTGRES_DSN has no default: a missing value must fail loudly, never fall back to a built-in password."""
+
 import pytest
 from pydantic import ValidationError
 

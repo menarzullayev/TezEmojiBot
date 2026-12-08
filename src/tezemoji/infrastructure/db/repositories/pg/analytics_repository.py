@@ -16,7 +16,9 @@ class PostgresAnalyticsRepository(IAnalyticsRepository):
         async with read_session() as conn:
             user_count = await conn.fetchval("SELECT COUNT(*) FROM users")
             download_count = await conn.fetchval("SELECT SUM(total_downloads) FROM users")
-            premium_count = await conn.fetchval("SELECT COUNT(*) FROM users WHERE is_premium = TRUE")
+            premium_count = await conn.fetchval(
+                "SELECT COUNT(*) FROM users WHERE is_premium = TRUE"
+            )
             return {
                 "total_users": user_count or 0,
                 "total_downloads": download_count or 0,

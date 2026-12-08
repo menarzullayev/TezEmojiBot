@@ -15,9 +15,15 @@ def user_service():
 
 
 def test_parse_deep_link(user_service):
-    assert user_service.parse_deep_link("/start ref_123") == {"type": "referral", "referrer_id": 123}
+    assert user_service.parse_deep_link("/start ref_123") == {
+        "type": "referral",
+        "referrer_id": 123,
+    }
     assert user_service.parse_deep_link("/start promo_abc") == {"type": "promo", "code": "TEZ-ABC"}
-    assert user_service.parse_deep_link("/start campaign_summer") == {"type": "campaign", "name": "summer"}
+    assert user_service.parse_deep_link("/start campaign_summer") == {
+        "type": "campaign",
+        "name": "summer",
+    }
     assert user_service.parse_deep_link("") == {"type": None}
 
 
@@ -39,12 +45,20 @@ async def test_register_user_and_handle_referral(user_service, mock_bot):
 @pytest.mark.asyncio
 async def test_get_stats_view(user_service):
     user_service._user_repo.get_user_lang = AsyncMock(return_value="uz")
-    user_service._user_repo.get_user_stats = AsyncMock(return_value={
-        "total_downloads": 10, "joined_at": None, "preferred_format": "png", "referral_count": 0, "formats": []
-    })
+    user_service._user_repo.get_user_stats = AsyncMock(
+        return_value={
+            "total_downloads": 10,
+            "joined_at": None,
+            "preferred_format": "png",
+            "referral_count": 0,
+            "formats": [],
+        }
+    )
     user_service._premium_repo.get_premium_info = AsyncMock(return_value=None)
 
-    with patch("tezemoji.modules.premium.application.limits.get_daily_usage", AsyncMock(return_value=0)):
+    with patch(
+        "tezemoji.modules.premium.application.limits.get_daily_usage", AsyncMock(return_value=0)
+    ):
         res = await user_service.get_stats_view(123)
         assert "statistikangiz" in res["text"].lower()
 

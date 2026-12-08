@@ -2,7 +2,8 @@ from __future__ import annotations
 
 import asyncio
 from collections import defaultdict
-from typing import Any, Awaitable, Callable, Dict, List, Protocol, Type, runtime_checkable
+from collections.abc import Awaitable, Callable
+from typing import Any, Protocol, runtime_checkable
 
 import structlog
 
@@ -17,9 +18,9 @@ Handler = Callable[[Any], Awaitable[Any]]
 class IBroker(Protocol):
     """Event broker interface. Swap InMemoryBroker with RabbitMQ/Kafka adapter."""
 
-    def subscribe(self, event_type: Type[DomainEvent], handler: Handler) -> None: ...
+    def subscribe(self, event_type: type[DomainEvent], handler: Handler) -> None: ...
     async def publish(self, event: DomainEvent) -> None: ...
-    async def publish_many(self, events: List[DomainEvent]) -> None: ...
+    async def publish_many(self, events: list[DomainEvent]) -> None: ...
 
 
 async def _safe_handle(handler: Handler, event: DomainEvent) -> None:
@@ -37,9 +38,9 @@ class InMemoryBroker:
     """In-process async broker — equivalent to the original EventBus."""
 
     def __init__(self) -> None:
-        self._handlers: Dict[type, List[Handler]] = defaultdict(list)
+        self._handlers: dict[type, list[Handler]] = defaultdict(list)
 
-    def subscribe(self, event_type: Type[DomainEvent], handler: Handler) -> None:
+    def subscribe(self, event_type: type[DomainEvent], handler: Handler) -> None:
         self._handlers[event_type].append(handler)
         logger.debug(
             "broker_subscribed",
@@ -53,7 +54,7 @@ class InMemoryBroker:
             return
         await asyncio.gather(*[_safe_handle(h, event) for h in handlers], return_exceptions=True)
 
-    async def publish_many(self, events: List[DomainEvent]) -> None:
+    async def publish_many(self, events: list[DomainEvent]) -> None:
         for event in events:
             await self.publish(event)
 
@@ -64,7 +65,7 @@ class RabbitMQBroker:
     def __init__(self, connection_url: str) -> None:
         self._url = connection_url
 
-    def subscribe(self, event_type: Type[DomainEvent], handler: Handler) -> None:
+    def subscribe(self, event_type: type[DomainEvent], handler: Handler) -> None:
         logger.warning("rabbitmq_subscribe_not_implemented")
 
     async def publish(self, event: DomainEvent) -> None:
@@ -73,6 +74,6 @@ class RabbitMQBroker:
             event_type=type(event).__name__,
         )
 
-    async def publish_many(self, events: List[DomainEvent]) -> None:
+    async def publish_many(self, events: list[DomainEvent]) -> None:
         for event in events:
             await self.publish(event)

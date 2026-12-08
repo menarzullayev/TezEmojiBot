@@ -32,19 +32,35 @@ async def test_async_dispatch_broadcasts():
     mock_admin_service = MagicMock()
     mock_admin_service.execute_broadcast = AsyncMock(return_value={"success": 10, "failed": 2})
 
-    mock_broadcast_repo.get_pending_broadcasts = AsyncMock(return_value=[
-        {"id": 1, "payload": {"text": "hello"}}
-    ])
+    mock_broadcast_repo.get_pending_broadcasts = AsyncMock(
+        return_value=[{"id": 1, "payload": {"text": "hello"}}]
+    )
     mock_user_repo.get_all_active_user_ids = AsyncMock(return_value=[1, 2, 3])
 
     mock_pending = [{"id": 1, "payload": {"text": "hello"}}]
-    with patch("tezemoji.runtime.tasks.Bot") as mock_bot_class, \
-         patch("tezemoji.infrastructure.db.repositories.broadcast_repository.get_pending_broadcasts", AsyncMock(return_value=mock_pending)) as mock_get_pending, \
-         patch("tezemoji.infrastructure.db.repositories.broadcast_repository.mark_broadcast_running", AsyncMock()) as mock_mark_running, \
-         patch("tezemoji.infrastructure.db.repositories.broadcast_repository.mark_broadcast_done", AsyncMock()) as mock_mark_done, \
-         patch("tezemoji.infrastructure.db.repositories.user_repository.get_all_active_user_ids", AsyncMock(return_value=[1, 2, 3])), \
-         patch("tezemoji.infrastructure.container.container.admin_service", return_value=mock_admin_service):
-
+    with (
+        patch("tezemoji.runtime.tasks.Bot") as mock_bot_class,
+        patch(
+            "tezemoji.infrastructure.db.repositories.broadcast_repository.get_pending_broadcasts",
+            AsyncMock(return_value=mock_pending),
+        ) as mock_get_pending,
+        patch(
+            "tezemoji.infrastructure.db.repositories.broadcast_repository.mark_broadcast_running",
+            AsyncMock(),
+        ) as mock_mark_running,
+        patch(
+            "tezemoji.infrastructure.db.repositories.broadcast_repository.mark_broadcast_done",
+            AsyncMock(),
+        ) as mock_mark_done,
+        patch(
+            "tezemoji.infrastructure.db.repositories.user_repository.get_all_active_user_ids",
+            AsyncMock(return_value=[1, 2, 3]),
+        ),
+        patch(
+            "tezemoji.infrastructure.container.container.admin_service",
+            return_value=mock_admin_service,
+        ),
+    ):
         mock_bot = MagicMock()
         mock_bot.session.close = AsyncMock()
         mock_bot_class.return_value = mock_bot
@@ -67,14 +83,20 @@ async def test_async_segmented_broadcast():
     task_id = "task_123"
 
     mock_admin_service = MagicMock()
-    mock_admin_service.pre_process_broadcast_payloads = MagicMock(return_value={
-        "uz": {"type": "text", "text": "salom", "file_id": None, "entities": None, "kb": None}
-    })
+    mock_admin_service.pre_process_broadcast_payloads = MagicMock(
+        return_value={
+            "uz": {"type": "text", "text": "salom", "file_id": None, "entities": None, "kb": None}
+        }
+    )
 
-    with patch("tezemoji.runtime.tasks.Bot") as mock_bot_class, \
-         patch("tezemoji.infrastructure.container.container.admin_service", return_value=mock_admin_service), \
-         patch("asyncio.sleep", AsyncMock()):  # Speed up tests
-
+    with (
+        patch("tezemoji.runtime.tasks.Bot") as mock_bot_class,
+        patch(
+            "tezemoji.infrastructure.container.container.admin_service",
+            return_value=mock_admin_service,
+        ),
+        patch("asyncio.sleep", AsyncMock()),
+    ):  # Speed up tests
         mock_bot = AsyncMock()
         mock_bot.session.close = AsyncMock()
         mock_bot_class.return_value = mock_bot
@@ -124,17 +146,24 @@ async def test_redis_cache():
 @pytest.mark.asyncio
 async def test_async_process_video_simple():
     mock_redis = MagicMock()
-    with patch("tezemoji.runtime.tasks.Bot") as mock_bot_class, \
-         patch("tezemoji.modules.processing.infrastructure.processor.create_workspace", return_value="/tmp/ws"), \
-         patch("tezemoji.runtime.tasks.processing_service.convert_video_message", AsyncMock(return_value=(True, "/tmp/ws/out.webm"))), \
-         patch("os.path.exists", return_value=True), \
-         patch("shutil.rmtree"), \
-         patch("tezemoji.runtime.tasks.FSInputFile"):
-        
+    with (
+        patch("tezemoji.runtime.tasks.Bot") as mock_bot_class,
+        patch(
+            "tezemoji.modules.processing.infrastructure.processor.create_workspace",
+            return_value="/tmp/ws",
+        ),
+        patch(
+            "tezemoji.runtime.tasks.processing_service.convert_video_message",
+            AsyncMock(return_value=(True, "/tmp/ws/out.webm")),
+        ),
+        patch("os.path.exists", return_value=True),
+        patch("shutil.rmtree"),
+        patch("tezemoji.runtime.tasks.FSInputFile"),
+    ):
         mock_bot = AsyncMock()
         mock_bot.session.close = AsyncMock()
         mock_bot_class.return_value = mock_bot
-        
+
         await _async_process_video(mock_redis, 123, 456, "file_id", "uz")
-        
+
     mock_bot.send_document.assert_called_once()

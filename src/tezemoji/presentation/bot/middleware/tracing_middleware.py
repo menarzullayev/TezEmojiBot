@@ -3,7 +3,8 @@ from __future__ import annotations
 """Distributed tracing middleware — span per message/callback."""
 
 import time
-from typing import Any, Awaitable, Callable, Dict, Optional
+from collections.abc import Awaitable, Callable
+from typing import Any
 
 from aiogram import BaseMiddleware
 from aiogram.types import TelegramObject, User
@@ -20,12 +21,12 @@ class TracingMiddleware(BaseMiddleware):
 
     async def __call__(
         self,
-        handler: Callable[[TelegramObject, Dict[str, Any]], Awaitable[Any]],
+        handler: Callable[[TelegramObject, dict[str, Any]], Awaitable[Any]],
         event: TelegramObject,
-        data: Dict[str, Any],
+        data: dict[str, Any],
     ) -> Any:
         tracer = trace.get_tracer(__name__)
-        user: Optional[User] = getattr(event, "from_user", None)
+        user: User | None = getattr(event, "from_user", None)
         user_id = user.id if user else None
 
         # Span name — handler or event type

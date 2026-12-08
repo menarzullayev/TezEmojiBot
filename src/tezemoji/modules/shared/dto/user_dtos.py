@@ -1,16 +1,16 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Optional
+from typing import Any
 
 
 @dataclass(frozen=True)
 class RegisterUserDTO:
     user_id: int
-    username: Optional[str]
-    first_name: Optional[str]
-    raw_start_text: Optional[str]
-    tg_lang: Optional[str]
+    username: str | None
+    first_name: str | None
+    raw_start_text: str | None
+    tg_lang: str | None
 
 
 @dataclass(frozen=True)

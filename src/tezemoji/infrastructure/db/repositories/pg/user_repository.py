@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Dict, List, Optional, Tuple
 
 from tezemoji.config import settings as config
 from tezemoji.domain.interfaces import IUserRepository
@@ -9,7 +8,9 @@ from tezemoji.infrastructure.db.core import db_session, read_session
 
 
 class PostgresUserRepository(IUserRepository):
-    async def upsert_user(self, user_id: int, username: Optional[str] = None, first_name: Optional[str] = None) -> None:
+    async def upsert_user(
+        self, user_id: int, username: str | None = None, first_name: str | None = None
+    ) -> None:
         now = datetime.now()
         async with db_session() as conn:
             await conn.execute(
@@ -21,7 +22,11 @@ class PostgresUserRepository(IUserRepository):
                     first_name = EXCLUDED.first_name,
                     last_active = EXCLUDED.last_active
                 """,
-                user_id, now, username, first_name, now,
+                user_id,
+                now,
+                username,
+                first_name,
+                now,
             )
 
     async def user_exists(self, user_id: int) -> bool:
@@ -58,23 +63,31 @@ class PostgresUserRepository(IUserRepository):
 
     async def get_lang_confirmed(self, user_id: int) -> bool:
         async with read_session() as conn:
-            row = await conn.fetchrow("SELECT lang_confirmed FROM users WHERE user_id = $1", user_id)
+            row = await conn.fetchrow(
+                "SELECT lang_confirmed FROM users WHERE user_id = $1", user_id
+            )
             return bool(row["lang_confirmed"]) if row else False
 
     async def set_lang_confirmed(self, user_id: int) -> None:
         async with db_session() as conn:
             await conn.execute("UPDATE users SET lang_confirmed = TRUE WHERE user_id = $1", user_id)
 
-    async def get_preferred_format(self, user_id: int) -> Optional[str]:
+    async def get_preferred_format(self, user_id: int) -> str | None:
         async with read_session() as conn:
-            row = await conn.fetchrow("SELECT preferred_format FROM users WHERE user_id = $1", user_id)
+            row = await conn.fetchrow(
+                "SELECT preferred_format FROM users WHERE user_id = $1", user_id
+            )
             return row["preferred_format"] if row else None
 
-    async def set_preferred_format(self, user_id: int, fmt: Optional[str]) -> None:
+    async def set_preferred_format(self, user_id: int, fmt: str | None) -> None:
         async with db_session() as conn:
-            await conn.execute("UPDATE users SET preferred_format = $1 WHERE user_id = $2", fmt, user_id)
+            await conn.execute(
+                "UPDATE users SET preferred_format = $1 WHERE user_id = $2", fmt, user_id
+            )
 
-    async def save_file_info(self, unique_id: str, file_id: str, set_name: Optional[str] = None) -> None:
+    async def save_file_info(
+        self, unique_id: str, file_id: str, set_name: str | None = None
+    ) -> None:
         async with db_session() as conn:
             await conn.execute(
                 """
@@ -84,34 +97,53 @@ class PostgresUserRepository(IUserRepository):
                     file_id = EXCLUDED.file_id,
                     set_name = EXCLUDED.set_name
                 """,
-                unique_id, file_id, set_name,
+                unique_id,
+                file_id,
+                set_name,
             )
 
-    async def get_file_info(self, unique_id: str) -> Tuple[Optional[str], Optional[str]]:
+    async def get_file_info(self, unique_id: str) -> tuple[str | None, str | None]:
         async with read_session() as conn:
-            row = await conn.fetchrow("SELECT file_id, set_name FROM file_cache WHERE unique_id = $1", unique_id)
+            row = await conn.fetchrow(
+                "SELECT file_id, set_name FROM file_cache WHERE unique_id = $1", unique_id
+            )
             return (row["file_id"], row["set_name"]) if row else (None, None)
 
-    async def log_download(self, user_id: int, emoji_id: str, format_name: str, file_size: int) -> None:
+    async def log_download(
+        self, user_id: int, emoji_id: str, format_name: str, file_size: int
+    ) -> None:
         async with db_session() as conn:
             await conn.execute(
                 "INSERT INTO downloads (user_id, emoji_id, format, file_size, created_at) VALUES ($1, $2, $3, $4, $5)",
-                user_id, emoji_id, format_name, file_size, datetime.now(),
+                user_id,
+                emoji_id,
+                format_name,
+                file_size,
+                datetime.now(),
             )
-            await conn.execute("UPDATE users SET total_downloads = total_downloads + 1 WHERE user_id = $1", user_id)
+            await conn.execute(
+                "UPDATE users SET total_downloads = total_downloads + 1 WHERE user_id = $1", user_id
+            )
 
-    async def get_user_history(self, user_id: int, limit: int = 10) -> List[dict]:
+    async def get_user_history(self, user_id: int, limit: int = 10) -> list[dict]:
         async with read_session() as conn:
             rows = await conn.fetch(
                 "SELECT emoji_id, format, file_size, created_at FROM downloads WHERE user_id = $1 ORDER BY created_at DESC LIMIT $2",
-                user_id, limit,
+                user_id,
+                limit,
             )
             return [dict(row) for row in rows]
 
     async def get_user_stats(self, user_id: int) -> dict:
         async with read_session() as conn:
-            user = await conn.fetchrow("SELECT total_downloads, joined_at, preferred_format, referral_count FROM users WHERE user_id = $1", user_id)
-            fmt_rows = await conn.fetch("SELECT format, COUNT(*) AS cnt FROM downloads WHERE user_id = $1 GROUP BY format ORDER BY cnt DESC", user_id)
+            user = await conn.fetchrow(
+                "SELECT total_downloads, joined_at, preferred_format, referral_count FROM users WHERE user_id = $1",
+                user_id,
+            )
+            fmt_rows = await conn.fetch(
+                "SELECT format, COUNT(*) AS cnt FROM downloads WHERE user_id = $1 GROUP BY format ORDER BY cnt DESC",
+                user_id,
+            )
         return {
             "total_downloads": user["total_downloads"] if user else 0,
             "joined_at": user["joined_at"] if user else None,
@@ -124,19 +156,26 @@ class PostgresUserRepository(IUserRepository):
         async with db_session() as conn:
             result = await conn.execute(
                 "INSERT INTO referrals (referrer_id, referee_id, created_at) VALUES ($1, $2, $3) ON CONFLICT (referee_id) DO NOTHING",
-                referrer_id, referee_id, datetime.now(),
+                referrer_id,
+                referee_id,
+                datetime.now(),
             )
             if result != "INSERT 0 1":
                 return False
-            await conn.execute("UPDATE users SET referral_count = referral_count + 1 WHERE user_id = $1", referrer_id)
+            await conn.execute(
+                "UPDATE users SET referral_count = referral_count + 1 WHERE user_id = $1",
+                referrer_id,
+            )
             return True
 
     async def get_referral_count(self, user_id: int) -> int:
         async with read_session() as conn:
-            value = await conn.fetchval("SELECT COUNT(*) FROM referrals WHERE referrer_id = $1", user_id)
+            value = await conn.fetchval(
+                "SELECT COUNT(*) FROM referrals WHERE referrer_id = $1", user_id
+            )
             return value or 0
 
-    async def get_all_user_ids(self) -> List[int]:
+    async def get_all_user_ids(self) -> list[int]:
         async with read_session() as conn:
             rows = await conn.fetch("SELECT user_id FROM users")
             return [row["user_id"] for row in rows]
@@ -145,7 +184,9 @@ class PostgresUserRepository(IUserRepository):
         async with db_session() as conn:
             result = await conn.execute(
                 "UPDATE users SET is_banned = TRUE, ban_reason = $2, banned_at = NOW(), banned_by = $3 WHERE user_id = $1 AND is_banned = FALSE",
-                user_id, reason, banned_by,
+                user_id,
+                reason,
+                banned_by,
             )
             return result == "UPDATE 1"
 
@@ -162,7 +203,7 @@ class PostgresUserRepository(IUserRepository):
             row = await conn.fetchrow("SELECT is_banned FROM users WHERE user_id = $1", user_id)
             return bool(row["is_banned"]) if row else False
 
-    async def get_full_user_profile(self, user_id: int) -> Optional[dict]:
+    async def get_full_user_profile(self, user_id: int) -> dict | None:
         async with read_session() as conn:
             row = await conn.fetchrow(
                 "SELECT user_id, first_name, username, joined_at, total_downloads, referral_count, is_premium, premium_until, is_banned, ban_reason, banned_at, banned_by FROM users WHERE user_id = $1",
@@ -170,17 +211,18 @@ class PostgresUserRepository(IUserRepository):
             )
             return dict(row) if row else None
 
-    async def get_all_active_user_ids(self) -> List[int]:
+    async def get_all_active_user_ids(self) -> list[int]:
         async with read_session() as conn:
             rows = await conn.fetch("SELECT user_id FROM users WHERE is_banned = FALSE")
             return [row["user_id"] for row in rows]
 
-    async def get_active_users_grouped_by_lang(self) -> Dict[str, List[int]]:
+    async def get_active_users_grouped_by_lang(self) -> dict[str, list[int]]:
         async with read_session() as conn:
             rows = await conn.fetch("SELECT user_id, language FROM users WHERE is_banned = FALSE")
-            grouped: Dict[str, List[int]] = {}
+            grouped: dict[str, list[int]] = {}
             for row in rows:
                 lang = row["language"] or config.DEFAULT_LANG
-                if lang not in grouped: grouped[lang] = []
+                if lang not in grouped:
+                    grouped[lang] = []
                 grouped[lang].append(row["user_id"])
             return grouped

@@ -20,10 +20,13 @@ async def test_premium_free_user_journey_shows_plans():
     state = AsyncMock()
 
     mock_svc = MagicMock()
-    mock_svc.get_premium_view = AsyncMock(return_value={"lang": "uz", "active": False, "expires": None})
+    mock_svc.get_premium_view = AsyncMock(
+        return_value={"lang": "uz", "active": False, "expires": None}
+    )
     mock_svc.promo_keyboard = MagicMock(return_value="premium-kb")
 
     from tezemoji.infrastructure.container import container
+
     with container.premium_service.override(mock_svc):
         await cmd_premium(message, state)
 
@@ -56,6 +59,7 @@ async def test_buy_callback_sends_invoice():
     )
 
     from tezemoji.infrastructure.container import container
+
     with container.premium_service.override(mock_svc):
         await handle_buy(callback, bot)
 
@@ -98,9 +102,18 @@ async def test_admin_broadcast_journey_reports_results():
     mock_svc.build_live_broadcast_progress_text.return_value = "Done"
 
     from tezemoji.infrastructure.container import container
-    with container.admin_service.override(mock_svc), \
-         patch("tezemoji.presentation.bot.handlers.admin.user_repository.get_all_active_user_ids", AsyncMock(return_value=[1, 2, 3])), \
-         patch("tezemoji.presentation.bot.handlers.admin.config.redis_client.get", AsyncMock(return_value='{"percent": 100, "status": "done"}')):
+
+    with (
+        container.admin_service.override(mock_svc),
+        patch(
+            "tezemoji.presentation.bot.handlers.admin.user_repository.get_all_active_user_ids",
+            AsyncMock(return_value=[1, 2, 3]),
+        ),
+        patch(
+            "tezemoji.presentation.bot.handlers.admin.config.redis_client.get",
+            AsyncMock(return_value='{"percent": 100, "status": "done"}'),
+        ),
+    ):
         await cmd_broadcast(message, state, bot)
 
     status_message.edit_text.assert_called()
@@ -109,9 +122,12 @@ async def test_admin_broadcast_journey_reports_results():
 @pytest.mark.asyncio
 async def test_ready_endpoint_reports_degraded_components():
     request = MagicMock()
-    with patch("tezemoji.runtime.internal_api.get_pool", return_value=None), patch(
-        "tezemoji.config.settings.redis_client.ping",
-        AsyncMock(side_effect=ConnectionError("down")),
+    with (
+        patch("tezemoji.runtime.internal_api.get_pool", return_value=None),
+        patch(
+            "tezemoji.config.settings.redis_client.ping",
+            AsyncMock(side_effect=ConnectionError("down")),
+        ),
     ):
         response = await internal_api.handle_ready(request)
 
@@ -124,9 +140,12 @@ async def test_ready_endpoint_reports_degraded_components():
 @pytest.mark.asyncio
 async def test_health_endpoint_reports_ready_components():
     request = MagicMock()
-    with patch("tezemoji.runtime.internal_api.get_pool", return_value=object()), patch(
-        "tezemoji.config.settings.redis_client.ping",
-        AsyncMock(return_value=True),
+    with (
+        patch("tezemoji.runtime.internal_api.get_pool", return_value=object()),
+        patch(
+            "tezemoji.config.settings.redis_client.ping",
+            AsyncMock(return_value=True),
+        ),
     ):
         response = await internal_api.handle_health(request)
 

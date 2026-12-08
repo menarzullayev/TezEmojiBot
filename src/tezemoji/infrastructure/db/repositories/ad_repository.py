@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-from typing import Optional
 
 from ..core import db_session
 
@@ -10,11 +9,9 @@ _AD_INTERVAL_KEY = "ad_interval"
 _DEFAULT_INTERVAL = 5
 
 
-async def get_ad_payload() -> Optional[dict]:
+async def get_ad_payload() -> dict | None:
     async with db_session() as conn:
-        row = await conn.fetchrow(
-            "SELECT value FROM bot_settings WHERE key = $1", _AD_PAYLOAD_KEY
-        )
+        row = await conn.fetchrow("SELECT value FROM bot_settings WHERE key = $1", _AD_PAYLOAD_KEY)
     if not row:
         return None
     try:
@@ -23,12 +20,10 @@ async def get_ad_payload() -> Optional[dict]:
         return None
 
 
-async def set_ad_payload(payload: Optional[dict]) -> None:
+async def set_ad_payload(payload: dict | None) -> None:
     async with db_session() as conn:
         if payload is None:
-            await conn.execute(
-                "DELETE FROM bot_settings WHERE key = $1", _AD_PAYLOAD_KEY
-            )
+            await conn.execute("DELETE FROM bot_settings WHERE key = $1", _AD_PAYLOAD_KEY)
         else:
             await conn.execute(
                 """
@@ -43,9 +38,7 @@ async def set_ad_payload(payload: Optional[dict]) -> None:
 
 async def get_ad_interval() -> int:
     async with db_session() as conn:
-        row = await conn.fetchrow(
-            "SELECT value FROM bot_settings WHERE key = $1", _AD_INTERVAL_KEY
-        )
+        row = await conn.fetchrow("SELECT value FROM bot_settings WHERE key = $1", _AD_INTERVAL_KEY)
     if not row:
         return _DEFAULT_INTERVAL
     try:

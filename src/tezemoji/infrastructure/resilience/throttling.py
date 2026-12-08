@@ -45,6 +45,7 @@ else
 end
 """
 
+
 async def init_user_throttle(user_id: int, capacity: int = 10, redis: Any = None) -> None:
     """Initialize a token bucket for the user in Redis."""
     redis_client = redis or config.redis_client
@@ -56,15 +57,13 @@ async def init_user_throttle(user_id: int, capacity: int = 10, redis: Any = None
     except Exception as e:
         logger.error("throttle_init_failed", user_id=user_id, error=str(e))
 
+
 async def check_throttle(
-    user_id: int, 
-    rate: float = 0.5, 
-    capacity: int = 10, 
-    redis: Any = None
+    user_id: int, rate: float = 0.5, capacity: int = 10, redis: Any = None
 ) -> bool:
     """
     Atomic check if the user is allowed to send a message using a Lua script.
-    
+
     Returns True if allowed, False if throttled.
     """
     redis_client = redis or config.redis_client

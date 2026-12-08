@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import json
 from datetime import datetime
-from typing import List
 
 from ..core import db_session
 
@@ -26,7 +25,7 @@ async def create_scheduled_broadcast(
         return row["id"]  # type: ignore[index]
 
 
-async def get_pending_broadcasts(up_to: datetime) -> List[dict]:
+async def get_pending_broadcasts(up_to: datetime) -> list[dict]:
     async with db_session() as conn:
         rows = await conn.fetch(
             """

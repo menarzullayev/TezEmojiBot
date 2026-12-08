@@ -4,7 +4,7 @@ from __future__ import annotations
 
 
 import hashlib
-from typing import Any, Optional
+from typing import Any
 
 import structlog
 
@@ -44,7 +44,7 @@ async def mark_done(redis: Any, key: str) -> None:
         logger.warning("idempotency_mark_done_failed", key=key, error=str(exc))
 
 
-async def get_state(redis: Any, key: str) -> Optional[str]:
+async def get_state(redis: Any, key: str) -> str | None:
     """Return current state or None if key absent."""
     val = await redis.get(key)
     return val if isinstance(val, str) else (val.decode() if val else None)

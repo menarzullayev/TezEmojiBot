@@ -1,4 +1,3 @@
-
 """Processing module — infrastructure slice.
 
 Re-exports task-queue interface and processor utilities.

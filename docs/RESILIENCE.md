@@ -24,12 +24,13 @@ HALF_OPEN (test 1 call)
 ```python
 from tezemoji.infrastructure.resilience import with_circuit_breaker, TransientError
 
+
 @with_circuit_breaker(
     name="telegram_api",
-    failure_threshold=5,      # open after 5 failures
-    recovery_timeout=60.0,    # try again after 60s
-    retries=3,                # retry 3 times
-    backoff_factor=2.0,       # 1s, 2s, 4s delay
+    failure_threshold=5,  # open after 5 failures
+    recovery_timeout=60.0,  # try again after 60s
+    retries=3,  # retry 3 times
+    backoff_factor=2.0,  # 1s, 2s, 4s delay
 )
 async def send_telegram_message(chat_id, text):
     # Transient errors → retry
@@ -72,22 +73,22 @@ rate(tezemojibot_retries_total{operation="telegram_api", status="success"}[5m])
 
 ```python
 from tezemoji.infrastructure.resilience.adapters import (
-    telegram_breaker,     # Telegram API calls
-    db_breaker,           # Database operations
-    conversion_breaker,   # Conversion tasks
+    telegram_breaker,  # Telegram API calls
+    db_breaker,  # Database operations
+    conversion_breaker,  # Conversion tasks
 )
 
+
 @telegram_breaker
-async def send_photo(chat_id, photo):
-    ...
+async def send_photo(chat_id, photo): ...
+
 
 @db_breaker
-async def save_to_db(data):
-    ...
+async def save_to_db(data): ...
+
 
 @conversion_breaker
-async def convert_format(input_file, format):
-    ...
+async def convert_format(input_file, format): ...
 ```
 
 ## Configuration

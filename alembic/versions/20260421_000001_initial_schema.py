@@ -138,4 +138,3 @@ def downgrade() -> None:
     op.execute("DROP TABLE IF EXISTS file_cache")
     op.execute("DROP TABLE IF EXISTS stats")
     op.execute("DROP TABLE IF EXISTS users")
-

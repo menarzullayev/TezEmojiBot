@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Dict, Generic, TypeVar
+from typing import Any, Generic, TypeVar
 
 _C = TypeVar("_C")
 _Q = TypeVar("_Q")
@@ -36,7 +36,7 @@ class CommandBus:
     """Routes commands to their registered handlers."""
 
     def __init__(self) -> None:
-        self._handlers: Dict[type, CommandHandler[Any]] = {}
+        self._handlers: dict[type, CommandHandler[Any]] = {}
 
     def register(self, command_type: type, handler: CommandHandler[Any]) -> None:
         self._handlers[command_type] = handler
@@ -52,7 +52,7 @@ class QueryBus:
     """Routes queries to their registered handlers."""
 
     def __init__(self) -> None:
-        self._handlers: Dict[type, QueryHandler[Any, Any]] = {}
+        self._handlers: dict[type, QueryHandler[Any, Any]] = {}
 
     def register(self, query_type: type, handler: QueryHandler[Any, Any]) -> None:
         self._handlers[query_type] = handler

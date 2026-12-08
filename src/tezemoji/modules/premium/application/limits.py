@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import datetime
-from typing import Tuple
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
@@ -38,7 +37,7 @@ async def increment_daily_usage(user_id: int) -> int:
         return 0
 
 
-async def check_limit(user_id: int) -> Tuple[bool, int, int]:
+async def check_limit(user_id: int) -> tuple[bool, int, int]:
     """Returns (allowed, used_today, limit). limit=-1 means unlimited (premium)."""
     if await premium_repository.is_premium(user_id):
         used = await get_daily_usage(user_id)
@@ -49,8 +48,24 @@ async def check_limit(user_id: int) -> Tuple[bool, int, int]:
 
 def build_premium_keyboard(lang: str) -> InlineKeyboardMarkup:
     _star = config.EMOJI_TO_ID.get("⭐")
-    return InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="99 Stars · 1 oy",   callback_data="buy:monthly",  icon_custom_emoji_id=_star)],
-        [InlineKeyboardButton(text="499 Stars · 6 oy",  callback_data="buy:halfyear", icon_custom_emoji_id=_star)],
-        [InlineKeyboardButton(text="899 Stars · 1 yil", callback_data="buy:yearly",   icon_custom_emoji_id=_star)],
-    ])
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text="99 Stars · 1 oy", callback_data="buy:monthly", icon_custom_emoji_id=_star
+                )
+            ],
+            [
+                InlineKeyboardButton(
+                    text="499 Stars · 6 oy",
+                    callback_data="buy:halfyear",
+                    icon_custom_emoji_id=_star,
+                )
+            ],
+            [
+                InlineKeyboardButton(
+                    text="899 Stars · 1 yil", callback_data="buy:yearly", icon_custom_emoji_id=_star
+                )
+            ],
+        ]
+    )

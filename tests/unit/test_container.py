@@ -2,7 +2,6 @@ from __future__ import annotations
 
 """DI Container tests — shows how to swap real repos for mocks."""
 
-from typing import Dict, List
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -13,32 +12,78 @@ from tezemoji.infrastructure.interfaces import IUserRepository
 
 class MockUserRepo:
     """Minimal mock satisfying IUserRepository for testing."""
+
     async def get_user_lang(self, user_id: int) -> str:
         return "uz"
 
     async def user_exists(self, user_id: int) -> bool:
         return True
 
-    async def upsert_user(self, user_id, username, first_name): pass
-    async def set_user_lang(self, user_id, lang): pass
-    async def get_preferred_format(self, user_id): return None
-    async def set_preferred_format(self, user_id, fmt): pass
-    async def log_download(self, user_id, emoji_id, format_name, file_size): pass
-    async def get_user_history(self, user_id, limit=10): return []
-    async def get_user_stats(self, user_id): return {"total_downloads": 0, "joined_at": None, "preferred_format": None, "referral_count": 0, "formats": []}
-    async def add_referral(self, referrer_id, referee_id): return False
-    async def get_referral_count(self, user_id): return 0
-    async def get_all_user_ids(self): return []
-    async def get_all_active_user_ids(self): return []
-    async def is_banned(self, user_id): return False
-    async def ban_user(self, user_id, reason, banned_by): return True
-    async def unban_user(self, user_id): return True
-    async def get_full_user_profile(self, user_id): return None
-    async def get_lang_confirmed(self, user_id: int) -> bool: return False
-    async def set_lang_confirmed(self, user_id: int) -> None: pass
-    async def get_active_users_grouped_by_lang(self) -> Dict[str, List[int]]: return {}
-    async def save_file_info(self, unique_id, file_id, set_name=None): pass
-    async def get_file_info(self, unique_id): return (None, None)
+    async def upsert_user(self, user_id, username, first_name):
+        pass
+
+    async def set_user_lang(self, user_id, lang):
+        pass
+
+    async def get_preferred_format(self, user_id):
+        return None
+
+    async def set_preferred_format(self, user_id, fmt):
+        pass
+
+    async def log_download(self, user_id, emoji_id, format_name, file_size):
+        pass
+
+    async def get_user_history(self, user_id, limit=10):
+        return []
+
+    async def get_user_stats(self, user_id):
+        return {
+            "total_downloads": 0,
+            "joined_at": None,
+            "preferred_format": None,
+            "referral_count": 0,
+            "formats": [],
+        }
+
+    async def add_referral(self, referrer_id, referee_id):
+        return False
+
+    async def get_referral_count(self, user_id):
+        return 0
+
+    async def get_all_user_ids(self):
+        return []
+
+    async def get_all_active_user_ids(self):
+        return []
+
+    async def is_banned(self, user_id):
+        return False
+
+    async def ban_user(self, user_id, reason, banned_by):
+        return True
+
+    async def unban_user(self, user_id):
+        return True
+
+    async def get_full_user_profile(self, user_id):
+        return None
+
+    async def get_lang_confirmed(self, user_id: int) -> bool:
+        return False
+
+    async def set_lang_confirmed(self, user_id: int) -> None:
+        pass
+
+    async def get_active_users_grouped_by_lang(self) -> dict[str, list[int]]:
+        return {}
+
+    async def save_file_info(self, unique_id, file_id, set_name=None):
+        pass
+
+    async def get_file_info(self, unique_id):
+        return (None, None)
 
 
 def make_test_container() -> Container:

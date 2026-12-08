@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from typing import Optional
-
 """Resilience wrappers for external services."""
 
 from aiohttp import ClientError
@@ -11,7 +9,8 @@ from .exceptions import TransientError
 
 # ── Telegram API calls ─────────────────────────────────────────────────────
 
-def handle_telegram_error(exc: Exception) -> Optional[TransientError]:
+
+def handle_telegram_error(exc: Exception) -> TransientError | None:
     """Classify Telegram errors — transient or fatal."""
     # Network errors → retry
     if isinstance(exc, (ConnectionError, TimeoutError)):
@@ -37,7 +36,8 @@ telegram_breaker = lambda func: with_circuit_breaker(
 
 # ── Database operations ────────────────────────────────────────────────────
 
-def handle_db_error(exc: Exception) -> Optional[TransientError]:
+
+def handle_db_error(exc: Exception) -> TransientError | None:
     """Classify DB errors — transient (retry) or fatal (fail)."""
     # Connection pool exhausted → retry
     if "no more connections available" in str(exc).lower():

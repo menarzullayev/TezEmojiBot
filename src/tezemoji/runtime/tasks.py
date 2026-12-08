@@ -5,8 +5,7 @@ import json
 import os
 import shutil
 import time
-from datetime import datetime, timezone
-from typing import Dict, List, Optional
+from datetime import UTC, datetime
 
 import structlog
 from aiogram import Bot
@@ -45,7 +44,7 @@ def process_sticker_task(
     set_name=None,
     show_reselect=True,
     quality="medium",
-    idem_key: Optional[str] = None,
+    idem_key: str | None = None,
 ):
     tracer = trace.get_tracer(__name__)
     t0 = time.monotonic()
@@ -87,7 +86,7 @@ def process_sticker_task(
         raise
 
 
-async def _edit_or_send(bot: Bot, chat_id: int, message_id: Optional[int], text: str) -> None:
+async def _edit_or_send(bot: Bot, chat_id: int, message_id: int | None, text: str) -> None:
     """Edit processing message to show error/result, falling back to a new message."""
     if message_id:
         try:
@@ -137,7 +136,7 @@ async def _async_process_sticker(
     set_name=None,
     show_reselect=True,
     quality="medium",
-    idem_key: Optional[str] = None,
+    idem_key: str | None = None,
 ):
     from tezemoji.infrastructure.db.repositories import cache_repository
     from tezemoji.modules.processing.infrastructure.processor import (
@@ -325,7 +324,7 @@ async def _async_dispatch_broadcasts(redis) -> None:
 
     bot = Bot(token=config.BOT_TOKEN)
     try:
-        now = datetime.now(timezone.utc).replace(tzinfo=None)  # DB stores naive UTC
+        now = datetime.now(UTC).replace(tzinfo=None)  # DB stores naive UTC
         pending = await broadcast_repository.get_pending_broadcasts(now)
         for bc in pending:
             await broadcast_repository.mark_broadcast_running(bc["id"])
@@ -411,7 +410,7 @@ async def _async_process_video(redis, chat_id, message_id, file_id, lang):
 
 @app.task(bind=True)
 def execute_segmented_broadcast_task(
-    self, payloads_by_lang: Dict[str, dict], grouped_users: Dict[str, List[int]], admin_id: int
+    self, payloads_by_lang: dict[str, dict], grouped_users: dict[str, list[int]], admin_id: int
 ):
     """Entry point for the segmented broadcast task."""
     run_async_task(
@@ -421,8 +420,8 @@ def execute_segmented_broadcast_task(
 
 async def _async_segmented_broadcast(
     redis: Redis,
-    payloads_by_lang: Dict[str, dict],
-    grouped_users: Dict[str, List[int]],
+    payloads_by_lang: dict[str, dict],
+    grouped_users: dict[str, list[int]],
     admin_id: int,
     task_id: str,
 ) -> None:

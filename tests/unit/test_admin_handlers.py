@@ -35,6 +35,7 @@ def _mock_state():
 
 # ─── helpers ─────────────────────────────────────────────────────────────────
 
+
 def _msg(user_id=1, text="/admin", username="admin", first_name="Admin"):
     msg = AsyncMock(spec=types.Message)
     msg.from_user = MagicMock(spec=types.User)
@@ -51,11 +52,15 @@ def _patch_admin(is_admin: bool):
     mock_service = MagicMock()
     mock_service.is_admin.return_value = is_admin
     # Patch the method to return our service mock
-    patcher = patch("tezemoji.presentation.bot.handlers.admin.container.admin_service", return_value=mock_service)
+    patcher = patch(
+        "tezemoji.presentation.bot.handlers.admin.container.admin_service",
+        return_value=mock_service,
+    )
     return patcher
 
 
 # ─── Non-admin silently ignored ───────────────────────────────────────────────
+
 
 @pytest.mark.asyncio
 async def test_non_admin_cmd_admin_ignored():
@@ -95,8 +100,10 @@ async def test_non_admin_cmd_ping_ignored():
 @pytest.mark.asyncio
 async def test_non_admin_cmd_clearcache_ignored():
     msg = _msg(user_id=999)
-    with _patch_admin(False), \
-         patch("tezemoji.presentation.bot.handlers.admin.cache_repository.clear_cache", AsyncMock()):
+    with (
+        _patch_admin(False),
+        patch("tezemoji.presentation.bot.handlers.admin.cache_repository.clear_cache", AsyncMock()),
+    ):
         await cmd_clear_cache(msg)
     msg.answer.assert_not_called()
 
@@ -145,12 +152,19 @@ async def test_non_admin_cmd_revokepremium_ignored():
 
 # ─── /admin (admin user) ──────────────────────────────────────────────────────
 
+
 @pytest.mark.asyncio
 async def test_admin_cmd_admin_shows_dashboard():
     """Admin /admin command must call get_admin_dashboard and answer with HTML."""
     msg = _msg(user_id=1, text="/admin")
-    mock_stats = {"user_count": 100, "total_uses": 500, "cache_hits": 200,
-                  "cache_misses": 50, "cached_count": 300, "top_emojis": []}
+    mock_stats = {
+        "user_count": 100,
+        "total_uses": 500,
+        "cache_hits": 200,
+        "cache_misses": 50,
+        "cached_count": 300,
+        "top_emojis": [],
+    }
 
     with _patch_admin(True) as mock_method:
         mock_service = mock_method.return_value
@@ -164,6 +178,7 @@ async def test_admin_cmd_admin_shows_dashboard():
 
 
 # ─── /broadcast ───────────────────────────────────────────────────────────────
+
 
 @pytest.mark.asyncio
 async def test_admin_cmd_broadcast_empty_text_shows_usage():
@@ -200,16 +215,30 @@ async def test_admin_cmd_broadcast_sends_to_all_users():
         # Use AsyncMock for the background task trigger
         mock_service.start_background_segmented_broadcast = AsyncMock(return_value="task-123")
         mock_service.build_live_broadcast_progress_text = MagicMock(return_value="Progress")
-        
-        with patch("tezemoji.presentation.bot.handlers.admin.user_repository.get_all_active_user_ids",
-               AsyncMock(return_value=user_ids)), \
-             patch("tezemoji.presentation.bot.handlers.admin.config.redis_client.get", 
-               AsyncMock(return_value='{"percent": 100, "status": "done"}')):
+
+        with (
+            patch(
+                "tezemoji.presentation.bot.handlers.admin.user_repository.get_all_active_user_ids",
+                AsyncMock(return_value=user_ids),
+            ),
+            patch(
+                "tezemoji.presentation.bot.handlers.admin.config.redis_client.get",
+                AsyncMock(return_value='{"percent": 100, "status": "done"}'),
+            ),
+        ):
             await cmd_broadcast(msg, _mock_state(), bot)
 
     assert mock_service.start_background_segmented_broadcast.call_count == 1
     args, kwargs = mock_service.start_background_segmented_broadcast.call_args
-    assert args[0] == {"uz": {"type": "text", "text": "Hello everyone!", "file_id": None, "entities": [], "buttons": []}}
+    assert args[0] == {
+        "uz": {
+            "type": "text",
+            "text": "Hello everyone!",
+            "file_id": None,
+            "entities": [],
+            "buttons": [],
+        }
+    }
     assert args[1] == {"uz": user_ids}
 
 
@@ -233,10 +262,16 @@ async def test_admin_cmd_broadcast_counts_failures():
         mock_service.start_background_segmented_broadcast = AsyncMock(return_value="task-456")
         mock_service.build_live_broadcast_progress_text = MagicMock(return_value="Result")
 
-        with patch("tezemoji.presentation.bot.handlers.admin.user_repository.get_all_active_user_ids",
-               AsyncMock(return_value=[10, 20, 30])), \
-             patch("tezemoji.presentation.bot.handlers.admin.config.redis_client.get", 
-               AsyncMock(return_value='{"percent": 100, "status": "done"}')):
+        with (
+            patch(
+                "tezemoji.presentation.bot.handlers.admin.user_repository.get_all_active_user_ids",
+                AsyncMock(return_value=[10, 20, 30]),
+            ),
+            patch(
+                "tezemoji.presentation.bot.handlers.admin.config.redis_client.get",
+                AsyncMock(return_value='{"percent": 100, "status": "done"}'),
+            ),
+        ):
             await cmd_broadcast(msg, _mock_state(), bot)
 
     # Summary edit_text must have been called after broadcast monitoring loop detects "done"
@@ -245,11 +280,14 @@ async def test_admin_cmd_broadcast_counts_failures():
 
 # ─── /errors ─────────────────────────────────────────────────────────────────
 
+
 @pytest.mark.asyncio
 async def test_admin_cmd_errors_shows_error_list():
     """/errors must call get_recent_error_payload and answer with HTML."""
     msg = _msg(user_id=1)
-    sample_errors = [{"time": "12:00", "module": "m", "function": "f", "line": 1, "message": "oops"}]
+    sample_errors = [
+        {"time": "12:00", "module": "m", "function": "f", "line": 1, "message": "oops"}
+    ]
 
     with _patch_admin(True) as mock_method:
         mock_service = mock_method.return_value
@@ -264,6 +302,7 @@ async def test_admin_cmd_errors_shows_error_list():
 
 # ─── /ping ───────────────────────────────────────────────────────────────────
 
+
 @pytest.mark.asyncio
 async def test_admin_cmd_ping_edits_with_health_data():
     """/ping must answer 'Pong!' then edit with health snapshot."""
@@ -272,9 +311,15 @@ async def test_admin_cmd_ping_edits_with_health_data():
     pong_msg.edit_text = AsyncMock()
     msg.answer = AsyncMock(return_value=pong_msg)
 
-    snapshot = {"latency_ms": None, "uptime": "5d", "python_version": "3.12",
-                "memory_mb": 100, "cpu_percent": 5, "temp_count": 3,
-                "stats": {"user_count": 50, "cache_hits": 100, "cache_misses": 20}}
+    snapshot = {
+        "latency_ms": None,
+        "uptime": "5d",
+        "python_version": "3.12",
+        "memory_mb": 100,
+        "cpu_percent": 5,
+        "temp_count": 3,
+        "stats": {"user_count": 50, "cache_hits": 100, "cache_misses": 20},
+    }
 
     with _patch_admin(True) as mock_method:
         mock_service = mock_method.return_value
@@ -288,14 +333,17 @@ async def test_admin_cmd_ping_edits_with_health_data():
 
 # ─── /clearcache ─────────────────────────────────────────────────────────────
 
+
 @pytest.mark.asyncio
 async def test_admin_cmd_clearcache_calls_clear_and_confirms():
     """/clearcache must call cache_repository.clear_cache and confirm success."""
     msg = _msg(user_id=1)
     mock_clear = AsyncMock()
 
-    with _patch_admin(True), \
-         patch("tezemoji.presentation.bot.handlers.admin.cache_repository.clear_cache", mock_clear):
+    with (
+        _patch_admin(True),
+        patch("tezemoji.presentation.bot.handlers.admin.cache_repository.clear_cache", mock_clear),
+    ):
         await cmd_clear_cache(msg)
 
     mock_clear.assert_called_once()
@@ -303,6 +351,7 @@ async def test_admin_cmd_clearcache_calls_clear_and_confirms():
 
 
 # ─── /givepremium ─────────────────────────────────────────────────────────────
+
 
 @pytest.mark.asyncio
 async def test_admin_cmd_givepremium_valid_args_grants_premium():
@@ -336,12 +385,18 @@ async def test_admin_cmd_givepremium_invalid_args_shows_usage():
 
 # ─── /genpromo ────────────────────────────────────────────────────────────────
 
+
 @pytest.mark.asyncio
 async def test_admin_cmd_genpromo_valid_creates_code():
     """/genpromo 1 10 30 must create a promo code and return it."""
     msg = _msg(user_id=1, text="/genpromo 1 10 30")
-    result = {"ok": True, "code": "TEZ-XYZ123", "months": 1, "max_uses": 10,
-              "text": "✅ Promo kod yaratildi!"}
+    result = {
+        "ok": True,
+        "code": "TEZ-XYZ123",
+        "months": 1,
+        "max_uses": 10,
+        "text": "✅ Promo kod yaratildi!",
+    }
 
     with _patch_admin(True) as mock_method:
         mock_service = mock_method.return_value
@@ -369,6 +424,7 @@ async def test_admin_cmd_genpromo_no_args_shows_usage():
 
 # ─── /listpromos ─────────────────────────────────────────────────────────────
 
+
 @pytest.mark.asyncio
 async def test_admin_cmd_listpromos_shows_promo_list():
     """/listpromos must call list_promos_view and answer with HTML."""
@@ -385,6 +441,7 @@ async def test_admin_cmd_listpromos_shows_promo_list():
 
 
 # ─── /delpromo ────────────────────────────────────────────────────────────────
+
 
 @pytest.mark.asyncio
 async def test_admin_cmd_delpromo_deactivates_code():
@@ -418,6 +475,7 @@ async def test_admin_cmd_delpromo_not_found_answers():
 
 # ─── /revokepremium ──────────────────────────────────────────────────────────
 
+
 @pytest.mark.asyncio
 async def test_admin_cmd_revokepremium_valid_user_revokes():
     """/revokepremium <id> must call revoke_premium_from_command and answer."""
@@ -449,6 +507,7 @@ async def test_admin_cmd_revokepremium_invalid_id_shows_error():
 
 
 # ─── no from_user guard ───────────────────────────────────────────────────────
+
 
 @pytest.mark.asyncio
 async def test_cmd_admin_no_from_user_returns_silently():

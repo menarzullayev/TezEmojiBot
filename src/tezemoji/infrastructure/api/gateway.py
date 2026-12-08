@@ -23,11 +23,13 @@ GATEWAY_PORT = 8080
 
 
 def create_gateway_app() -> web.Application:
-    app = web.Application(middlewares=[
-        request_id_middleware,
-        auth_middleware,
-        rate_limit_middleware,
-    ])
+    app = web.Application(
+        middlewares=[
+            request_id_middleware,
+            auth_middleware,
+            rate_limit_middleware,
+        ]
+    )
 
     v1.add_routes(app.router)
     v2.add_routes(app.router)
@@ -55,6 +57,7 @@ async def run_gateway() -> web.AppRunner:
 async def serve_gateway_standalone() -> None:
     """Entrypoint for running the gateway as a standalone process."""
     from tezemoji.infrastructure.db.database import init_db
+
     await init_db()
     runner = await run_gateway()
     stop = asyncio.Event()

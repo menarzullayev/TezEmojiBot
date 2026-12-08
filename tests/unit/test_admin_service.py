@@ -34,13 +34,21 @@ def test_format_uptime(admin_service):
 
 @pytest.mark.asyncio
 async def test_get_admin_dashboard(admin_service):
-    admin_service._analytics_repo.get_global_stats = AsyncMock(return_value={"cache_hits": 10, "cache_misses": 0, "user_count": 5})
+    admin_service._analytics_repo.get_global_stats = AsyncMock(
+        return_value={"cache_hits": 10, "cache_misses": 0, "user_count": 5}
+    )
     res = await admin_service.get_admin_dashboard()
     assert res["hit_rate"] == 100
 
 
 def test_build_admin_dashboard_text(admin_service):
-    stats = {"top_emojis": [("👍", 10)], "user_count": 5, "total_uses": 10, "hit_rate": 50.0, "cached_count": 5}
+    stats = {
+        "top_emojis": [("👍", 10)],
+        "user_count": 5,
+        "total_uses": 10,
+        "hit_rate": 50.0,
+        "cached_count": 5,
+    }
     text = admin_service.build_admin_dashboard_text(stats)
     assert "5" in text
 

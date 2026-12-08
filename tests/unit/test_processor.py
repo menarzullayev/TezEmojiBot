@@ -110,6 +110,7 @@ async def test_process_webm_to_raster_calls_ffmpeg_twice():
 def test_middleware_throttling_exempts_start():
     """ThrottlingMiddleware should not rate-limit /start command."""
     from tezemoji.presentation.bot.middleware.throttling import ThrottlingMiddleware
+
     mw = ThrottlingMiddleware()
     assert "/start" in mw.EXEMPT_COMMANDS
     assert "/help" in mw.EXEMPT_COMMANDS

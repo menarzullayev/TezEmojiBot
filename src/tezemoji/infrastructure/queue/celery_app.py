@@ -9,23 +9,23 @@ from tezemoji.config import settings as config
 from tezemoji.infrastructure.observability.tracing import init_tracing
 
 app = Celery(
-    'tez_emoji_bot',
+    "tez_emoji_bot",
     broker=config.CELERY_BROKER_URL,
     backend=config.CELERY_RESULT_BACKEND,
-    include=['tezemoji.runtime.tasks'],
+    include=["tezemoji.runtime.tasks"],
 )
 
 app.conf.update(
-    task_serializer='json',
-    accept_content=['json'],
-    result_serializer='json',
-    timezone='UTC',
+    task_serializer="json",
+    accept_content=["json"],
+    result_serializer="json",
+    timezone="UTC",
     enable_utc=True,
     worker_concurrency=config.CONCURRENT_RENDERS,
-    task_soft_time_limit=120,   # 2 min: raises SoftTimeLimitExceeded for graceful cleanup
-    task_time_limit=150,        # 2.5 min: SIGKILL if soft limit ignored
+    task_soft_time_limit=120,  # 2 min: raises SoftTimeLimitExceeded for graceful cleanup
+    task_time_limit=150,  # 2.5 min: SIGKILL if soft limit ignored
     worker_prefetch_multiplier=1,  # each worker picks up 1 task at a time
-    task_acks_late=True,           # ack after completion, re-queue on crash
+    task_acks_late=True,  # ack after completion, re-queue on crash
     task_reject_on_worker_lost=True,
     beat_schedule={
         "dispatch-scheduled-broadcasts": {
@@ -69,6 +69,7 @@ def start_worker_metrics_server(**kwargs):
         from prometheus_client import start_http_server
 
         from tezemoji.infrastructure.observability.metrics import registry
+
         start_http_server(
             port=config.WORKER_METRICS_PORT,
             addr=config.WORKER_METRICS_HOST,
