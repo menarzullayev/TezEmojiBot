@@ -11,7 +11,6 @@ from tezemoji.infrastructure.db.repositories.pg.ad_repository import PostgresAdR
 from tezemoji.infrastructure.db.repositories.pg.analytics_repository import (
     PostgresAnalyticsRepository,
 )
-from tezemoji.infrastructure.db.repositories.pg.audit_repository import PostgresAuditRepository
 from tezemoji.infrastructure.db.repositories.pg.cache_repository import PostgresCacheRepository
 from tezemoji.infrastructure.queue.adapters import CeleryTaskQueueAdapter
 from tezemoji.modules.admin.application.admin_service import AdminService
@@ -23,6 +22,7 @@ from tezemoji.modules.admin.application.commands.revoke_premium import RevokePre
 from tezemoji.modules.admin.application.queries.get_dashboard import GetAdminDashboardHandler
 from tezemoji.modules.admin.application.queries.get_health_snapshot import GetHealthSnapshotHandler
 from tezemoji.modules.admin.application.queries.list_promos import ListPromosHandler
+from tezemoji.modules.admin.infrastructure.pg.audit_repository import PostgresAuditRepository
 from tezemoji.modules.premium.application.commands.activate_premium import ActivatePremiumHandler
 from tezemoji.modules.premium.application.commands.redeem_promo import RedeemPromoHandler
 from tezemoji.modules.premium.application.premium_service import PremiumService

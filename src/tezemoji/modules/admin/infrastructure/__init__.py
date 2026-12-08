@@ -1,13 +1,13 @@
-"""Admin module — infrastructure slice.
+"""Admin module: infrastructure slice.
 
-Re-exports the adapters and interfaces this module depends on.
+Audit repository lives in submodules. The shared adapters and interfaces are exposed lazily
+(PEP 562): importing them eagerly here creates a cycle through
+tezemoji.infrastructure.db.repositories.adapters, which imports this package.
 """
 
-from tezemoji.infrastructure.db.repositories.adapters import (
-    AuditRepositoryAdapter,
-    UserRepositoryAdapter,
-)
-from tezemoji.infrastructure.interfaces import IAuditRepository, IUserRepository
+from __future__ import annotations
+
+from typing import Any
 
 __all__ = [
     "AuditRepositoryAdapter",
@@ -15,3 +15,15 @@ __all__ = [
     "IUserRepository",
     "UserRepositoryAdapter",
 ]
+
+
+def __getattr__(name: str) -> Any:
+    if name in {"AuditRepositoryAdapter", "UserRepositoryAdapter"}:
+        from tezemoji.infrastructure.db.repositories import adapters
+
+        return getattr(adapters, name)
+    if name in {"IAuditRepository", "IUserRepository"}:
+        from tezemoji.infrastructure import interfaces
+
+        return getattr(interfaces, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
