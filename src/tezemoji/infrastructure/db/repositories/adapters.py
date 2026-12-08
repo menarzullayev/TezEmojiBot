@@ -9,9 +9,9 @@ provide real implementations or swappable mocks in tests.
 from tezemoji.infrastructure.db.repositories import (
     ad_repository,
     analytics_repository,
-    audit_repository,
     cache_repository,
 )
+from tezemoji.modules.admin.infrastructure import audit_repository
 from tezemoji.modules.premium.infrastructure import premium_repository
 from tezemoji.modules.users.infrastructure import user_repository
 

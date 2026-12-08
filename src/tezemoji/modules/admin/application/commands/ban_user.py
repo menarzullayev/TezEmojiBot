@@ -5,8 +5,8 @@ from dataclasses import dataclass, field
 
 from tezemoji.config import settings as config
 from tezemoji.domain.exceptions import DomainError
-from tezemoji.infrastructure.db.repositories.audit_repository import _log_action_tx
 from tezemoji.infrastructure.db.uow import UnitOfWork
+from tezemoji.modules.admin.infrastructure.audit_repository import _log_action_tx
 from tezemoji.modules.shared.cqrs import Command, CommandHandler
 from tezemoji.modules.users.infrastructure.user_repository import (
     _ban_user_tx,
