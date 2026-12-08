@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import datetime
 from dataclasses import dataclass
+from typing import Any
 
 from tezemoji.domain.value_objects import SubscriptionPlan
 
@@ -49,7 +50,7 @@ class Subscription:
         return cls(user_id=user_id, is_active=False, expires_at=None)
 
     @classmethod
-    def from_db_row(cls, user_id: int, row: dict | None) -> Subscription:
+    def from_db_row(cls, user_id: int, row: dict[str, Any] | None) -> Subscription:
         if not row or not row.get("is_premium"):
             return cls.inactive(user_id)
         return cls(

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 
 from dataclasses import dataclass, field
+from typing import Any
 
 from tezemoji.domain.events import DomainEvent, UserBanned, UserRegistered, UserUnbanned
 from tezemoji.domain.exceptions import DailyLimitExceededError, UserBannedError
@@ -99,7 +100,7 @@ class User:
         return user
 
     @classmethod
-    def from_db_row(cls, row: dict, daily_used: int = 0, quality: str = "medium") -> User:
+    def from_db_row(cls, row: dict[str, Any], daily_used: int = 0, quality: str = "medium") -> User:
         fmt_raw = row.get("preferred_format")
         try:
             preferred = SupportedFormat.from_str(fmt_raw) if fmt_raw else None
