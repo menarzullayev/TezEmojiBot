@@ -9,6 +9,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum
 from functools import wraps
+from typing import Any
 
 import structlog
 
@@ -62,7 +63,7 @@ class CircuitBreaker:
 
         return False
 
-    def record_success(self):
+    def record_success(self) -> None:
         """Success — move toward closed."""
         self.failure_count = 0
         if self.state == BreakerState.HALF_OPEN:
@@ -73,7 +74,7 @@ class CircuitBreaker:
         elif self.state == BreakerState.CLOSED:
             self.success_count = 0
 
-    def record_failure(self):
+    def record_failure(self) -> None:
         """Failure — move toward open."""
         self.last_failure_time = time.time()
         self.failure_count += 1
@@ -117,10 +118,10 @@ def with_circuit_breaker(
     recovery_timeout: float = 60.0,
     retries: int = 3,
     backoff_factor: float = 2.0,
-):
+) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
     """Decorator: circuit breaker + exponential backoff retries."""
 
-    def decorator(func: Callable) -> Callable:
+    def decorator(func: Callable[..., Any]) -> Callable[..., Any]:
         config = BreakerConfig(
             failure_threshold=failure_threshold,
             recovery_timeout=recovery_timeout,
@@ -128,7 +129,7 @@ def with_circuit_breaker(
         breaker = get_breaker(name, config)
 
         @wraps(func)
-        async def async_wrapper(*args, **kwargs):
+        async def async_wrapper(*args: Any, **kwargs: Any) -> Any:
             if not breaker.can_execute():
                 raise CircuitBreakerOpenError(name, breaker.retry_after())
 
@@ -159,7 +160,7 @@ def with_circuit_breaker(
             raise RetryExhaustedError(name, retries, last_error)
 
         @wraps(func)
-        def sync_wrapper(*args, **kwargs):
+        def sync_wrapper(*args: Any, **kwargs: Any) -> Any:
             if not breaker.can_execute():
                 raise CircuitBreakerOpenError(name, breaker.retry_after())
 

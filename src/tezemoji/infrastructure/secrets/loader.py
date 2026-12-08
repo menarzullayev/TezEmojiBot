@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import asyncio
 import functools
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import structlog
 
@@ -36,7 +36,7 @@ class SecretLoader:
 
     def __init__(self, client: VaultClient) -> None:
         self._client = client
-        self._task: asyncio.Task | None = None
+        self._task: asyncio.Task[Any] | None = None
 
     # ── Public API ────────────────────────────────────────────────────────────
 

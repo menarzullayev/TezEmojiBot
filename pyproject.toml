@@ -304,13 +304,7 @@ exclude = ["venv/", "scratch/"]
 module = [
     "tezemoji.infrastructure.api.v2.routes",
     "tezemoji.infrastructure.container",
-    "tezemoji.infrastructure.observability.logger",
-    "tezemoji.infrastructure.observability.metrics",
-    "tezemoji.infrastructure.observability.tracing",
     "tezemoji.infrastructure.queue.celery_app",
-    "tezemoji.infrastructure.resilience.circuit_breaker",
-    "tezemoji.infrastructure.secrets.loader",
-    "tezemoji.infrastructure.secrets.vault",
     "tezemoji.modules.admin.application.admin_service",
     "tezemoji.modules.admin.application.queries.get_dashboard",
     "tezemoji.modules.admin.application.queries.get_health_snapshot",

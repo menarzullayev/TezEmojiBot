@@ -23,7 +23,7 @@ __all__ = ["configure_structlog", "get_recent_errors", "setup_logger"]
 logger = structlog.get_logger(__name__)
 
 # ─── Xatolar do'koni (oxirgi 50 ta xato xotirada saqlanadi) ──────────────────
-_error_store: deque = deque(maxlen=50)
+_error_store: deque[Any] = deque(maxlen=50)
 
 _DAY = 24 * 60 * 60
 _MB = 1024 * 1024
@@ -40,7 +40,7 @@ _META_KEYS = {
 }
 
 
-def get_recent_errors(count: int = 10) -> list:
+def get_recent_errors(count: int = 10) -> list[Any]:
     """Oxirgi N ta xatoni qaytaradi (yangilardan boshlab)."""
     return list(reversed(list(_error_store)))[:count]
 
