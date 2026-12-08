@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 from datetime import datetime
+from typing import Any
 
 from ..core import db_session
 
@@ -9,7 +10,7 @@ from ..core import db_session
 async def create_scheduled_broadcast(
     created_by: int,
     scheduled_at: datetime,
-    payload: dict,
+    payload: dict[str, Any],
 ) -> int:
     async with db_session() as conn:
         row = await conn.fetchrow(
@@ -22,10 +23,10 @@ async def create_scheduled_broadcast(
             scheduled_at,
             json.dumps(payload),
         )
-        return row["id"]  # type: ignore[index]
+        return int(row["id"])
 
 
-async def get_pending_broadcasts(up_to: datetime) -> list[dict]:
+async def get_pending_broadcasts(up_to: datetime) -> list[dict[str, Any]]:
     async with db_session() as conn:
         rows = await conn.fetch(
             """

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 from ..core import db_session
 
 
@@ -15,7 +17,7 @@ async def log_emoji_usage(emoji_id: str) -> None:
         )
 
 
-async def get_global_stats() -> dict:
+async def get_global_stats() -> dict[str, Any]:
     async with db_session() as conn:
         user_count = await conn.fetchval("SELECT COUNT(*) FROM users")
         total_uses = await conn.fetchval(

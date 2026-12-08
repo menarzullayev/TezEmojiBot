@@ -9,8 +9,10 @@ Usage inside a command handler:
     # commits on clean exit, rolls back on any exception
 """
 
+from types import TracebackType
+
 import asyncpg
-from asyncpg.transaction import Transaction  # type: ignore[import-untyped]
+from asyncpg.transaction import Transaction
 
 from .core import get_pool
 
@@ -36,7 +38,12 @@ class UnitOfWork:
             await self._tx.start()
         return self
 
-    async def __aexit__(self, exc_type, exc, tb) -> None:
+    async def __aexit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc: BaseException | None,
+        tb: TracebackType | None,
+    ) -> None:
         pool = get_pool()
         try:
             if self._tx is not None:

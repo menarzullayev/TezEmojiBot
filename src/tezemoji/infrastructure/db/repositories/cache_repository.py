@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Any
 
 import structlog
 from redis.asyncio import Redis
@@ -12,7 +13,9 @@ from ..core import db_session
 logger = structlog.get_logger(__name__)
 
 
-async def get_cached_file(emoji_id: str, format_name: str, redis: Redis | None = None):
+async def get_cached_file(
+    emoji_id: str, format_name: str, redis: Redis | None = None
+) -> tuple[Any, str]:
     redis_client = redis or config.redis_client
     redis_key = f"cache:{emoji_id}:{format_name}"
 
