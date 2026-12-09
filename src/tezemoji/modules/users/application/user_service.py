@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+from typing import Any
+
 from aiogram import Bot
-from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
+from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, User
 
 from tezemoji.config import settings as config
 from tezemoji.domain.events import ReferralDetected, UserRegistered
@@ -23,7 +25,7 @@ class UserService:
         self._user_repo = user_repo
         self._premium_repo = premium_repo
 
-    def parse_deep_link(self, raw_text: str | None) -> dict:
+    def parse_deep_link(self, raw_text: str | None) -> dict[str, Any]:
         """Parse /start deep link parameter into structured context."""
         parts = (raw_text or "").split(maxsplit=1)
         if len(parts) != 2:
@@ -48,7 +50,9 @@ class UserService:
 
         return {"type": None}
 
-    async def register_user_and_handle_referral(self, user, raw_text: str | None, bot: Bot) -> dict:
+    async def register_user_and_handle_referral(
+        self, user: User, raw_text: str | None, bot: Bot
+    ) -> dict[str, Any]:
         """Register user, handle referral/deep-link, return structured result."""
         is_new = not await self._user_repo.user_exists(user.id)
         await self._user_repo.upsert_user(
@@ -70,7 +74,7 @@ class UserService:
 
         return {"is_new": is_new, "deep_link": deep_link}
 
-    async def get_stats_view(self, user_id: int) -> dict:
+    async def get_stats_view(self, user_id: int) -> dict[str, Any]:
         lang = await self._user_repo.get_user_lang(user_id)
         stats = await self._user_repo.get_user_stats(user_id)
         used = await get_daily_usage(user_id)
@@ -106,14 +110,14 @@ class UserService:
         )
         return {"lang": lang, "text": text}
 
-    async def get_invite_view(self, user_id: int) -> dict:
+    async def get_invite_view(self, user_id: int) -> dict[str, Any]:
         lang = await self._user_repo.get_user_lang(user_id)
         bot_username = config.BOT_USERNAME.lstrip("@")
         link = f"https://t.me/{bot_username}?start=ref_{user_id}"
         count = await self._user_repo.get_referral_count(user_id)
         return {"lang": lang, "text": texts.get_text("invite_text", lang, link=link, count=count)}
 
-    async def get_history_view(self, user_id: int, limit: int = 10) -> dict:
+    async def get_history_view(self, user_id: int, limit: int = 10) -> dict[str, Any]:
         lang = await self._user_repo.get_user_lang(user_id)
         history = await self._user_repo.get_user_history(user_id, limit=limit)
         if not history:
@@ -235,8 +239,8 @@ class UserService:
         is_new: bool,
         first_name: str,
         tg_lang: str | None = None,
-        deep_link: dict | None = None,
-    ) -> dict:
+        deep_link: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         lang = await self._user_repo.get_user_lang(user_id)
         lang_confirmed = await self._user_repo.get_lang_confirmed(user_id)
         if not lang_confirmed:
@@ -261,7 +265,7 @@ class UserService:
             "reply_markup": self.ghost_keyboard(lang),
         }
 
-    async def build_language_selector_view(self, user_id: int) -> dict:
+    async def build_language_selector_view(self, user_id: int) -> dict[str, Any]:
         lang = await self._user_repo.get_user_lang(user_id)
         return {
             "lang": lang,
@@ -269,7 +273,7 @@ class UserService:
             "reply_markup": self.language_keyboard(lang),
         }
 
-    async def build_format_view(self, user_id: int) -> dict:
+    async def build_format_view(self, user_id: int) -> dict[str, Any]:
         lang = await self._user_repo.get_user_lang(user_id)
         current = await self._user_repo.get_preferred_format(user_id)
         prompt = (
@@ -412,7 +416,7 @@ class UserService:
         sticker_type: str,
         set_name: str | None,
         preferred_fmt: str | None,
-    ) -> dict:
+    ) -> dict[str, Any]:
         if preferred_fmt:
             prompt = texts.get_text("select_format_default", lang, fmt=preferred_fmt.upper())
         elif sticker_type == "static_webp":

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
 from tezemoji.infrastructure.interfaces import IUserRepository
 from tezemoji.modules.shared.cqrs import Query, QueryHandler
@@ -13,7 +14,7 @@ class GetWelcomeViewQuery(Query[WelcomeViewDTO]):
     is_new: bool
     first_name: str
     tg_lang: str | None = None
-    deep_link: dict | None = None
+    deep_link: dict[str, Any] | None = None
 
 
 class GetWelcomeViewHandler(QueryHandler[GetWelcomeViewQuery, WelcomeViewDTO]):
