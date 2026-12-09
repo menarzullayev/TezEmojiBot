@@ -14,7 +14,7 @@ from tezemoji.modules.shared.fluent_texts import load_fluent_bundle
 
 ROOT = Path(__file__).resolve().parents[2]
 UZ_JSON = json.loads((ROOT / "locales" / "uz.json").read_text(encoding="utf-8"))
-UZ_FTL = (ROOT / "locales" / "fluent" / "uz.ftl").read_text(encoding="utf-8")
+UZ_FTL = (ROOT / "locales" / "fluent" / "uz" / "uz.ftl").read_text(encoding="utf-8")
 PLACEHOLDER = re.compile(r"\{(\w+)\}")
 
 
@@ -56,7 +56,7 @@ def test_missing_placeholder_argument_is_reported() -> None:
 
 @pytest.mark.parametrize("lang", ["ru", "en"])
 def test_drafts_parse_cleanly_and_are_marked(lang: str) -> None:
-    path = ROOT / "locales" / "fluent" / f"{lang}.draft.ftl"
+    path = ROOT / "locales" / "fluent" / lang / f"{lang}.draft.ftl"
     source = path.read_text(encoding="utf-8")
     assert "DRAFT - owner review required" in source
     assert [e for e in _entries(source) if isinstance(e, fast.Junk)] == []

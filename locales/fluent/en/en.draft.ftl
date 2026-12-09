@@ -219,3 +219,4 @@ error_sent_media =
     I only process stickers and Premium emojis 😅
     
     Send me a Telegram sticker or Premium emoji.
+processing_shared = ⚠️ This sticker is being processed now. Please wait...

@@ -27,9 +27,4 @@ jobs:
       # Dummy values: the smoke check imports settings through the observability package.
       env-json: '{"BOT_TOKEN": "123456:TEST", "POSTGRES_DSN": "postgresql://test:test@127.0.0.1:1/test", "ADMIN_IDS": "1"}'
       import-linter: true
-      # PR1 is tooling only: legacy code is not covered by tests yet (0008.16). PR3 restores 80.
-      diff-cover-min: 0
-      # Fluent and required-files gates arrive with PR3/PR4.
-      fluent-check: false
-      required-files: false
       coverage-source: src

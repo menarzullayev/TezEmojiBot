@@ -1,9 +1,11 @@
 """Generate Fluent (.ftl) locale files from the JSON locales.
 
 Usage:
-    python scripts/gen_fluent_locales.py uz            -> locales/fluent/uz.ftl (parity-gated)
-    python scripts/gen_fluent_locales.py ru --draft    -> locales/fluent/ru.draft.ftl (owner review)
-    python scripts/gen_fluent_locales.py en --draft    -> locales/fluent/en.draft.ftl (owner review)
+    python scripts/gen_fluent_locales.py uz            -> locales/fluent/uz/uz.ftl
+    python scripts/gen_fluent_locales.py ru --draft    -> locales/fluent/ru/ru.draft.ftl
+    python scripts/gen_fluent_locales.py en --draft    -> locales/fluent/en/en.draft.ftl
+
+uz is parity-gated; ru and en drafts await owner review.
 
 The JSON files stay the runtime source for now. tests/unit/test_fluent_parity.py fails when
 uz.ftl and uz.json disagree, so a JSON edit must be followed by a regeneration.
@@ -76,7 +78,7 @@ def generate(lang: str, draft: bool) -> Path:
     data: dict[str, str] = json.loads((ROOT / "locales" / f"{lang}.json").read_text("utf-8"))
     header = (DRAFT_HEADER.format(lang=lang)) if draft else UZ_HEADER
     body = "".join(_message(k, v) for k, v in data.items())
-    target_dir = ROOT / "locales" / "fluent"
+    target_dir = ROOT / "locales" / "fluent" / lang
     target_dir.mkdir(parents=True, exist_ok=True)
     target = target_dir / (f"{lang}.draft.ftl" if draft else f"{lang}.ftl")
     target.write_text(header + body, encoding="utf-8", newline="\n")
