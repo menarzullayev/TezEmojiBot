@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import structlog
 
@@ -28,10 +28,10 @@ class RegisterUserCommand(Command):
 @dataclass(frozen=True)
 class RegisterUserResult:
     is_new: bool
-    deep_link: dict
+    deep_link: dict[str, Any]
 
 
-def _parse_deep_link(raw_text: str | None) -> dict:
+def _parse_deep_link(raw_text: str | None) -> dict[str, Any]:
     parts = (raw_text or "").split(maxsplit=1)
     if len(parts) != 2:
         return {"type": None}
