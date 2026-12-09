@@ -1,9 +1,11 @@
 """Generate Fluent (.ftl) locale files from the JSON locales.
 
 Usage:
-    python scripts/gen_fluent_locales.py uz            -> locales/fluent/uz/uz.ftl (parity-gated)
-    python scripts/gen_fluent_locales.py ru --draft    -> locales/fluent/ru/ru.draft.ftl (owner review)
-    python scripts/gen_fluent_locales.py en --draft    -> locales/fluent/en/en.draft.ftl (owner review)
+    python scripts/gen_fluent_locales.py uz            -> locales/fluent/uz/uz.ftl
+    python scripts/gen_fluent_locales.py ru --draft    -> locales/fluent/ru/ru.draft.ftl
+    python scripts/gen_fluent_locales.py en --draft    -> locales/fluent/en/en.draft.ftl
+
+uz is parity-gated; ru and en drafts await owner review.
 
 The JSON files stay the runtime source for now. tests/unit/test_fluent_parity.py fails when
 uz.ftl and uz.json disagree, so a JSON edit must be followed by a regeneration.
