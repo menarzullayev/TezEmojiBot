@@ -25,7 +25,6 @@ dependencies = [
     "aiosqlite==0.22.1",
     # Cache / queue
     "redis==5.3.1",
-    "celery==5.7.0",
     # Observability
     "structlog==26.1.0",
     "prometheus-client==0.26.0",
@@ -207,7 +206,7 @@ ignore = []
 # shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
 "tests/integration/test_cache_flow.py" = ["E402", "RUF059"]
 # shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
-"tests/integration/test_celery_tasks.py" = ["ASYNC240", "PT011", "S108"]
+"tests/integration/test_task_bodies.py" = ["ASYNC240", "PT011", "S108"]
 # shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
 "tests/integration/test_database_premium.py" = ["DTZ005", "E402"]
 # shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
@@ -301,8 +300,6 @@ module = [
     "rlottie_python",
     "imageio",
     "imageio_ffmpeg",
-    "celery",
-    "celery.*",
     "asyncpg",
     "asyncpg.*",
     "psutil",

@@ -1,7 +1,6 @@
 PYTHON  := venv/bin/python3
 UV_SYNC := UV_PROJECT_ENVIRONMENT=venv uv sync --frozen
 PYTEST  := venv/bin/pytest
-CELERY  := venv/bin/celery
 
 .DEFAULT_GOAL := help
 
@@ -21,16 +20,13 @@ install-dev: ## Install all dependencies including dev/test tools
 	$(UV_SYNC) --extra dev
 
 # ─── Development ──────────────────────────────────────────────────────────────
-.PHONY: dev worker beat
+.PHONY: dev worker
 
 dev: ## Run the bot locally (foreground)
 	PYTHONPATH=src:. $(PYTHON) -m tezemoji.cli run-bot
 
-worker: ## Run Celery worker locally (foreground)
-	PYTHONPATH=src:. $(CELERY) -A tezemoji.infrastructure.queue.celery_app worker --loglevel=info
-
-beat: ## Run Celery beat scheduler locally (foreground)
-	PYTHONPATH=src:. $(CELERY) -A tezemoji.infrastructure.queue.celery_app beat --loglevel=info
+worker: ## Run the arq worker locally (foreground; includes the scheduled-broadcast cron)
+	PYTHONPATH=src:. $(PYTHON) -m tezemoji.cli run-worker
 
 # ─── Database ─────────────────────────────────────────────────────────────────
 .PHONY: migrate migrate-test
@@ -68,7 +64,7 @@ fmt: ## Format code with ruff
 check: lint test ## Lint + full test suite
 
 # ─── Deploy / Ops ─────────────────────────────────────────────────────────────
-.PHONY: deploy restart restart-bot restart-worker restart-beat stop logs preflight services
+.PHONY: deploy restart restart-bot restart-worker stop logs preflight services
 
 deploy: ## First-time server setup (install deps, migrate, install services)
 	@bash deploy/deploy.sh
@@ -79,16 +75,13 @@ restart: ## Run migrations then restart all systemd services
 restart-bot: ## Restart bot service only (no migration)
 	@bash deploy/restart.sh bot
 
-restart-worker: ## Restart Celery worker service only
+restart-worker: ## Restart the arq worker service only
 	@bash deploy/restart.sh worker
-
-restart-beat: ## Restart Celery beat service only
-	@bash deploy/restart.sh beat
 
 stop: ## Stop all systemd services gracefully
 	@bash deploy/stop.sh
 
-logs: ## Tail logs (usage: make logs [bot|worker|beat])
+logs: ## Tail logs (usage: make logs [bot|worker])
 	@bash deploy/logs.sh $(filter-out $@,$(MAKECMDGOALS))
 
 preflight: ## Run pre-launch checks (DB, Redis, env vars)
@@ -106,16 +99,16 @@ docker-up: ## Start all services via docker-compose (builds images)
 docker-down: ## Stop and remove all docker-compose containers
 	docker compose down
 
-docker-logs: ## Tail docker-compose logs (usage: make docker-logs [bot|worker|beat])
+docker-logs: ## Tail docker-compose logs (usage: make docker-logs [bot|worker])
 	docker compose logs -f $(filter-out $@,$(MAKECMDGOALS))
 
-docker-scale-worker: ## Scale Celery workers (usage: make docker-scale-worker N=4)
+docker-scale-worker: ## Scale arq workers (usage: make docker-scale-worker N=4)
 	docker compose up -d --scale worker=$(N)
 
 # ─── Maintenance ──────────────────────────────────────────────────────────────
 .PHONY: clean hooks release-check
 
-clean: ## Remove __pycache__, .pyc, test artifacts, celerybeat DB
+clean: ## Remove __pycache__, .pyc and test artifacts
 	@bash scripts/clean.sh
 
 hooks: ## Install pre-commit / pre-push git hooks

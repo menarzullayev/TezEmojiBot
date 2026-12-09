@@ -113,3 +113,10 @@ class ITaskQueue(Protocol):
         file_id: str,
         lang: str,
     ) -> None: ...
+
+    async def enqueue_segmented_broadcast(
+        self,
+        payloads_by_lang: dict[str, dict[str, Any]],
+        grouped_users: dict[str, list[int]],
+        admin_id: int,
+    ) -> str: ...

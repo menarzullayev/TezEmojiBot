@@ -81,3 +81,22 @@ class ArqTaskQueueAdapter:
         lang: str,
     ) -> None:
         await self._enqueue("process_video_job", chat_id, msg_id, file_id, lang)
+
+    async def enqueue_segmented_broadcast(
+        self,
+        payloads_by_lang: dict[str, dict[str, Any]],
+        grouped_users: dict[str, list[int]],
+        admin_id: int,
+    ) -> str:
+        """Enqueue a segmented broadcast; returns its arq job id (the progress key suffix)."""
+        pool = await self._get_pool()
+        job = await pool.enqueue_job(
+            "execute_segmented_broadcast_job",
+            payloads_by_lang,
+            grouped_users,
+            admin_id,
+            _queue_name=QUEUE_NAME,
+        )
+        if job is None:
+            raise RuntimeError("arq did not enqueue execute_segmented_broadcast_job")
+        return str(job.job_id)

@@ -1,114 +1,51 @@
 from __future__ import annotations
 
-from unittest.mock import AsyncMock, MagicMock, patch
+import asyncio
+import contextvars
+from unittest.mock import MagicMock, patch
 
 import pytest
 from redis.asyncio import Redis
 
 from tezemoji.config.settings import RedisProxy
-from tezemoji.runtime.worker_runtime import get_current_worker_redis, run_async_task
+from tezemoji.runtime.worker_runtime import (
+    bind_worker_redis,
+    get_current_worker_redis,
+    get_worker_redis,
+)
 
 
-def test_run_async_task_lifecycle():
-    """
-    Verify that run_async_task follows the correct lifecycle:
-    init_db -> create Redis -> run coro -> close Redis -> close DB.
-    """
-    mock_redis = AsyncMock(spec=Redis)
-
-    with (
-        patch("tezemoji.infrastructure.db.core.init_db", new_callable=AsyncMock) as mock_init_db,
-        patch("tezemoji.infrastructure.db.core.close_db", new_callable=AsyncMock) as mock_close_db,
-        patch(
-            "tezemoji.runtime.worker_runtime.get_worker_redis", return_value=mock_redis
-        ) as mock_get_redis,
-    ):
-
-        async def sample_task(redis):
-            assert redis == mock_redis
-            assert get_current_worker_redis() == mock_redis
-            return "success"
-
-        result = run_async_task(sample_task)
-
-        assert result == "success"
-        mock_init_db.assert_awaited_once()
-        mock_get_redis.assert_awaited_once()
-        mock_redis.aclose.assert_awaited_once()
-        mock_close_db.assert_awaited_once()
-
-        # Verify ContextVar is reset
-        assert get_current_worker_redis() is None
+def test_bound_worker_redis_is_visible_in_its_context():
+    redis = MagicMock(spec=Redis)
+    ctx = contextvars.Context()
+    ctx.run(bind_worker_redis, redis)
+    assert ctx.run(get_current_worker_redis) is redis
 
 
-def test_run_async_task_exception_cleanup():
-    """
-    Verify that resources are still cleaned up if the task fails.
-    """
-    mock_redis = AsyncMock(spec=Redis)
-
-    with (
-        patch("tezemoji.infrastructure.db.core.init_db", new_callable=AsyncMock),
-        patch("tezemoji.infrastructure.db.core.close_db", new_callable=AsyncMock) as mock_close_db,
-        patch("tezemoji.runtime.worker_runtime.get_worker_redis", return_value=mock_redis),
-    ):
-
-        async def failing_task(redis):
-            raise ValueError("Task failed")
-
-        with pytest.raises(ValueError, match="Task failed"):
-            run_async_task(failing_task)
-
-        mock_redis.aclose.assert_awaited_once()
-        mock_close_db.assert_awaited_once()
-        assert get_current_worker_redis() is None
+def test_unbound_worker_redis_is_none():
+    """Negative: outside a worker there is no bound client, so RedisProxy falls back to global."""
+    assert contextvars.Context().run(get_current_worker_redis) is None
 
 
-def test_run_async_task_closes_db_when_redis_init_fails():
-    with (
-        patch("tezemoji.infrastructure.db.core.init_db", new_callable=AsyncMock) as mock_init_db,
-        patch("tezemoji.infrastructure.db.core.close_db", new_callable=AsyncMock) as mock_close_db,
-        patch(
-            "tezemoji.runtime.worker_runtime.get_worker_redis",
-            new_callable=AsyncMock,
-            side_effect=RuntimeError("redis init failed"),
-        ),
-    ):
+@pytest.mark.asyncio
+async def test_child_task_inherits_bound_worker_redis():
+    """Job tasks are created after startup binds the client, so they must see it."""
+    redis = MagicMock(spec=Redis)
+    bind_worker_redis(redis)
 
-        async def sample_task(_redis):
-            return "unreachable"
+    async def read_in_child() -> Redis | None:
+        return get_current_worker_redis()
 
-        with pytest.raises(RuntimeError, match="redis init failed"):
-            run_async_task(sample_task)
-
-    mock_init_db.assert_awaited_once()
-    mock_close_db.assert_awaited_once()
-    assert get_current_worker_redis() is None
+    assert await asyncio.create_task(read_in_child()) is redis
 
 
-def test_run_async_task_uses_fresh_redis_per_call():
-    redis_one = AsyncMock(spec=Redis)
-    redis_two = AsyncMock(spec=Redis)
-
-    with (
-        patch("tezemoji.infrastructure.db.core.init_db", new_callable=AsyncMock),
-        patch("tezemoji.infrastructure.db.core.close_db", new_callable=AsyncMock),
-        patch(
-            "tezemoji.runtime.worker_runtime.get_worker_redis",
-            new_callable=AsyncMock,
-            side_effect=[redis_one, redis_two],
-        ),
-    ):
-
-        async def sample_task(redis):
-            return id(redis)
-
-        first = run_async_task(sample_task)
-        second = run_async_task(sample_task)
-
-    assert first != second
-    redis_one.aclose.assert_awaited_once()
-    redis_two.aclose.assert_awaited_once()
+@pytest.mark.asyncio
+async def test_get_worker_redis_decodes_responses():
+    client = await get_worker_redis()
+    try:
+        assert client.connection_pool.connection_kwargs["decode_responses"] is True
+    finally:
+        await client.aclose()
 
 
 def test_redis_proxy_routing():

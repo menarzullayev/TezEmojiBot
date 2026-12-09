@@ -13,6 +13,7 @@ from tezemoji.runtime.arq_worker import (
     _shutdown,
     _startup,
     dispatch_scheduled_broadcasts_job,
+    execute_segmented_broadcast_job,
     process_sticker_job,
     process_video_job,
 )
@@ -156,10 +157,14 @@ async def test_startup_initialises_db_and_redis_and_shutdown_releases_them() -> 
         patch.object(arq_worker, "init_db", AsyncMock()) as init_db,
         patch.object(arq_worker, "close_db", AsyncMock()) as close_db,
         patch.object(arq_worker, "get_worker_redis", AsyncMock(return_value=redis)),
+        patch.object(arq_worker, "start_worker_metrics_server") as metrics,
+        patch.object(arq_worker, "bind_worker_redis") as bind,
     ):
         await _startup(ctx)
         assert ctx["tz_redis"] is redis
         init_db.assert_awaited_once()
+        metrics.assert_called_once()
+        bind.assert_called_once_with(redis)
 
         await _shutdown(ctx)
         redis.aclose.assert_awaited_once()
@@ -177,3 +182,119 @@ async def test_shutdown_closes_db_even_if_redis_close_fails() -> None:
     ):
         await _shutdown({"tz_redis": redis})
     close_db.assert_awaited_once()
+
+
+# ─── Ported from the Celery wrapper tests (step c) ──────────────────────────
+
+
+def _metrics() -> tuple[MagicMock, MagicMock]:
+    total = MagicMock(name="tasks_total")
+    duration = MagicMock(name="task_duration_seconds")
+    return total, duration
+
+
+@pytest.mark.asyncio
+async def test_sticker_job_invokes_body_and_records_success() -> None:
+    body = AsyncMock()
+    total, duration = _metrics()
+    with (
+        patch("tezemoji.runtime.tasks._async_process_sticker", body),
+        patch.object(arq_worker, "tasks_total", total),
+        patch.object(arq_worker, "task_duration_seconds", duration),
+    ):
+        await process_sticker_job({"tz_redis": MagicMock()}, 1, 2, "f", "tgs", ["gif"], "s", "uz")
+    body.assert_awaited_once()
+    total.labels.assert_called_with(task_type="sticker", status="success")
+    duration.labels.assert_called_with(task_type="sticker")
+
+
+@pytest.mark.asyncio
+async def test_sticker_job_timeout_labels_timeout_and_reraises(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(arq_worker, "SOFT_TIME_LIMIT_S", 0.01)
+
+    async def slow(*_a: Any, **_k: Any) -> None:
+        await asyncio.sleep(1)
+
+    total, _ = _metrics()
+    with (
+        patch("tezemoji.runtime.tasks._async_process_sticker", slow),
+        patch.object(arq_worker, "tasks_total", total),
+        pytest.raises(TimeoutError),
+    ):
+        await process_sticker_job({"tz_redis": MagicMock()}, 1, 2, "f", "tgs", ["gif"], "s", "uz")
+    total.labels.assert_called_with(task_type="sticker", status="timeout")
+
+
+@pytest.mark.asyncio
+async def test_sticker_job_exception_labels_error_and_reraises() -> None:
+    body = AsyncMock(side_effect=RuntimeError("processing failed"))
+    total, _ = _metrics()
+    with (
+        patch("tezemoji.runtime.tasks._async_process_sticker", body),
+        patch.object(arq_worker, "tasks_total", total),
+        pytest.raises(RuntimeError, match="processing failed"),
+    ):
+        await process_sticker_job({"tz_redis": MagicMock()}, 1, 2, "f", "tgs", ["gif"], "s", "uz")
+    total.labels.assert_called_with(task_type="sticker", status="error")
+
+
+@pytest.mark.asyncio
+async def test_video_job_invokes_body_and_records_success() -> None:
+    body = AsyncMock()
+    total, duration = _metrics()
+    with (
+        patch("tezemoji.runtime.tasks._async_process_video", body),
+        patch.object(arq_worker, "tasks_total", total),
+        patch.object(arq_worker, "task_duration_seconds", duration),
+    ):
+        await process_video_job({"tz_redis": MagicMock()}, 1, 2, "f", "uz")
+    body.assert_awaited_once()
+    total.labels.assert_called_with(task_type="video", status="success")
+
+
+@pytest.mark.asyncio
+async def test_video_job_timeout_labels_timeout_and_reraises(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(arq_worker, "SOFT_TIME_LIMIT_S", 0.01)
+
+    async def slow(*_a: Any, **_k: Any) -> None:
+        await asyncio.sleep(1)
+
+    total, _ = _metrics()
+    with (
+        patch("tezemoji.runtime.tasks._async_process_video", slow),
+        patch.object(arq_worker, "tasks_total", total),
+        pytest.raises(TimeoutError),
+    ):
+        await process_video_job({"tz_redis": MagicMock()}, 1, 2, "f", "uz")
+    total.labels.assert_called_with(task_type="video", status="timeout")
+
+
+@pytest.mark.asyncio
+async def test_video_job_exception_labels_error_and_reraises() -> None:
+    body = AsyncMock(side_effect=ValueError("bad video"))
+    total, _ = _metrics()
+    with (
+        patch("tezemoji.runtime.tasks._async_process_video", body),
+        patch.object(arq_worker, "tasks_total", total),
+        pytest.raises(ValueError, match="bad video"),
+    ):
+        await process_video_job({"tz_redis": MagicMock()}, 1, 2, "f", "uz")
+    total.labels.assert_called_with(task_type="video", status="error")
+
+
+@pytest.mark.asyncio
+async def test_segmented_job_passes_job_id_as_task_id() -> None:
+    """The arq job id replaces Celery's self.request.id as the broadcast progress key."""
+    body = AsyncMock()
+    redis = MagicMock(name="worker_redis")
+    redis.exists = AsyncMock(return_value=0)
+    redis.set = AsyncMock()
+    with patch("tezemoji.runtime.tasks._async_segmented_broadcast", body):
+        await execute_segmented_broadcast_job(
+            {"tz_redis": redis, "job_id": "seg-1"}, {"uz": {}}, {"uz": [1]}, 999
+        )
+    body.assert_awaited_once_with(redis, {"uz": {}}, {"uz": [1]}, 999, "seg-1")

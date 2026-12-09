@@ -73,21 +73,13 @@ services:
       - "traefik.http.routers.webhook.service=webhook-svc"
       - "traefik.http.services.webhook-svc.loadbalancer.server.port=8443"
 
-  # ── Celery worker (scale freely: make docker-scale-worker N=4) ──────────────
+  # ── arq worker: jobs, scheduled broadcasts (cron), worker metrics (scale: make docker-scale-worker N=4)
   worker:
     <<: *bot-base
-    command: ["python3", "-m", "tezemoji.runtime.worker_entrypoint"]
+    command: ["python3", "-m", "tezemoji.cli", "run-worker"]
     ports: []
     deploy:
       replicas: 2
-
-  # ── Celery beat scheduler (always exactly 1) ─────────────────────────────────
-  beat:
-    <<: *bot-base
-    command: ["python3", "-m", "tezemoji.runtime.beat_entrypoint"]
-    ports: []
-    deploy:
-      replicas: 1
 
   # ── PostgreSQL ───────────────────────────────────────────────────────────────
   postgres:

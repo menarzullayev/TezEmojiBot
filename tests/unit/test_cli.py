@@ -27,35 +27,39 @@ def test_cli_run_worker_dispatches_loglevel() -> None:
     mock_run.assert_called_once_with("warning")
 
 
-def test_cli_run_beat_dispatches_loglevel() -> None:
+def test_cli_has_no_run_beat_command() -> None:
+    """Negative: Celery beat is gone; the arq cron runs inside the worker."""
+    import pytest
+
     from tezemoji import cli
 
-    with patch("tezemoji.cli.run_beat") as mock_run:
-        assert cli.main(["run-beat", "--loglevel", "debug"]) == 0
-    mock_run.assert_called_once_with("debug")
+    with pytest.raises(SystemExit) as excinfo:
+        cli.main(["run-beat"])
+    assert excinfo.value.code == 2
 
 
-def test_run_worker_uses_worker_main() -> None:
+def test_run_worker_runs_arq_worker_settings() -> None:
     from tezemoji import cli
-    from tezemoji.infrastructure.queue.celery_app import app
+    from tezemoji.runtime.arq_worker import WorkerSettings
 
     with (
         patch("tezemoji.infrastructure.observability.logger.setup_logger"),
-        patch.object(app, "worker_main") as mock_worker_main,
+        patch("arq.worker.run_worker") as mock_run_worker,
     ):
         cli.run_worker("warning")
 
-    mock_worker_main.assert_called_once_with(["worker", "--loglevel=warning"])
+    mock_run_worker.assert_called_once_with(WorkerSettings)
 
 
-def test_run_beat_uses_app_start() -> None:
+def test_run_worker_sets_arq_log_level() -> None:
+    import logging
+
     from tezemoji import cli
-    from tezemoji.infrastructure.queue.celery_app import app
 
     with (
         patch("tezemoji.infrastructure.observability.logger.setup_logger"),
-        patch.object(app, "start") as mock_start,
+        patch("arq.worker.run_worker"),
     ):
-        cli.run_beat("debug")
+        cli.run_worker("debug")
 
-    mock_start.assert_called_once_with(["beat", "--loglevel=debug"])
+    assert logging.getLogger("arq").level == logging.DEBUG

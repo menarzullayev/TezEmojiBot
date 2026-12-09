@@ -8,7 +8,7 @@
     name: tezemojibot
     state: restarted
 
-- name: restart tezemojibot_worker
+- name: restart tezemojibot_arq
   systemd:
-    name: tezemojibot_worker
+    name: tezemojibot_arq
     state: restarted

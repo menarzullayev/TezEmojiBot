@@ -1,15 +1,15 @@
 # TezEmojiBot — CLAUDE.md
 
-Telegram Premium emoji/stiker yuklab olish boti. Python 3.12, aiogram 3.27, asyncpg, Celery + Redis, PostgreSQL.
+Telegram Premium emoji/stiker yuklab olish boti. Python 3.12, aiogram 3.27, asyncpg, arq + Redis, PostgreSQL.
 
 ## 🛠 Asosiy buyruqlar (Makefile)
 
 - **O'rnatish:** `make install-dev` (venv + barcha bog'liqliklar)
-- **Ishga tushirish (Local):** `make dev` | `make worker` | `make beat`
+- **Ishga tushirish (Local):** `make dev` | `make worker`
 - **Testlar:** `make test` (Barcha 425 ta test) | `make coverage` (min 60%)
 - **Sifat:** `make lint` (Ruff) | `make fmt` (Formatlash) | `make check` (Lint + Test)
 - **Deployment:** `make deploy` (Birinchi marta) | `make restart` (Yangilash) | `make stop`
-- **Loglar:** `make logs bot` | `make logs worker` | `make logs beat`
+- **Loglar:** `make logs bot` | `make logs worker`
 - **DB:** `make migrate` (Alembic) | `make migrate-test`
 
 ## 📁 Loyiha tuzilmasi
@@ -19,13 +19,13 @@ src/tezemoji/
 ├── config/settings.py          # Pydantic-settings (BOT_TOKEN, DSNlar)
 ├── infrastructure/
 │   ├── db/repositories/        # user, cache, premium, analytics, broadcast
-│   └── queue/celery_app.py     # Celery configuration
+│   └── queue/arq_config.py        # arq queue configuration
 ├── modules/
 │   ├── shared/texts.py         # i18n loader (JSON fayllarni o'qiydi)
 │   ├── admin/application/      # Admin mantiqi va broadcast
 │   └── processing/application/ # Stiker konvertatsiya mantiqi
 ├── presentation/bot/           # aiogram handlerlar va middlewarelar
-└── runtime/                    # bot_app.py, celery tasks, internal_api
+└── runtime/                    # bot_app.py, arq worker tasks, internal_api
 locales/                        # uz.json, ru.json, en.json, tr.json
 deploy/                         # Deployment skriptlari (restart, stop, logs)
 scripts/                        # CI/CD, migrate, clean, coverage skriptlari
@@ -41,15 +41,16 @@ scripts/                        # CI/CD, migrate, clean, coverage skriptlari
 ## 💾 Ma'lumotlar bazasi va Kesh
 
 - **PostgreSQL (5433):** Foydalanuvchilar, yuklashlar, referallar va promo-kodlar.
-- **Redis (6379):** FSM, Throttling, Ban-cache va Celery broker.
+- **Redis (6379):** FSM, Throttling, Ban-cache va arq queue.
 - **Alembic:** Barcha schema o'zgarishlari migratsiya fayllari orqali amalga oshiriladi (`make migrate`).
 
-## ⚙️ Celery Tasklar
+## ⚙️ arq Tasklar (worker: `runtime/arq_worker.py`)
 
-- `process_sticker_task`: Emojini turli formatlarga konvertatsiya qilish.
-- `process_video_to_webm_task`: Video stikerlarni tayyorlash.
-- `dispatch_scheduled_broadcasts_task`: Rejalashtirilgan xabarlarni yuborish (har 60 soniyada).
-- **MUHIM:** Tasklar ichida DB pool bilan ishlashda `init_db()` va `close_db()` ishlatish shart.
+- `process_sticker_job`: Emojini turli formatlarga konvertatsiya qilish.
+- `process_video_job`: Video stikerlarni tayyorlash.
+- `execute_segmented_broadcast_job`: Segmentli broadcast (qayta ishga tushganda qayta yubormaydi).
+- `dispatch_scheduled_broadcasts_job`: Rejalashtirilgan xabarlarni yuborish (cron, har daqiqada).
+- **MUHIM:** Tasklar DB va Redis lifecycle'ni worker `on_startup`/`on_shutdown` orqali boshqaradi; task ichida `init_db()` chaqirmang.
 
 ## 📏 Kodlash standartlari
 

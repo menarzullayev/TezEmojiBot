@@ -67,3 +67,30 @@ async def test_redis_error_propagates_to_handler() -> None:
 def test_job_payload_json_round_trip_keeps_args() -> None:
     payload = {"f": "process_sticker_job", "a": [1, "x", ["webm"], None], "k": {}}
     assert job_deserializer(job_serializer(payload)) == payload
+
+
+@pytest.mark.asyncio
+async def test_segmented_broadcast_returns_arq_job_id_as_progress_key() -> None:
+    """The returned id is the progress key suffix; the worker sees the same id as ctx job_id."""
+    job = MagicMock(name="job")
+    job.job_id = "bc-123"
+    pool = _pool(job)
+    job_id = await ArqTaskQueueAdapter(pool=pool).enqueue_segmented_broadcast(
+        {"uz": {"type": "text"}}, {"uz": [1, 2]}, 999
+    )
+    assert job_id == "bc-123"
+    pool.enqueue_job.assert_awaited_once_with(
+        "execute_segmented_broadcast_job",
+        {"uz": {"type": "text"}},
+        {"uz": [1, 2]},
+        999,
+        _queue_name=QUEUE_NAME,
+    )
+
+
+@pytest.mark.asyncio
+async def test_rejected_segmented_broadcast_raises() -> None:
+    """Negative: a rejected enqueue must not return an id (the progress poll would hang)."""
+    adapter = ArqTaskQueueAdapter(pool=_pool(None))
+    with pytest.raises(RuntimeError, match="did not enqueue execute_segmented_broadcast_job"):
+        await adapter.enqueue_segmented_broadcast({"uz": {}}, {"uz": [1]}, 1)
