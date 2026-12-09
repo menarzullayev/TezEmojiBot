@@ -4,12 +4,14 @@ import asyncio
 import json
 import re
 import time
+from typing import Any
 
 import structlog
 from aiogram import Bot, F, Router, types
 from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
+from aiogram.types import MessageEntity
 from dependency_injector.wiring import Provide, inject
 
 from tezemoji.config import settings as config
@@ -63,7 +65,7 @@ class SetAdStates(StatesGroup):
 _BUTTON_RE = re.compile(r"\[([^|\[\], ]+)\|([^\]]+)\]")
 
 
-def _parse_button_lines(text: str) -> tuple[str, list[dict]]:
+def _parse_button_lines(text: str) -> tuple[str, list[dict[str, Any]]]:
     buttons = [
         {"text": m.group(1).strip(), "url": m.group(2).strip()} for m in _BUTTON_RE.finditer(text)
     ]
@@ -71,11 +73,11 @@ def _parse_button_lines(text: str) -> tuple[str, list[dict]]:
     return clean, buttons
 
 
-def _serialize_entities(entities) -> list[dict]:
+def _serialize_entities(entities: list[MessageEntity] | None) -> list[dict[str, Any]]:
     return [e.model_dump() for e in entities] if entities else []
 
 
-def _parse_message_as_payload(message: types.Message) -> dict | None:
+def _parse_message_as_payload(message: types.Message) -> dict[str, Any] | None:
     if message.text:
         clean, buttons = _parse_button_lines(message.text)
         return {
@@ -112,7 +114,7 @@ def _parse_message_as_payload(message: types.Message) -> dict | None:
 
 
 @router.message(Command("admin"))
-async def cmd_admin(message: types.Message):
+async def cmd_admin(message: types.Message) -> None:
     if not message.from_user or not container.admin_service().is_admin(message.from_user.id):
         return
     stats = await container.admin_service().get_admin_dashboard()
@@ -126,7 +128,7 @@ async def cmd_admin(message: types.Message):
 
 
 @router.message(Command("ban"))
-async def cmd_ban(message: types.Message):
+async def cmd_ban(message: types.Message) -> None:
     if not message.from_user or not container.admin_service().is_admin(message.from_user.id):
         return
     result = await container.admin_service().ban_user_from_command(
@@ -141,7 +143,7 @@ async def cmd_ban(message: types.Message):
 
 
 @router.message(Command("unban"))
-async def cmd_unban(message: types.Message):
+async def cmd_unban(message: types.Message) -> None:
     if not message.from_user or not container.admin_service().is_admin(message.from_user.id):
         return
     result = await container.admin_service().unban_user_from_command(
@@ -156,7 +158,7 @@ async def cmd_unban(message: types.Message):
 
 
 @router.message(Command("user"))
-async def cmd_user_profile(message: types.Message):
+async def cmd_user_profile(message: types.Message) -> None:
     if not message.from_user or not container.admin_service().is_admin(message.from_user.id):
         return
     result = await container.admin_service().get_user_profile_view(message.text)
@@ -167,7 +169,7 @@ async def cmd_user_profile(message: types.Message):
 
 
 @router.message(Command("server"))
-async def cmd_server(message: types.Message):
+async def cmd_server(message: types.Message) -> None:
     if not message.from_user or not container.admin_service().is_admin(message.from_user.id):
         return
     snapshot = await container.admin_service().get_enhanced_health_snapshot()
@@ -181,7 +183,7 @@ async def cmd_server(message: types.Message):
 
 
 @router.message(Command("broadcast"))
-async def cmd_broadcast(message: types.Message, state: FSMContext, bot: Bot):
+async def cmd_broadcast(message: types.Message, state: FSMContext, bot: Bot) -> None:
     if not message.from_user or not container.admin_service().is_admin(message.from_user.id):
         return
 
@@ -263,13 +265,13 @@ async def cmd_broadcast(message: types.Message, state: FSMContext, bot: Bot):
 
 @router.message(Command("cancel"), BroadcastStates.waiting_lang_selection)
 @router.message(Command("cancel"), BroadcastStates.waiting_dynamic_content)
-async def cancel_broadcast(message: types.Message, state: FSMContext):
+async def cancel_broadcast(message: types.Message, state: FSMContext) -> None:
     await state.clear()
     await message.answer(apply_premium_emojis("❌ Broadcast bekor qilindi."))
 
 
 @router.callback_query(F.data.startswith("bclang:"), BroadcastStates.waiting_lang_selection)
-async def handle_bclang_toggle(callback: types.CallbackQuery, state: FSMContext):
+async def handle_bclang_toggle(callback: types.CallbackQuery, state: FSMContext) -> None:
     if not callback.from_user or not container.admin_service().is_admin(callback.from_user.id):
         return
     if not callback.data:
@@ -313,7 +315,9 @@ async def handle_bclang_toggle(callback: types.CallbackQuery, state: FSMContext)
 
 
 @router.message(BroadcastStates.waiting_dynamic_content)
-async def handle_broadcast_dynamic_content(message: types.Message, state: FSMContext, bot: Bot):
+async def handle_broadcast_dynamic_content(
+    message: types.Message, state: FSMContext, bot: Bot
+) -> None:
     if not message.from_user or not container.admin_service().is_admin(message.from_user.id):
         await state.clear()
         return
@@ -391,7 +395,7 @@ async def handle_broadcast_dynamic_content(message: types.Message, state: FSMCon
 
 
 @router.message(Command("schedbroadcast"))
-async def cmd_sched_broadcast(message: types.Message, state: FSMContext):
+async def cmd_sched_broadcast(message: types.Message, state: FSMContext) -> None:
     if not message.from_user or not container.admin_service().is_admin(message.from_user.id):
         return
 
@@ -412,13 +416,13 @@ async def cmd_sched_broadcast(message: types.Message, state: FSMContext):
 
 
 @router.message(Command("cancel"), BroadcastStates.waiting_sched_content)
-async def cancel_sched_broadcast(message: types.Message, state: FSMContext):
+async def cancel_sched_broadcast(message: types.Message, state: FSMContext) -> None:
     await state.clear()
     await message.answer(apply_premium_emojis("❌ Rejalashtirilgan broadcast bekor qilindi."))
 
 
 @router.message(BroadcastStates.waiting_sched_content)
-async def handle_sched_broadcast_content(message: types.Message, state: FSMContext):
+async def handle_sched_broadcast_content(message: types.Message, state: FSMContext) -> None:
     if not message.from_user or not container.admin_service().is_admin(message.from_user.id):
         await state.clear()
         return
@@ -457,7 +461,7 @@ async def handle_sched_broadcast_content(message: types.Message, state: FSMConte
 
 
 @router.message(Command("errors"))
-async def cmd_errors(message: types.Message):
+async def cmd_errors(message: types.Message) -> None:
     if not message.from_user or not container.admin_service().is_admin(message.from_user.id):
         return
     errors = container.admin_service().get_recent_error_payload(10)
@@ -469,7 +473,7 @@ async def cmd_errors(message: types.Message):
 
 
 @router.message(Command("ping"))
-async def cmd_ping(message: types.Message):
+async def cmd_ping(message: types.Message) -> None:
     if not message.from_user or not container.admin_service().is_admin(message.from_user.id):
         return
     start = time.time()
@@ -491,7 +495,7 @@ async def cmd_ping(message: types.Message):
 
 
 @router.message(Command("clearcache"))
-async def cmd_clear_cache(message: types.Message):
+async def cmd_clear_cache(message: types.Message) -> None:
     if not message.from_user or not container.admin_service().is_admin(message.from_user.id):
         return
     await cache_repository.clear_cache()
@@ -504,7 +508,7 @@ async def cmd_clear_cache(message: types.Message):
 
 
 @router.message(Command("givepremium"))
-async def cmd_give_premium(message: types.Message):
+async def cmd_give_premium(message: types.Message) -> None:
     if not message.from_user or not container.admin_service().is_admin(message.from_user.id):
         return
     result = await container.admin_service().grant_premium_from_command(
@@ -525,7 +529,7 @@ async def cmd_give_premium(message: types.Message):
 
 
 @router.message(Command("genpromo"))
-async def cmd_gen_promo(message: types.Message):
+async def cmd_gen_promo(message: types.Message) -> None:
     if not message.from_user or not container.admin_service().is_admin(message.from_user.id):
         return
     result = await container.admin_service().create_promo_from_command(
@@ -546,7 +550,7 @@ async def cmd_gen_promo(message: types.Message):
 
 
 @router.message(Command("listpromos"))
-async def cmd_list_promos(message: types.Message):
+async def cmd_list_promos(message: types.Message) -> None:
     if not message.from_user or not container.admin_service().is_admin(message.from_user.id):
         return
     await message.answer(await container.admin_service().list_promos_view(), parse_mode="HTML")
@@ -556,7 +560,7 @@ async def cmd_list_promos(message: types.Message):
 
 
 @router.message(Command("delpromo"))
-async def cmd_del_promo(message: types.Message):
+async def cmd_del_promo(message: types.Message) -> None:
     if not message.from_user or not container.admin_service().is_admin(message.from_user.id):
         return
     result = await container.admin_service().deactivate_promo_from_command(
@@ -576,7 +580,7 @@ async def cmd_del_promo(message: types.Message):
 
 
 @router.message(Command("revokepremium"))
-async def cmd_revoke_premium(message: types.Message):
+async def cmd_revoke_premium(message: types.Message) -> None:
     if not message.from_user or not container.admin_service().is_admin(message.from_user.id):
         return
     result = await container.admin_service().revoke_premium_from_command(
@@ -595,7 +599,7 @@ async def cmd_revoke_premium(message: types.Message):
 
 
 @router.message(Command("setad"))
-async def cmd_setad(message: types.Message, state: FSMContext):
+async def cmd_setad(message: types.Message, state: FSMContext) -> None:
     if not message.from_user or not container.admin_service().is_admin(message.from_user.id):
         return
     args = (message.text or "").strip().split(maxsplit=1)
@@ -619,13 +623,13 @@ async def cmd_setad(message: types.Message, state: FSMContext):
 
 
 @router.message(SetAdStates.waiting_content, Command("cancel"))
-async def cmd_setad_cancel(message: types.Message, state: FSMContext):
+async def cmd_setad_cancel(message: types.Message, state: FSMContext) -> None:
     await state.clear()
     await message.answer(apply_premium_emojis("❌ Bekor qilindi."))
 
 
 @router.message(SetAdStates.waiting_content)
-async def cmd_setad_receive(message: types.Message, state: FSMContext):
+async def cmd_setad_receive(message: types.Message, state: FSMContext) -> None:
     if not message.from_user or not container.admin_service().is_admin(message.from_user.id):
         await state.clear()
         return
@@ -645,7 +649,7 @@ async def cmd_setad_receive(message: types.Message, state: FSMContext):
 
 
 @router.message(Command("setadinterval"))
-async def cmd_setad_interval(message: types.Message):
+async def cmd_setad_interval(message: types.Message) -> None:
     if not message.from_user or not container.admin_service().is_admin(message.from_user.id):
         return
     parts = (message.text or "").strip().split()
