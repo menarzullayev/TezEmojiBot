@@ -5,7 +5,7 @@ import json
 import os
 import shutil
 import time
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from typing import Any, Protocol, cast
 
@@ -427,6 +427,16 @@ def execute_segmented_broadcast_task(
     )
 
 
+async def _is_reached(redis: Redis, sent_key: str, uid: int) -> bool:
+    """Per-recipient delivery mark (see _async_segmented_broadcast)."""
+    return bool(await cast(Awaitable[bool], redis.sismember(sent_key, str(uid))))
+
+
+async def _mark_reached(redis: Redis, sent_key: str, uid: int) -> None:
+    await cast(Awaitable[int], redis.sadd(sent_key, str(uid)))
+    await cast(Awaitable[bool], redis.expire(sent_key, 86400))
+
+
 async def _async_segmented_broadcast(
     redis: Redis,
     payloads_by_lang: dict[str, dict[str, Any]],
@@ -447,6 +457,9 @@ async def _async_segmented_broadcast(
     fallback_lang = "uz"
 
     progress_key = f"broadcast_progress:{task_id}"
+    # Per-recipient delivery marks: a re-run of this job (redelivered after a crash) skips
+    # users already reached, so they do not get the message twice.
+    sent_key = f"broadcast_sent:{task_id}"
 
     try:
         for lang, user_ids in grouped_users.items():
@@ -466,6 +479,12 @@ async def _async_segmented_broadcast(
             kb = p["kb"]
 
             for uid in user_ids:
+                if await _is_reached(redis, sent_key, uid):
+                    # Reached by an earlier run of this job: count it, do not send again.
+                    success_count += 1
+                    processed_count += 1
+                    continue
+                delivered = False
                 try:
                     if btype == "text":
                         await bot.send_message(uid, text, entities=entities, reply_markup=kb)
@@ -486,6 +505,7 @@ async def _async_segmented_broadcast(
                             reply_markup=kb,
                         )
                     success_count += 1
+                    delivered = True
                 except TelegramRetryAfter as e:
                     await asyncio.sleep(e.retry_after)
                     # Retry once
@@ -509,11 +529,14 @@ async def _async_segmented_broadcast(
                                 reply_markup=kb,
                             )
                         success_count += 1
+                        delivered = True
                     except Exception:
                         failed_count += 1
                 except Exception:
                     failed_count += 1
 
+                if delivered:
+                    await _mark_reached(redis, sent_key, uid)
                 processed_count += 1
 
                 # Throttling to respect Telegram limits (max 30 msgs/sec)
