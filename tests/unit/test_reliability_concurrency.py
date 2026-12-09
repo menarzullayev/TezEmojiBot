@@ -52,7 +52,7 @@ async def test_duplicate_processing_concurrency(mock_bot, mock_db_conn, mock_red
     mock_redis.get = AsyncMock(return_value="processing")
 
     mock_task_queue = MagicMock()
-    mock_task_queue.enqueue_sticker = MagicMock()
+    mock_task_queue.enqueue_sticker = AsyncMock()
 
     # Redis.get returns sticker_type for stype: key
     mock_redis.get = AsyncMock(return_value=b"tgs")

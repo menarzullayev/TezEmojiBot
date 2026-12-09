@@ -68,7 +68,7 @@ _SLICE_SYMBOLS: list[tuple[str, list[str]]] = [
     ),
     (
         "tezemoji.modules.processing.infrastructure",
-        ["ITaskQueue", "CeleryTaskQueueAdapter", "clean_temp_on_startup"],
+        ["ITaskQueue", "ArqTaskQueueAdapter", "clean_temp_on_startup"],
     ),
 ]
 

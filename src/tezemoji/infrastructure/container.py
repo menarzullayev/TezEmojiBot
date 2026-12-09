@@ -31,7 +31,7 @@ from tezemoji.modules.premium.application.queries.build_invoice_payload import (
 from tezemoji.modules.premium.application.queries.get_premium_view import GetPremiumViewHandler
 from tezemoji.modules.premium.infrastructure.pg.premium_repository import PostgresPremiumRepository
 from tezemoji.modules.processing.application.commands.convert_sticker import ConvertStickerHandler
-from tezemoji.modules.processing.infrastructure.celery_task_queue import CeleryTaskQueueAdapter
+from tezemoji.modules.processing.infrastructure.arq_task_queue import ArqTaskQueueAdapter
 from tezemoji.modules.shared.cqrs import CommandBus, QueryBus
 from tezemoji.modules.users.application.commands.register_user import RegisterUserHandler
 from tezemoji.modules.users.application.queries.get_format_view import GetFormatViewHandler
@@ -103,9 +103,7 @@ class Container(containers.DeclarativeContainer):
     audit_repo: providers.Singleton[PostgresAuditRepository] = providers.Singleton(
         PostgresAuditRepository
     )
-    task_queue: providers.Singleton[CeleryTaskQueueAdapter] = providers.Singleton(
-        CeleryTaskQueueAdapter
-    )
+    task_queue: providers.Singleton[ArqTaskQueueAdapter] = providers.Singleton(ArqTaskQueueAdapter)
 
     # ── CQRS buses ─────────────────────────────────────────────────────────
     command_bus: providers.Singleton[CommandBus] = providers.Singleton(CommandBus)

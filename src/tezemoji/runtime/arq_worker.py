@@ -1,8 +1,13 @@
 """arq worker: job functions and WorkerSettings (Celery → arq, step a).
 
 The job bodies reuse the existing coroutines in ``runtime.tasks``; only the
-arq entry points (context, Redis handle, timeouts, metrics) are new. Enqueueing
-still goes through Celery until step b switches it.
+arq entry points (context, Redis handle, timeouts, metrics, idempotency) are new.
+Enqueueing still goes through Celery until step b switches it.
+
+Delivery semantics (arq is at-least-once, like Celery ``acks_late``):
+- ``retry_jobs=True``: a job cancelled in progress (worker stop) stays queued and runs again.
+- ``max_tries=MAX_TRIES``: bounded number of starts per job; a poison job fails instead of looping.
+- A completed job writes ``arq:done:<job_id>``; a redelivered copy of a completed job is skipped.
 
 Run: ``arq tezemoji.runtime.arq_worker.WorkerSettings``
 """
@@ -11,16 +16,23 @@ from __future__ import annotations
 
 import asyncio
 import time
-from collections.abc import Awaitable
+from collections.abc import Awaitable, Callable
+from datetime import UTC
 from typing import Any, ClassVar
 
 import structlog
-from arq import cron
-from arq.connections import RedisSettings
+from arq import cron, func
+from redis.asyncio import Redis
 
 from tezemoji.config import settings as config
 from tezemoji.infrastructure.db.core import close_db, init_db
 from tezemoji.infrastructure.observability.metrics import task_duration_seconds, tasks_total
+from tezemoji.infrastructure.queue.arq_config import (
+    QUEUE_NAME,
+    build_redis_settings,
+)
+from tezemoji.infrastructure.queue.arq_config import job_deserializer as _job_deserializer
+from tezemoji.infrastructure.queue.arq_config import job_serializer as _job_serializer
 from tezemoji.runtime import tasks
 from tezemoji.runtime.worker_runtime import get_worker_redis
 
@@ -29,6 +41,11 @@ logger = structlog.get_logger(__name__)
 # Same limits the Celery app used: soft 120 s (graceful), hard 150 s (killed).
 SOFT_TIME_LIMIT_S = 120
 HARD_TIME_LIMIT_S = 150
+
+# Celery acks_late redelivered without a cap; arq needs one. 3 starts in total per job.
+MAX_TRIES = 3
+# How long a completed job id is remembered: a redelivered copy within this window is skipped.
+DONE_TTL_S = 86_400
 
 # ctx key for our own Redis client. arq stores its pool under "redis", so we must not reuse it:
 # our client uses decode_responses=True, which the task code relies on.
@@ -47,12 +64,23 @@ async def _shutdown(ctx: dict[str, Any]) -> None:
         await close_db()
 
 
-async def _run_job(metric: str | None, body: Awaitable[None]) -> None:
-    """Run a job body under the soft time limit and record the same metrics Celery did."""
+async def _run_job(
+    ctx: dict[str, Any],
+    metric: str | None,
+    body: Callable[[Redis], Awaitable[None]],
+) -> None:
+    """Run a job body once per arq job id, under the soft limit, recording Celery's metrics."""
+    redis: Redis = ctx[_CTX_REDIS]
+    job_id = ctx.get("job_id")
+    done_key = f"arq:done:{job_id}"
+    if job_id and await redis.exists(done_key):
+        logger.info("arq_job_redelivered_after_done", job_id=job_id)
+        return
+
     t0 = time.monotonic()
     try:
         async with asyncio.timeout(SOFT_TIME_LIMIT_S):
-            await body
+            await body(redis)
     except TimeoutError:
         if metric:
             tasks_total.labels(task_type=metric, status="timeout").inc()
@@ -64,6 +92,13 @@ async def _run_job(metric: str | None, body: Awaitable[None]) -> None:
     if metric:
         tasks_total.labels(task_type=metric, status="success").inc()
         task_duration_seconds.labels(task_type=metric).observe(time.monotonic() - t0)
+
+    if job_id:
+        try:
+            await redis.set(done_key, "1", ex=DONE_TTL_S)
+        except Exception as exc:
+            # The job already ran; failing here would make arq redeliver it and send again.
+            logger.warning("arq_done_mark_failed", job_id=job_id, error=str(exc))
 
 
 async def process_sticker_job(
@@ -81,9 +116,10 @@ async def process_sticker_job(
     idem_key: str | None = None,
 ) -> None:
     await _run_job(
+        ctx,
         "sticker",
-        tasks._async_process_sticker(
-            ctx[_CTX_REDIS],
+        lambda redis: tasks._async_process_sticker(
+            redis,
             chat_id,
             message_id,
             file_id,
@@ -103,14 +139,15 @@ async def process_video_job(
     ctx: dict[str, Any], chat_id: int, message_id: int, file_id: str, lang: str
 ) -> None:
     await _run_job(
+        ctx,
         "video",
-        tasks._async_process_video(ctx[_CTX_REDIS], chat_id, message_id, file_id, lang),
+        lambda redis: tasks._async_process_video(redis, chat_id, message_id, file_id, lang),
     )
 
 
 async def dispatch_scheduled_broadcasts_job(ctx: dict[str, Any]) -> None:
-    """Cron job: runs every minute (arq default second=0), replacing Celery beat."""
-    await _run_job(None, tasks._async_dispatch_broadcasts(ctx[_CTX_REDIS]))
+    """Cron job, every minute: replaces Celery beat. Each tick has its own job id."""
+    await _run_job(ctx, None, tasks._async_dispatch_broadcasts)
 
 
 async def execute_segmented_broadcast_job(
@@ -122,9 +159,10 @@ async def execute_segmented_broadcast_job(
     # arq's job id replaces Celery's self.request.id for the progress key.
     job_id = str(ctx.get("job_id", ""))
     await _run_job(
+        ctx,
         None,
-        tasks._async_segmented_broadcast(
-            ctx[_CTX_REDIS], payloads_by_lang, grouped_users, admin_id, job_id
+        lambda redis: tasks._async_segmented_broadcast(
+            redis, payloads_by_lang, grouped_users, admin_id, job_id
         ),
     )
 
@@ -133,22 +171,21 @@ class WorkerSettings:
     """arq CLI entry point: ``arq tezemoji.runtime.arq_worker.WorkerSettings``."""
 
     functions: ClassVar[list[Any]] = [
-        process_sticker_job,
-        process_video_job,
-        execute_segmented_broadcast_job,
+        func(process_sticker_job, max_tries=MAX_TRIES),
+        func(process_video_job, max_tries=MAX_TRIES),
+        func(execute_segmented_broadcast_job, max_tries=MAX_TRIES),
     ]
-    cron_jobs: ClassVar[list[Any]] = [cron(dispatch_scheduled_broadcasts_job)]
+    cron_jobs: ClassVar[list[Any]] = [
+        cron(dispatch_scheduled_broadcasts_job, max_tries=MAX_TRIES),
+    ]
     on_startup = _startup
     on_shutdown = _shutdown
-    redis_settings = RedisSettings(
-        host=config.REDIS_HOST,
-        port=config.REDIS_PORT,
-        database=config.REDIS_DB,
-        password=config.REDIS_PASSWORD,
-    )
-    queue_name = "arq:tezemoji"
+    redis_settings = build_redis_settings()
+    queue_name = QUEUE_NAME
+    job_serializer = _job_serializer
+    job_deserializer = _job_deserializer
+    timezone = UTC  # Celery timezone="UTC": cron ticks are evaluated in UTC
     max_jobs = config.CONCURRENT_RENDERS
     job_timeout = HARD_TIME_LIMIT_S
-    # Celery acked late and re-queued on crash; arq does not re-run a job whose worker died
-    # unless retry_jobs is set. Trade-off recorded in the PR body (step a).
-    retry_jobs = False
+    # Celery task_acks_late=True + task_reject_on_worker_lost=True: a cancelled job is redelivered.
+    retry_jobs = True

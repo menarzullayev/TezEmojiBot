@@ -91,15 +91,14 @@ class IAuditRepository(Protocol):
 
 @runtime_checkable
 class ITaskQueue(Protocol):
-    def enqueue_sticker(
+    async def enqueue_sticker(
         self,
         chat_id: int,
         msg_id: int,
+        file_id: str,
         sticker_type: str,
-        raw_path: str,
         formats: list[str],
         sticker_id: str,
-        workspace: str,
         lang: str,
         set_name: str | None,
         show_reselect: bool,
@@ -107,11 +106,10 @@ class ITaskQueue(Protocol):
         idem_key: str,
     ) -> None: ...
 
-    def enqueue_video(
+    async def enqueue_video(
         self,
         chat_id: int,
         msg_id: int,
-        raw_path: str,
-        workspace: str,
+        file_id: str,
         lang: str,
     ) -> None: ...
