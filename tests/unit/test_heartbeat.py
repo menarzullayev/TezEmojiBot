@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import time
-from typing import Any
+from typing import Any, cast
 
 import aiohttp
 import pytest
@@ -66,13 +66,13 @@ async def test_only_successful_telegram_calls_count() -> None:
     async def broken(bot: object, method: object) -> str:
         raise RuntimeError("telegram down")
 
-    result: object = await tracker(ok, None, None)  # type: ignore[arg-type]
+    result: object = await tracker(cast(Any, ok), cast(Any, None), cast(Any, None))
     assert result == "result"
     assert last.healthy() is True
 
     fresh = hb.LastSuccess()
     with pytest.raises(RuntimeError):
-        await TrackLastSuccess(fresh)(broken, None, None)  # type: ignore[arg-type]
+        await TrackLastSuccess(fresh)(cast(Any, broken), cast(Any, None), cast(Any, None))
     assert fresh.healthy() is False
 
 
@@ -80,7 +80,7 @@ async def test_ping_url_and_failure_never_log_the_key(monkeypatch: pytest.Monkey
     urls: list[str] = []
     session = FakeSession(urls, fail=True)
     with capture_logs() as logs:
-        await hb.ping(session, "SECRETKEY", "/fail")  # type: ignore[arg-type]
+        await hb.ping(cast(aiohttp.ClientSession, session), "SECRETKEY", "/fail")
     assert urls == ["https://hc-ping.com/SECRETKEY/tezemojibot-bot/fail?create=1"]
     assert logs
     assert logs[0]["event"] == "heartbeat_ping_failed"
