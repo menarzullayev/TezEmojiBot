@@ -137,7 +137,7 @@ def get_metrics_response() -> tuple[bytes, str]:
     return generate_latest(registry), CONTENT_TYPE_LATEST
 
 
-async def refresh_user_count():
+async def refresh_user_count() -> None:
     """DB dan user sonini yangilaydi — periodic yoki request'da chaqiriladi."""
     try:
         pool = get_pool()

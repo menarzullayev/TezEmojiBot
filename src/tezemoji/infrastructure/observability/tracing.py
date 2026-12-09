@@ -3,7 +3,7 @@ from __future__ import annotations
 """OpenTelemetry tracing setup — production-safe OTLP export to Jaeger."""
 
 from collections.abc import Mapping
-from typing import Union, cast
+from typing import Any, Union, cast
 
 import structlog
 from opentelemetry import trace
@@ -56,7 +56,7 @@ def _parse_resource_attributes(raw: str) -> dict[str, str]:
     return attrs
 
 
-def _build_sampler(name: str, ratio: float):
+def _build_sampler(name: str, ratio: float) -> Any:
     normalized = name.strip().lower()
     ratio = max(0.0, min(1.0, ratio))
 
@@ -91,7 +91,7 @@ def _instrument_once() -> None:
             logger.debug("requests_instrumentation_skipped", error=str(exc))
     if _has_celery_instr:
         try:
-            CeleryInstrumentor().instrument()
+            cast(Any, CeleryInstrumentor)().instrument()
         except Exception as exc:
             logger.debug("celery_instrumentation_skipped", error=str(exc))
 

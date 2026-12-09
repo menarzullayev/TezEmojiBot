@@ -35,7 +35,8 @@ class VaultClient:
 
     def is_authenticated(self) -> bool:
         try:
-            return self._client.is_authenticated()
+            result: bool = self._client.is_authenticated()
+            return result
         except Exception:
             return False
 
@@ -69,7 +70,8 @@ class VaultClient:
                 path=path,
                 mount_point=self._mount,
             )
-            return resp["data"]["keys"]
+            keys: list[str] = resp["data"]["keys"]
+            return keys
         except Exception as exc:
             logger.warning("vault_list_failed", path=path, error=str(exc))
             return []
