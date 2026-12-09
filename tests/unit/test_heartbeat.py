@@ -58,11 +58,14 @@ class Clock:
 
 @pytest.fixture
 def db_and_redis_up(monkeypatch: pytest.MonkeyPatch) -> None:
-    async def up() -> bool:
+    async def db_up() -> bool:
         return True
 
-    monkeypatch.setattr(rd, "check_db", up)
-    monkeypatch.setattr(rd, "check_redis", up)
+    async def redis_up(_client: object = None) -> bool:
+        return True
+
+    monkeypatch.setattr(rd, "check_db", db_up)
+    monkeypatch.setattr(rd, "check_redis", redis_up)
 
 
 def _signals(urls: list[str]) -> list[str]:
@@ -100,7 +103,7 @@ async def test_database_down_sends_fail(monkeypatch: pytest.MonkeyPatch) -> None
     async def db_down() -> bool:
         return False
 
-    async def redis_up() -> bool:
+    async def redis_up(_client: object = None) -> bool:
         return True
 
     monkeypatch.setattr(rd, "check_db", db_down)
@@ -211,3 +214,72 @@ async def test_worker_heartbeat_task_is_cancelled_on_shutdown(
     assert task.done()
     assert task.cancelled()
     assert urls[0] == "https://hc-ping.com/KEY/tezemojibot-worker/start?create=1"
+
+
+async def test_no_key_and_get_me_works_is_ready_and_sends_nothing(
+    monkeypatch: pytest.MonkeyPatch, db_and_redis_up: None
+) -> None:
+    # Without a key no HTTP session may be opened, but the minute loop must still run, so
+    # /ready (which needs a fresh getMe) answers 200 on a bot that is working.
+    def forbidden(*args: object, **kwargs: object) -> None:
+        raise AssertionError("no HTTP session without a ping key")
+
+    monkeypatch.setattr(aiohttp, "ClientSession", forbidden)
+    monkeypatch.setattr(rd, "TELEGRAM", rd.TelegramHealth())
+    pulses: list[int] = []
+
+    async def get_me() -> None:
+        pulses.append(1)
+        rd.TELEGRAM.mark()
+
+    async def bot_ready() -> bool:
+        return (await rd.readiness(telegram=True)).ready
+
+    task = hb.start_heartbeat("", hb.SLUG_BOT, is_ready=bot_ready, pulse=get_me)
+    assert task is not None
+    await asyncio.sleep(0.05)
+    await hb.stop_heartbeat(task)
+
+    assert pulses  # getMe ran without waiting a minute
+    assert (await rd.readiness(telegram=True)).ready is True
+
+
+async def test_first_pulse_and_ping_happen_at_once_not_after_a_minute(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    urls: list[str] = []
+    monkeypatch.setattr(aiohttp, "ClientSession", lambda **kwargs: FakeSession(urls))
+    monkeypatch.setattr(rd, "TELEGRAM", rd.TelegramHealth())
+    pulses: list[int] = []
+
+    async def get_me() -> None:
+        pulses.append(1)
+        rd.TELEGRAM.mark()
+
+    async def ready() -> bool:
+        return True
+
+    # INTERVAL_S is the real 60 seconds here: the first tick must not wait for it.
+    task = hb.start_heartbeat("KEY", hb.SLUG_BOT, is_ready=ready, pulse=get_me)
+    await asyncio.sleep(0.05)
+    await hb.stop_heartbeat(task)
+
+    assert len(pulses) == 1
+    assert _signals(urls)[:2] == ["start", "ok"]
+
+
+async def test_worker_readiness_checks_the_client_it_is_given(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def db_up() -> bool:
+        return True
+
+    monkeypatch.setattr(rd, "check_db", db_up)
+
+    class BrokenRedis:
+        async def ping(self) -> None:
+            raise ConnectionError("worker redis down")
+
+    result = await rd.readiness(telegram=False, redis=cast(Any, BrokenRedis()))
+    assert result.redis is False
+    assert result.ready is False

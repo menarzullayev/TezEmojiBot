@@ -46,9 +46,10 @@ USER botuser
 # Monitoring porti
 EXPOSE 9091
 
-# Healthcheck (internal API orqali)
+# Healthcheck (internal API). /health = database and Redis; a Telegram outage must not mark the
+# container unhealthy. /ready also includes Telegram and is for alerts and load balancers.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
-    CMD python3 -c "import urllib.request; urllib.request.urlopen('http://localhost:9091/ready')"
+    CMD python3 -c "import urllib.request; urllib.request.urlopen('http://localhost:9091/health')"
 
 # Botni ishga tushirish
 CMD ["python3", "-m", "tezemoji.cli", "run-bot"]

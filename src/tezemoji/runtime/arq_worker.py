@@ -92,7 +92,8 @@ async def _startup(ctx: dict[str, Any]) -> None:
 
     # The worker has no Telegram traffic of its own: ready means database and Redis answer.
     async def worker_ready() -> bool:
-        return (await readiness(telegram=False)).ready
+        # The worker's own client (bound above), not the bot's shared settings client.
+        return (await readiness(telegram=False, redis=redis)).ready
 
     ctx[_CTX_HEARTBEAT] = start_heartbeat(config.HC_PING_KEY, SLUG_WORKER, is_ready=worker_ready)
 

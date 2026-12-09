@@ -13,6 +13,7 @@ import time
 from dataclasses import dataclass
 
 import structlog
+from redis.asyncio import Redis
 
 from tezemoji.config import settings as config
 from tezemoji.infrastructure.db.core import get_pool
@@ -52,10 +53,12 @@ async def check_db() -> bool:
     return True
 
 
-async def check_redis() -> bool:
+async def check_redis(client: Redis | None = None) -> bool:
+    # The bot checks the shared client; the worker passes the client it binds itself.
+    target = client if client is not None else config.redis_client
     try:
         async with asyncio.timeout(CHECK_TIMEOUT_S):
-            await config.redis_client.ping()
+            await target.ping()
     except Exception as error:
         logger.warning("readiness_redis_failed", error_type=type(error).__name__)
         return False
@@ -73,7 +76,7 @@ class Readiness:
         return self.db and self.redis and self.telegram is not False
 
 
-async def readiness(*, telegram: bool) -> Readiness:
+async def readiness(*, telegram: bool, redis: Redis | None = None) -> Readiness:
     db = await check_db()
-    redis = await check_redis()
-    return Readiness(db=db, redis=redis, telegram=TELEGRAM.healthy() if telegram else None)
+    redis_ok = await check_redis(redis)
+    return Readiness(db=db, redis=redis_ok, telegram=TELEGRAM.healthy() if telegram else None)

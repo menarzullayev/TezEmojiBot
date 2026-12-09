@@ -44,37 +44,60 @@ async def _send(session: aiohttp.ClientSession, key: str, slug: str, signal: str
 
 
 async def tick(
-    session: aiohttp.ClientSession,
+    session: aiohttp.ClientSession | None,
     key: str,
     slug: str,
     *,
     is_ready: Check,
     pulse: Pulse | None = None,
 ) -> bool:
-    """One minute: pulse (if any), readiness, then the ping. Returns the readiness it reported."""
+    """One minute: pulse (if any), readiness, then the ping if there is a session.
+
+    Without a session (no ping key) nothing is sent, but the pulse and the readiness still run, so
+    the Telegram timestamp stays fresh for /ready.
+    """
     if pulse is not None:
         try:
             await pulse()
         except Exception as error:  # a failed pulse leaves the Telegram timestamp stale
             logger.warning("heartbeat_pulse_failed", slug=slug, error_type=type(error).__name__)
     ready = await is_ready()
-    await _send(session, key, slug, "" if ready else "/fail")
+    if session is not None:
+        await _send(session, key, slug, "" if ready else "/fail")
     return ready
 
 
+async def _beat(
+    session: aiohttp.ClientSession | None,
+    key: str,
+    slug: str,
+    is_ready: Check,
+    pulse: Pulse | None,
+) -> None:
+    # Tick first, then sleep: the first pulse and check happen at once, not a minute later.
+    while True:
+        await tick(session, key, slug, is_ready=is_ready, pulse=pulse)
+        await asyncio.sleep(INTERVAL_S)
+
+
 async def _run(key: str, slug: str, is_ready: Check, pulse: Pulse | None) -> None:
+    if not key:
+        await _beat(None, key, slug, is_ready, pulse)
+        return
     async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=10)) as session:
         await _send(session, key, slug, "/start")
-        while True:
-            await asyncio.sleep(INTERVAL_S)
-            await tick(session, key, slug, is_ready=is_ready, pulse=pulse)
+        await _beat(session, key, slug, is_ready, pulse)
 
 
 def start_heartbeat(
     key: str, slug: str, *, is_ready: Check, pulse: Pulse | None = None
 ) -> asyncio.Task[None] | None:
-    """Start the heartbeat task, or return None when there is no ping key."""
-    if not key:
+    """Start the minute loop, or return None when there is nothing to do.
+
+    A process with a pulse (the bot) always runs the loop, so /ready is true without a key too.
+    A process without a pulse and without a key (the worker) runs no loop.
+    """
+    if not key and pulse is None:
         return None
     return asyncio.create_task(_run(key, slug, is_ready, pulse))
 
