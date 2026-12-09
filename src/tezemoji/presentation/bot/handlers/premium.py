@@ -28,7 +28,7 @@ def _is_command_text(text: str | None) -> bool:
 
 
 @router.message(Command("premium"), Onboarding.ready)
-async def cmd_premium(message: types.Message, state: FSMContext):
+async def cmd_premium(message: types.Message, state: FSMContext) -> None:
     if not message.from_user:
         return
     await state.clear()
@@ -51,7 +51,7 @@ async def cmd_premium(message: types.Message, state: FSMContext):
 
 
 @router.message(Command("promo"), Onboarding.ready)
-async def cmd_promo(message: types.Message, state: FSMContext):
+async def cmd_promo(message: types.Message, state: FSMContext) -> None:
     if not message.from_user:
         return
     await state.set_state(PromoStates.waiting_code)
@@ -67,7 +67,7 @@ async def cmd_promo(message: types.Message, state: FSMContext):
 
 
 @router.callback_query(F.data.startswith("buy:"))
-async def handle_buy(callback: CallbackQuery, bot: Bot):
+async def handle_buy(callback: CallbackQuery, bot: Bot) -> None:
     if not callback.from_user:
         return
     plan_key = callback.data.split(":")[1]  # type: ignore[union-attr]
@@ -93,7 +93,7 @@ async def handle_buy(callback: CallbackQuery, bot: Bot):
 
 
 @router.pre_checkout_query()
-async def pre_checkout(query: types.PreCheckoutQuery, bot: Bot):
+async def pre_checkout(query: types.PreCheckoutQuery, bot: Bot) -> None:
     await bot.answer_pre_checkout_query(query.id, ok=True)
 
 
@@ -101,7 +101,7 @@ async def pre_checkout(query: types.PreCheckoutQuery, bot: Bot):
 
 
 @router.message(F.successful_payment)
-async def successful_payment(message: types.Message):
+async def successful_payment(message: types.Message) -> None:
     if not message.from_user or not message.successful_payment:
         return
     payload = message.successful_payment.invoice_payload
@@ -130,7 +130,7 @@ async def successful_payment(message: types.Message):
 
 
 @router.callback_query(F.data == "enter_promo")
-async def handle_enter_promo(callback: CallbackQuery, state: FSMContext):
+async def handle_enter_promo(callback: CallbackQuery, state: FSMContext) -> None:
     if not callback.from_user:
         return
     await state.set_state(PromoStates.waiting_code)
@@ -144,7 +144,7 @@ async def handle_enter_promo(callback: CallbackQuery, state: FSMContext):
 
 
 @router.callback_query(F.data == "cancel_promo")
-async def handle_cancel_promo(callback: CallbackQuery, state: FSMContext):
+async def handle_cancel_promo(callback: CallbackQuery, state: FSMContext) -> None:
     if not callback.from_user:
         return
     await state.clear()
@@ -153,7 +153,7 @@ async def handle_cancel_promo(callback: CallbackQuery, state: FSMContext):
 
 
 @router.message(PromoStates.waiting_code, ~F.text.func(_is_command_text))
-async def handle_promo_code(message: types.Message, state: FSMContext):
+async def handle_promo_code(message: types.Message, state: FSMContext) -> None:
     if not message.from_user or not message.text:
         return
     await state.clear()

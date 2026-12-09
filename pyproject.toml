@@ -303,7 +303,6 @@ exclude = ["venv/", "scratch/"]
 [[tool.mypy.overrides]]
 module = [
     "tezemoji.presentation.bot.handlers.admin",
-    "tezemoji.presentation.bot.handlers.premium",
     "tezemoji.presentation.bot.handlers.user",
 ]
 ignore_errors = true
