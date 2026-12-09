@@ -307,8 +307,6 @@ module = [
     "tezemoji.presentation.bot.handlers.user",
     "tezemoji.presentation.bot.middleware.error_middleware",
     "tezemoji.runtime.bot_app",
-    "tezemoji.modules.processing.application.processing_service",
-    "tezemoji.modules.processing.infrastructure.processor",
 ]
 ignore_errors = true
 

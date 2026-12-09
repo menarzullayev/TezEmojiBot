@@ -6,14 +6,17 @@ import os
 import shutil
 import uuid
 import zipfile
+from typing import Any, cast
 
 import imageio
 import numpy as np
+import rlottie_python
 import structlog
 from PIL import Image
-from rlottie_python import LottieAnimation
 
 from tezemoji.config import settings as config
+
+LottieAnimation: Any = cast(Any, rlottie_python).LottieAnimation
 
 logger = structlog.get_logger(__name__)
 
@@ -103,7 +106,7 @@ def export_webm_frame_png(webm_path: str, png_path: str) -> bool:
         return False
 
 
-async def process_webm_to_raster(input_path, gif_path, webp_path):
+async def process_webm_to_raster(input_path: str, gif_path: str, webp_path: str) -> bool:
     """Converts WEBM to GIF and WEBP using asynchronuous FFmpeg."""
     try:
         # Convert to GIF
@@ -149,7 +152,7 @@ async def process_webm_to_raster(input_path, gif_path, webp_path):
         return False
 
 
-async def process_webm_to_video(input_path, mp4_path):
+async def process_webm_to_video(input_path: str, mp4_path: str) -> bool:
     """Converts WEBM to MP4 using asynchronuous FFmpeg."""
     try:
         process = await asyncio.create_subprocess_exec(
@@ -179,7 +182,7 @@ async def process_webm_to_video(input_path, mp4_path):
         return False
 
 
-async def convert_video_to_webm(input_path, output_path):
+async def convert_video_to_webm(input_path: str, output_path: str) -> bool:
     """
     Converts any video to a Telegram-compatible Video Sticker (WebM/VP9).
     Constraints: 512x512 max, 3s max, no audio, <256KB.
@@ -223,7 +226,7 @@ async def convert_video_to_webm(input_path, output_path):
         return False
 
 
-def process_webm_to_zip(input_path, output_zip):
+def process_webm_to_zip(input_path: str, output_zip: str) -> bool:
     """Packages the raw WEBM into a ZIP."""
     try:
         with zipfile.ZipFile(output_zip, "w", zipfile.ZIP_DEFLATED) as zipf:
@@ -234,7 +237,7 @@ def process_webm_to_zip(input_path, output_zip):
         return False
 
 
-def process_tgs(tgs_path, json_path, output_zip):
+def process_tgs(tgs_path: str, json_path: str, output_zip: str) -> bool:
     """Decompresses TGS (Gzip) to JSON and packages both into a ZIP."""
     try:
         with gzip.open(tgs_path, "rb") as f_in, open(json_path, "wb") as f_out:
@@ -251,7 +254,7 @@ def process_tgs(tgs_path, json_path, output_zip):
         return False
 
 
-def export_to_raster(tgs_path, gif_path, webp_path):
+def export_to_raster(tgs_path: str, gif_path: str, webp_path: str) -> bool:
     """Converts TGS to animated GIF and WEBP formats using memory-efficient streaming."""
     import gc
 
@@ -313,7 +316,7 @@ def export_to_raster(tgs_path, gif_path, webp_path):
         return False
 
 
-def render_to_video(tgs_path, mp4_path):
+def render_to_video(tgs_path: str, mp4_path: str) -> bool:
     """Converts TGS to MP4 video with optimized memory usage and background reuse."""
     import gc
 
@@ -366,13 +369,13 @@ def render_to_video(tgs_path, mp4_path):
         return False
 
 
-def clean_up_folder(folder_path):
+def clean_up_folder(folder_path: str) -> None:
     """Recursively removes a folder and its contents."""
     if os.path.exists(folder_path):
         shutil.rmtree(folder_path)
 
 
-def clean_temp_on_startup():
+def clean_temp_on_startup() -> int:
     """Startup da temp papkani tozalash (eski render qoldiqlari)."""
     temp_dir = config.TEMP_DIR
     if not os.path.exists(temp_dir):
@@ -397,7 +400,7 @@ def create_workspace() -> str:
     return path
 
 
-def get_branded_filename(emoji_id, ext):
+def get_branded_filename(emoji_id: str, ext: str) -> str:
     """Generates a branded filename: @TezEmojiBot_ID.ext"""
     clean_id = str(emoji_id).replace("-", "_")
     return f"{config.BOT_USERNAME}_{clean_id}.{ext}"
