@@ -11,6 +11,10 @@ class ConvertStickerCommand(Command):
     dto: StickerConversionDTO
 
 
+async def _no_progress(percent: int, fmt: str) -> None:
+    """Awaited by convert_sticker_formats; this command reports no progress."""
+
+
 class ConvertStickerHandler(CommandHandler[ConvertStickerCommand]):
     async def handle(self, command: ConvertStickerCommand) -> ConversionResultDTO:
         from tezemoji.modules.processing.application import processing_service
@@ -23,7 +27,7 @@ class ConvertStickerHandler(CommandHandler[ConvertStickerCommand]):
                 workspace=dto.workspace,
                 sticker_id=dto.sticker_id,
                 formats_to_do=list(dto.formats),
-                progress_cb=lambda p, f: None,
+                progress_cb=_no_progress,
                 quality=dto.quality,
             )
             return ConversionResultDTO(
