@@ -389,7 +389,7 @@ def clean_temp_on_startup():
     return count
 
 
-def create_workspace():
+def create_workspace() -> str:
     """Creates a unique directory within TEMP_DIR for a single request."""
     workspace_id = str(uuid.uuid4())
     path = os.path.join(config.TEMP_DIR, workspace_id)
