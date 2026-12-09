@@ -23,6 +23,7 @@ from typing import Any, ClassVar
 import structlog
 from arq import cron, func
 from redis.asyncio import Redis
+from structlog.contextvars import bound_contextvars
 
 from tezemoji.config import settings as config
 from tezemoji.infrastructure.db.core import close_db, init_db
@@ -104,8 +105,9 @@ async def _run_job(
 
     t0 = time.monotonic()
     try:
-        async with asyncio.timeout(SOFT_TIME_LIMIT_S):
-            await body(redis)
+        with bound_contextvars(job_id=job_id, job_try=ctx.get("job_try")):
+            async with asyncio.timeout(SOFT_TIME_LIMIT_S):
+                await body(redis)
     except TimeoutError:
         if metric:
             tasks_total.labels(task_type=metric, status="timeout").inc()
@@ -211,6 +213,9 @@ class WorkerSettings:
     job_deserializer = _job_deserializer
     timezone = UTC  # Celery timezone="UTC": cron ticks are evaluated in UTC
     max_jobs = config.CONCURRENT_RENDERS
+    # Liveness: arq sets <queue>:health-check every interval; the TTL is interval + 1 s. The default
+    # 3600 s would leave a stale key for an hour, so a probe uses 30 s.
+    health_check_interval = 30
     job_timeout = HARD_TIME_LIMIT_S
     # Celery task_acks_late=True + task_reject_on_worker_lost=True: a cancelled job is redelivered.
     retry_jobs = True

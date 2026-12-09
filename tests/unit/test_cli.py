@@ -44,6 +44,7 @@ def test_run_worker_runs_arq_worker_settings() -> None:
 
     with (
         patch("tezemoji.infrastructure.observability.logger.setup_logger"),
+        patch("tezemoji.infrastructure.observability.sentry.init_sentry"),
         patch("arq.worker.run_worker") as mock_run_worker,
     ):
         cli.run_worker("warning")
@@ -58,8 +59,22 @@ def test_run_worker_sets_arq_log_level() -> None:
 
     with (
         patch("tezemoji.infrastructure.observability.logger.setup_logger"),
+        patch("tezemoji.infrastructure.observability.sentry.init_sentry"),
         patch("arq.worker.run_worker"),
     ):
         cli.run_worker("debug")
 
     assert logging.getLogger("arq").level == logging.DEBUG
+
+
+def test_run_worker_initialises_sentry() -> None:
+    """The arq worker reports errors to Sentry, as the removed Celery worker did."""
+    from tezemoji import cli
+
+    with (
+        patch("tezemoji.infrastructure.observability.logger.setup_logger"),
+        patch("tezemoji.infrastructure.observability.sentry.init_sentry") as mock_sentry,
+        patch("arq.worker.run_worker"),
+    ):
+        cli.run_worker("info")
+    mock_sentry.assert_called_once_with()

@@ -26,9 +26,11 @@ def run_worker(loglevel: str = "info") -> None:
     from arq.worker import run_worker as run_arq_worker
 
     from tezemoji.infrastructure.observability.logger import setup_logger
+    from tezemoji.infrastructure.observability.sentry import init_sentry
     from tezemoji.runtime.arq_worker import WorkerSettings
 
     setup_logger()
+    init_sentry()  # the Celery worker entrypoint did this; the arq worker must too
     logging.getLogger("arq").setLevel(loglevel.upper())
     run_arq_worker(cast(Any, WorkerSettings))  # arq types its base class; settings are plain
 

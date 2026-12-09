@@ -1,0 +1,5 @@
+# sops creation rules. The recipient below is a PLACEHOLDER: the owner replaces it with the
+# public key of the age key generated on the server (owner deploy step). Never commit a private key.
+creation_rules:
+  - path_regex: deploy/secrets/.*\.enc\.ya?ml$
+    age: age1REPLACE_WITH_OWNER_PUBLIC_KEY
