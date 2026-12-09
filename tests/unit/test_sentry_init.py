@@ -13,9 +13,10 @@ def test_init_sentry_accepts_its_own_options(monkeypatch):
     sentry.init_sentry()
     try:
         options = sentry_sdk.get_client().options
-        assert options["traces_sample_rate"] == 0.1
-        assert options["profile_session_sample_rate"] == 0.1
-        assert options["profile_lifecycle"] == "trace"
+        assert options["traces_sample_rate"] == 0.0
+        assert options["max_breadcrumbs"] == 0
+        assert options["auto_enabling_integrations"] is False
+        assert options["data_collection"]["stack_frame_variables"] is False
     finally:
         sentry_sdk.init()  # drop the test client
 
