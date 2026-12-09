@@ -10,7 +10,10 @@ from tezemoji.modules.shared.fluent_texts import load_fluent_bundle
 def test_six_thousand_character_argument_renders_complete() -> None:
     bundle = load_fluent_bundle("uz")
     value = "ab" * 3000  # 6000 characters, above the library's 2500 default
-    rendered, errors = bundle.format_pattern(bundle.get_message("error").value, {"error": value})
+    pattern = bundle.get_message("error").value
+    assert pattern is not None
+    rendered, errors = bundle.format_pattern(pattern, {"error": value})
+    text = str(rendered)
     assert errors == []
-    assert value in rendered
-    assert "{???}" not in rendered
+    assert value in text
+    assert "{???}" not in text
