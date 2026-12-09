@@ -5,8 +5,6 @@ TezEmojiBot observability stack production-first tarzda ishlaydi:
 - `uv run python -m tezemoji.cli run-bot` internal metrics endpointi: `127.0.0.1:9091`
 - `uv run python -m tezemoji.cli run-worker` Prometheus metrics endpointi: `127.0.0.1:9093`
 - `uv run python -m tezemoji.cli run-api` health/readiness/metrics serveri: `127.0.0.1:9091`
-- Jaeger OTLP ingest: `127.0.0.1:4317`
-- Jaeger UI: `http://127.0.0.1:16686`
 
 ## Runtime Contracts
 
@@ -36,17 +34,10 @@ TezEmojiBot observability stack production-first tarzda ishlaydi:
 - Grafana dashboard: `monitoring/grafana/tezemojibot-dashboard.json`
 - Grafana datasource provisioning: `monitoring/grafana/provisioning/datasources/prometheus.yml`
 - Grafana dashboard provisioning: `monitoring/grafana/provisioning/dashboards/dashboards.yml`
-- Jaeger compose: `docker-compose.jaeger.yml`
 
 ## Startup
 
-### 1. Jaeger
-
-```bash
-docker compose -f docker-compose.jaeger.yml up -d
-```
-
-### 2. Application processes
+### 1. Application processes
 
 ```bash
 uv run python -m tezemoji.cli run-bot
@@ -54,11 +45,11 @@ uv run python -m tezemoji.cli run-worker
 uv run python -m tezemoji.cli run-api
 ```
 
-### 3. Prometheus
+### 2. Prometheus
 
 Prometheus’ni `monitoring/prometheus/prometheus.yml` bilan ishga tushiring va `alerts.yml` ni `/etc/prometheus/alerts.yml` sifatida mount qiling.
 
-### 4. Grafana
+### 3. Grafana
 
 Grafana provisioning uchun:
 
@@ -83,25 +74,20 @@ Prometheus targetlarida quyidagilar `UP` bo‘lishi kerak:
 
 ## Operational Note
 
-Worker runtime `Event loop is closed` regressiyasini oldini olish uchun Celery tasklar task-local Redis va DB lifecycle bilan ishga tushadi. Deploy yoki restartdan keyin kamida 2 ta ketma-ket worker task bajarib, `journalctl -u tezemojibot_arq -n 200` ichida `Event loop is closed`, `WORKER_RUNTIME_EXCEPTION`, `WORKER_CLEANUP_FAILURE` yoki `mark_done failed` chiqmaganini tasdiqlang.
+Worker runtime `Event loop is closed` regressiyasini oldini olish uchun arq worker job’lari worker `on_startup` da bog‘langan Redis va DB lifecycle bilan ishlaydi. Deploy yoki restartdan keyin kamida 2 ta ketma-ket worker task bajarib, `journalctl -u tezemojibot_arq -n 200` ichida `Event loop is closed`, `WORKER_RUNTIME_EXCEPTION`, `WORKER_CLEANUP_FAILURE` yoki `mark_done failed` chiqmaganini tasdiqlang.
 
-Healthy holatda Jaeger service list ichida `tezemojibot-bot` va `tezemojibot-worker` ko‘rinishi, `GET /ready` esa `{"ready": true, ...}` qaytarishi kerak. Agar worker tracing init bo‘lgan bo‘lsa, journald’da `OTLP exporter initialized for tezemojibot-worker` va `Worker tracing initialized for tezemojibot-worker` yozuvlari chiqadi.
+Healthy holatda `GET /ready` `{"ready": true, ...}` qaytaradi.
 
 ## Triage Flow
 
-1. `systemctl status tezemojibot tezemojibot_worker tezemojibot_internal`
+1. `systemctl status tezemojibot tezemojibot_arq`
 2. `curl -fsS http://127.0.0.1:9091/ready`
 3. `curl -fsS http://127.0.0.1:9093/metrics`
-4. `journalctl -u tezemojibot -u tezemojibot_worker -u tezemojibot_internal -n 200`
-5. Jaeger UI’da `tezemojibot-bot` va `tezemojibot-worker` service’larini tekshirish
+4. `journalctl -u tezemojibot -u tezemojibot_arq -n 200`
+5. Worker liveness: `redis-cli EXISTS arq:tezemoji:health-check` (1 = worker alive)
 
-## Trace Environment Variables
+## Worker liveness
 
-- `OTEL_EXPORTER_OTLP_ENDPOINT` default: `http://127.0.0.1:4317`
-- `OTEL_EXPORTER_OTLP_INSECURE` default: `true`
-- `OTEL_BOT_SERVICE_NAME` default: `tezemojibot-bot`
-- `OTEL_WORKER_SERVICE_NAME` default: `tezemojibot-worker`
-- `OTEL_INTERNAL_SERVICE_NAME` default: `tezemojibot-internal`
-- `OTEL_RESOURCE_ATTRIBUTES` example: `region=eu-west-1,team=platform`
-- `OTEL_TRACES_SAMPLER` default: `always_on`
-- `OTEL_TRACES_SAMPLER_ARG` default: `1.0`
+- Kalit: `arq:tezemoji:health-check`, har 30 soniyada yangilanadi (TTL 31 soniya).
+- Tekshiruv: `redis-cli EXISTS arq:tezemoji:health-check` — `1` bo‘lsa worker ishlayapti.
+- Eslatma: OpenTelemetry/Jaeger olib tashlangan; trace ma’lumotlari yo‘q.

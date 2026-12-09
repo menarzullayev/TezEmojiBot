@@ -25,7 +25,7 @@ Yangi dasturchilar uchun to'liq onboarding yo'riqnomasi.
 | libcairo2 | istalgan | `sudo apt install libcairo2-dev pkg-config python3-dev` |
 | PostgreSQL | 14+ | lokal yoki Docker |
 | Redis | 7+ | lokal yoki Docker |
-| Docker | istalgan | faqat Vault/Jaeger uchun |
+| Docker | istalgan | faqat PostgreSQL va Redis uchun |
 
 ---
 
@@ -118,12 +118,11 @@ src/tezemoji/
 │   ├── db/repositories/        #   PostgreSQL (asyncpg)
 │   ├── events/                 #   EventBus (async pub/sub)
 │   ├── resilience/             #   Circuit Breaker, Retry
-│   ├── secrets/                #   HashiCorp Vault client
 │   ├── idempotency/            #   Takroriy so'rovlarni bloklash (Redis)
 │   ├── api/                    #   Public API Gateway (port 8080)
 │   │   ├── v1/routes.py        #     GET /api/v1/health|stats|users
 │   │   └── v2/routes.py        #     GET /api/v2/health|stats|users (kengaytirilgan)
-│   ├── observability/          #   Prometheus metrikalar, Jaeger tracing
+│   ├── observability/          #   Prometheus metrikalar, Sentry
 │   └── queue/arq_config.py     #   arq konfiguratsiyasi
 │
 ├── modules/                    # Biznes modullari (DDD bo'limlari)
@@ -142,11 +141,11 @@ src/tezemoji/
 │   └── middleware/             #   Ban, throttling, tracing, DI container
 │
 ├── runtime/                    # Ishga tushirish nuqtalari
-│   ├── bot_app.py              #   Asosiy startup: Vault → DB → EventBus → polling
+│   ├── bot_app.py              #   Asosiy startup: DB → EventBus → polling
 │   ├── tasks.py                #   Task tanalari (konvertatsiya, broadcast)
 │   └── internal_api.py         #   Internal HTTP server (port 9091, /metrics /health)
 │
-└── config/settings.py          # Pydantic-settings: .env + Vault
+└── config/settings.py          # Pydantic-settings: .env
 ```
 
 ### So'rov hayot tsikli
@@ -334,27 +333,8 @@ make release-check  # release tayyorligini tekshirish
 |--------|-----|-----------------|
 | Grafana | `http://server:3000` | Dashboard, metrikalar |
 | Prometheus | `http://server:9090` | Xom metrikalar |
-| Jaeger | `http://server:16686` | Distributed tracing |
 | Bot metrics | `http://server:9091/metrics` | Bot Prometheus endpoint |
 | API Gateway | `http://server:8080/api/v2/health` | Servis holati |
-
-### Vault (secret management)
-
-```bash
-# Secretlarni ko'rish
-docker exec -e VAULT_ADDR=http://127.0.0.1:8200 \
-            -e VAULT_TOKEN=<token> \
-            vault-tezemojibot vault kv get secret/tezemojibot
-
-# Secret yangilash
-docker exec -e VAULT_ADDR=http://127.0.0.1:8200 \
-            -e VAULT_TOKEN=<token> \
-            vault-tezemojibot vault kv put secret/tezemojibot \
-            BOT_TOKEN=<yangi_token>
-# Bot 60 soniyada o'zi yangilaydi — restart shart emas
-```
-
----
 
 ## Yordam kerakmi?
 

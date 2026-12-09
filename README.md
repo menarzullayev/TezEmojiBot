@@ -182,7 +182,6 @@ Asosiy ishga tushirish interfeysi:
 ```bash
 python -m tezemoji.cli run-bot
 python -m tezemoji.cli run-worker
-python -m tezemoji.cli run-beat
 python -m tezemoji.cli run-api
 ```
 

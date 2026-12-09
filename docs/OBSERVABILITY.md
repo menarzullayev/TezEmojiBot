@@ -11,7 +11,6 @@
 - Prometheus alert rules: `monitoring/prometheus/alerts.yml`
 - Grafana dashboard: `monitoring/grafana/tezemojibot-dashboard.json`
 - Grafana provisioning: `monitoring/grafana/provisioning/`
-- Jaeger compose: `docker-compose.jaeger.yml`
 
 ## Core alerts
 - `TezEmojiBotReadinessFailing`
@@ -26,4 +25,4 @@
 2. Check `curl -fsS http://127.0.0.1:9091/metrics`
 3. Check `curl -fsS http://127.0.0.1:9093/metrics`
 4. Confirm Prometheus targets are `UP`
-5. Confirm traces arrive in Jaeger UI on `http://127.0.0.1:16686`
+5. Confirm the worker is live: `redis-cli EXISTS arq:tezemoji:health-check` returns `1`

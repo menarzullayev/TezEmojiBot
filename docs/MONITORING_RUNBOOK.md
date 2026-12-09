@@ -5,20 +5,17 @@ This document provides operational guidance for troubleshooting and resolving al
 ## Runtime Endpoints
 - Prometheus UI: `http://127.0.0.1:9090`
 - Grafana UI: `http://127.0.0.1:3000`
-- Jaeger UI: `http://127.0.0.1:16686`
 - Bot readiness: `http://127.0.0.1:9091/ready`
 - Bot metrics: `http://172.18.0.1:9091/metrics`
 - Worker metrics: `http://172.18.0.1:9093/metrics`
 
 ## Service Names
 - App: `tezemojibot.service`
-- Worker: `tezemojibot_worker.service`
-- Beat: `tezemojibot_beat.service`
+- Worker (arq): `tezemojibot_arq.service`
 - Prometheus container: `tezbots_prometheus`
 - Grafana container: `tezbots_grafana`
 - Redis container: `tezbots_redis`
 - PostgreSQL container: `tezbots_db`
-- Jaeger container: `jaeger-tezemojibot`
 
 ## General Triage Flow
 1.  **Check Alert Status**: Identify if the alert is `firing` or `resolved`.
@@ -102,16 +99,3 @@ If disk usage is high:
 
 ### Prometheus Retention
 Retention is set to **15 days**. If historical data is needed longer, consider increasing disk space or using an external storage solution.
-
-## Tracing (Jaeger) Issues
-
-### Missing Traces
-- **Symptoms**: Grafana dashboard shows metrics, but "View Trace" links lead to empty results in Jaeger.
-- **Check**:
-    - `OTEL_EXPORTER_OTLP_ENDPOINT` environment variable in bot/worker.
-    - Jaeger Query/Collector container status.
-- **Likely Cause**: Incorrect endpoint, UDP/gRPC port blocked, or `TracingMiddleware` disabled.
-- **Fix**:
-    - Ensure `OTEL_EXPORTER_OTLP_ENDPOINT` points to `http://127.0.0.1:4317`.
-    - Restart Jaeger: `docker restart jaeger-tezemojibot`.
-- **Verify**: Check Jaeger UI at `http://127.0.0.1:16686` for new spans.

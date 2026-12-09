@@ -12,7 +12,7 @@ This document defines the metrics contract for TezEmojiBot.
 | `tezemojibot_cache_ops_total` | Counter | `layer`, `result` | Cache hits/misses for Redis and DB. |
 | `tezemojibot_uptime_seconds` | Gauge | - | Bot process uptime. |
 | `tezemojibot_users_total` | Gauge | - | Total user count in the database. |
-| `tezemojibot_component_status` | Gauge | `component` | Health status (1=OK, 0=Fail) for DB, Redis, Vault. |
+| `tezemojibot_component_status` | Gauge | `component` | Health status (1=OK, 0=Fail) for DB and Redis. |
 | `tezemojibot_readiness_status` | Gauge | - | Combined readiness signal (1=Ready). |
 | `tezemojibot_release_info` | Gauge | `version` | Metadata about the running version. |
 
@@ -20,7 +20,7 @@ This document defines the metrics contract for TezEmojiBot.
 
 | Metric Name | Type | Labels | Description |
 | :--- | :--- | :--- | :--- |
-| `tezemojibot_tasks_total` | Counter | `task_type`, `status` | Total Celery tasks (sticker, video, broadcast). Status: success, error, timeout. |
+| `tezemojibot_tasks_total` | Counter | `task_type`, `status` | Total arq tasks (sticker, video, broadcast). Status: success, error, timeout. |
 | `tezemojibot_task_duration_seconds` | Histogram | `task_type` | Time taken to complete a media processing task. |
 
 ## Dashboard References
