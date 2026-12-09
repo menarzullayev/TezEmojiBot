@@ -889,6 +889,10 @@ async def process_selected_format(
     lang: str,
     set_name: str | None = None,
 ) -> None:
+    if not isinstance(callback.message, types.Message):
+        logger.warning("callback_without_message", user_id=callback.from_user.id)
+        return
+    message = callback.message
     cancel_kb = InlineKeyboardMarkup(
         inline_keyboard=[
             [
@@ -901,7 +905,6 @@ async def process_selected_format(
         ]
     )
 
-    message = cast(types.Message, callback.message)
     status_msg = cast(
         types.Message,
         await message.edit_text(
@@ -951,9 +954,12 @@ async def process_selected_format(
 
     except Exception as e:
         logger.exception("selected_format_processing_failed")
-        await cast(types.Message, callback.message).answer(
-            texts.get_text("error", lang, error=str(e)), parse_mode="HTML"
-        )
+        if isinstance(callback.message, types.Message):
+            await callback.message.answer(
+                texts.get_text("error", lang, error=str(e)), parse_mode="HTML"
+            )
+        else:
+            logger.warning("error_reply_without_message", user_id=callback.from_user.id)
         manager.unregister_task(callback.from_user.id)
 
 
