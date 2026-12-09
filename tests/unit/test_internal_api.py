@@ -17,7 +17,9 @@ from tezemoji.runtime.internal_api import (
 async def test_handle_metrics():
     request = MagicMock(spec=web.Request)
     with patch("tezemoji.runtime.internal_api.refresh_user_count", AsyncMock()):
-        with patch("tezemoji.runtime.internal_api.get_pool", return_value=MagicMock()):
+        with patch(
+            "tezemoji.infrastructure.observability.readiness.check_db", AsyncMock(return_value=True)
+        ):
             with patch("tezemoji.config.settings.redis_client.ping", AsyncMock()):
                 with patch("tezemoji.runtime.internal_api.update_component_health"):
                     with patch(
@@ -32,7 +34,9 @@ async def test_handle_metrics():
 @pytest.mark.asyncio
 async def test_handle_health_ok():
     request = MagicMock(spec=web.Request)
-    with patch("tezemoji.runtime.internal_api.get_pool", return_value=MagicMock()):
+    with patch(
+        "tezemoji.infrastructure.observability.readiness.check_db", AsyncMock(return_value=True)
+    ):
         with patch("tezemoji.config.settings.redis_client.ping", AsyncMock()):
             with patch("tezemoji.runtime.internal_api.update_component_health"):
                 resp = await handle_health(request)
@@ -43,7 +47,10 @@ async def test_handle_health_ok():
 async def test_handle_health_degraded():
     request = MagicMock(spec=web.Request)
     with (
-        patch("tezemoji.runtime.internal_api.get_pool", return_value=None),
+        patch(
+            "tezemoji.infrastructure.observability.readiness.check_db",
+            AsyncMock(return_value=False),
+        ),
         patch("tezemoji.config.settings.redis_client.ping", AsyncMock(side_effect=Exception())),
         patch("tezemoji.runtime.internal_api.update_component_health"),
     ):
@@ -54,7 +61,14 @@ async def test_handle_health_degraded():
 @pytest.mark.asyncio
 async def test_handle_ready():
     request = MagicMock(spec=web.Request)
-    with patch("tezemoji.runtime.internal_api.get_pool", return_value=MagicMock()):
+    with (
+        patch(
+            "tezemoji.infrastructure.observability.readiness.check_db", AsyncMock(return_value=True)
+        ),
+        patch(
+            "tezemoji.infrastructure.observability.readiness.TELEGRAM.healthy", return_value=True
+        ),
+    ):
         with patch("tezemoji.config.settings.redis_client.ping", AsyncMock()):
             with patch("tezemoji.runtime.internal_api.update_component_health"):
                 resp = await handle_ready(request)

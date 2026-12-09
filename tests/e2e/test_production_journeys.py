@@ -123,7 +123,10 @@ async def test_admin_broadcast_journey_reports_results():
 async def test_ready_endpoint_reports_degraded_components():
     request = MagicMock()
     with (
-        patch("tezemoji.runtime.internal_api.get_pool", return_value=None),
+        patch(
+            "tezemoji.infrastructure.observability.readiness.check_db",
+            AsyncMock(return_value=False),
+        ),
         patch(
             "tezemoji.config.settings.redis_client.ping",
             AsyncMock(side_effect=ConnectionError("down")),
@@ -134,14 +137,17 @@ async def test_ready_endpoint_reports_degraded_components():
     payload = json.loads(response.text or "")
     assert response.status == 503
     assert payload["ready"] is False
-    assert payload["components"] == {"db": False, "redis": False}
+    # /ready also reports Telegram: no successful getMe in the last five minutes here.
+    assert payload["components"] == {"db": False, "redis": False, "telegram": False}
 
 
 @pytest.mark.asyncio
 async def test_health_endpoint_reports_ready_components():
     request = MagicMock()
     with (
-        patch("tezemoji.runtime.internal_api.get_pool", return_value=object()),
+        patch(
+            "tezemoji.infrastructure.observability.readiness.check_db", AsyncMock(return_value=True)
+        ),
         patch(
             "tezemoji.config.settings.redis_client.ping",
             AsyncMock(return_value=True),

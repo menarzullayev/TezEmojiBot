@@ -6,13 +6,13 @@ import structlog
 from aiohttp import web
 
 from tezemoji.config import settings as config
-from tezemoji.infrastructure.db.core import get_pool
 from tezemoji.infrastructure.db.database import init_db
 from tezemoji.infrastructure.observability.metrics import (
     get_metrics_response,
     refresh_user_count,
     update_component_health,
 )
+from tezemoji.infrastructure.observability.readiness import readiness
 
 logger = structlog.get_logger(__name__)
 
@@ -22,15 +22,8 @@ INTERNAL_PORT = config.INTERNAL_API_PORT
 
 async def handle_metrics(_request: web.Request) -> web.Response:
     await refresh_user_count()
-    # Update readiness on every scrape so Prometheus always sees current state
-    db_ok = get_pool() is not None
-    redis_ok = False
-    try:
-        await config.redis_client.ping()
-        redis_ok = True
-    except Exception:
-        pass
-    update_component_health(db_ok=db_ok, redis_ok=redis_ok)
+    ready = await readiness(telegram=True)
+    update_component_health(db_ok=ready.db, redis_ok=ready.redis)
     body, _ = get_metrics_response()
     return web.Response(
         body=body,
@@ -45,38 +38,29 @@ async def handle_ping(_request: web.Request) -> web.Response:
 
 
 async def handle_health(_request: web.Request) -> web.Response:
-    db_ok = get_pool() is not None
-    redis_ok = False
-    try:
-        await config.redis_client.ping()
-        redis_ok = True
-    except Exception:
-        pass
-    update_component_health(db_ok=db_ok, redis_ok=redis_ok)
-    status = 200 if (db_ok and redis_ok) else 503
+    state = await readiness(telegram=False)
+    update_component_health(db_ok=state.db, redis_ok=state.redis)
+    ok = state.db and state.redis
     return web.json_response(
-        {"status": "ok" if status == 200 else "degraded", "db": db_ok, "redis": redis_ok},
-        status=status,
+        {"status": "ok" if ok else "degraded", "db": state.db, "redis": state.redis},
+        status=200 if ok else 503,
     )
 
 
 async def handle_ready(_request: web.Request) -> web.Response:
-    db_ok = get_pool() is not None
-    redis_ok = False
-    try:
-        await config.redis_client.ping()
-        redis_ok = True
-    except Exception:
-        pass
-    update_component_health(db_ok=db_ok, redis_ok=redis_ok)
-    ready = db_ok and redis_ok
+    state = await readiness(telegram=True)
+    update_component_health(db_ok=state.db, redis_ok=state.redis)
     return web.json_response(
         {
-            "ready": ready,
+            "ready": state.ready,
             "version": config.SERVICE_VERSION,
-            "components": {"db": db_ok, "redis": redis_ok},
+            "components": {
+                "db": state.db,
+                "redis": state.redis,
+                "telegram": state.telegram,
+            },
         },
-        status=200 if ready else 503,
+        status=200 if state.ready else 503,
     )
 
 

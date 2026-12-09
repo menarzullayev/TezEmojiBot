@@ -49,7 +49,7 @@ services:
     <<: *bot-base
     command: ["python3", "-m", "tezemoji.runtime.bot_entrypoint"]
     ports:
-      - "9091:9091"   # Prometheus metrics + /ready healthcheck
+      - "9091:9091"   # Prometheus metrics + /health healthcheck
       - "8080:8080"   # API gateway (Traefik routes /api/ here)
       - "8443:8443"   # Webhook server (Traefik routes /webhook here, BOT_MODE=webhook)
     deploy:

@@ -33,8 +33,14 @@ from tezemoji.infrastructure.observability.context_aiogram import (
     HandlerLogContext,
     UpdateLogContext,
 )
+from tezemoji.infrastructure.observability.heartbeat import (
+    SLUG_BOT,
+    start_heartbeat,
+    stop_heartbeat,
+)
 from tezemoji.infrastructure.observability.logger import setup_logger
 from tezemoji.infrastructure.observability.metrics import bot_updates_total
+from tezemoji.infrastructure.observability.readiness import TELEGRAM, readiness
 from tezemoji.infrastructure.observability.sentry import init_sentry
 from tezemoji.modules.processing.infrastructure.processor import clean_temp_on_startup
 from tezemoji.presentation.bot.handlers import admin, premium, user
@@ -274,10 +280,22 @@ async def main() -> None:
     runner = await run_internal_server()
     gateway_runner = await run_gateway()
 
-    if config.BOT_MODE == "webhook":
-        await _run_webhook(bot, dp, runner, gateway_runner, container)
-    else:
-        await _run_polling(bot, dp, runner, gateway_runner, container)
+    async def pulse() -> None:
+        # getMe is the minute's Telegram call: a webhook bot with no users still makes it.
+        await bot.get_me()
+        TELEGRAM.mark()
+
+    async def bot_ready() -> bool:
+        return (await readiness(telegram=True)).ready
+
+    heartbeat_task = start_heartbeat(config.HC_PING_KEY, SLUG_BOT, is_ready=bot_ready, pulse=pulse)
+    try:
+        if config.BOT_MODE == "webhook":
+            await _run_webhook(bot, dp, runner, gateway_runner, container)
+        else:
+            await _run_polling(bot, dp, runner, gateway_runner, container)
+    finally:
+        await stop_heartbeat(heartbeat_task)
 
 
 async def _run_polling(

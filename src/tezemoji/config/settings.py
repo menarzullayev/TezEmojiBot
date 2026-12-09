@@ -26,6 +26,9 @@ class _Settings(BaseSettings):
     SENTRY_DSN: str = ""
     SENTRY_ENV: str = "production"
 
+    # Healthchecks.io ping key (0008.11b); empty disables the heartbeat
+    HC_PING_KEY: str = ""
+
     # Bot mode: "polling" (local dev) or "webhook" (production with Traefik/Nginx)
     BOT_MODE: str = "polling"
     WEBHOOK_BASE_URL: str = ""
@@ -73,6 +76,7 @@ SERVICE_VERSION: str = _s.SERVICE_VERSION
 DEPLOYMENT_ENVIRONMENT: str = _s.DEPLOYMENT_ENVIRONMENT
 SENTRY_DSN: str = _s.SENTRY_DSN
 SENTRY_ENV: str = _s.SENTRY_ENV
+HC_PING_KEY: str = _s.HC_PING_KEY
 
 
 BOT_MODE: str = _s.BOT_MODE
