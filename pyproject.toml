@@ -403,3 +403,6 @@ forbidden_modules = [
     "tezemoji.presentation",
     "tezemoji.runtime",
 ]
+
+[tool.tg-standard]
+logging = "tezemoji.infrastructure.observability.logging_setup:configure_logging"
