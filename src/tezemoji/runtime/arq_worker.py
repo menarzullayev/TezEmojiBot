@@ -27,7 +27,13 @@ from structlog.contextvars import bound_contextvars
 
 from tezemoji.config import settings as config
 from tezemoji.infrastructure.db.core import close_db, init_db
+from tezemoji.infrastructure.observability.heartbeat import (
+    SLUG_WORKER,
+    start_heartbeat,
+    stop_heartbeat,
+)
 from tezemoji.infrastructure.observability.metrics import task_duration_seconds, tasks_total
+from tezemoji.infrastructure.observability.readiness import readiness
 from tezemoji.infrastructure.queue.arq_config import (
     QUEUE_NAME,
     build_redis_settings,
@@ -51,6 +57,8 @@ DONE_TTL_S = 86_400
 # ctx key for our own Redis client. arq stores its pool under "redis", so we must not reuse it:
 # our client uses decode_responses=True, which the task code relies on.
 _CTX_REDIS = "tz_redis"
+# ctx key for the Healthchecks heartbeat task (None when no ping key is configured).
+_CTX_HEARTBEAT = "tz_heartbeat"
 
 
 def start_worker_metrics_server() -> None:
@@ -82,8 +90,15 @@ async def _startup(ctx: dict[str, Any]) -> None:
     bind_worker_redis(redis)
     ctx[_CTX_REDIS] = redis
 
+    # The worker has no Telegram traffic of its own: ready means database and Redis answer.
+    async def worker_ready() -> bool:
+        return (await readiness(telegram=False)).ready
+
+    ctx[_CTX_HEARTBEAT] = start_heartbeat(config.HC_PING_KEY, SLUG_WORKER, is_ready=worker_ready)
+
 
 async def _shutdown(ctx: dict[str, Any]) -> None:
+    await stop_heartbeat(ctx.get(_CTX_HEARTBEAT))
     try:
         await ctx[_CTX_REDIS].aclose()
     finally:

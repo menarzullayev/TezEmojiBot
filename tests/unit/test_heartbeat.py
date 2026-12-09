@@ -1,4 +1,4 @@
-"""Healthchecks heartbeat (0008.11c): health window, success-only tracking, pings, no key."""
+"""Healthchecks heartbeat and readiness (0008.11c): quiet nights, DB down, getMe failing."""
 
 from __future__ import annotations
 
@@ -11,7 +11,10 @@ import pytest
 from structlog.testing import capture_logs
 
 from tezemoji.infrastructure.observability import heartbeat as hb
-from tezemoji.presentation.bot.last_success import TrackLastSuccess
+from tezemoji.infrastructure.observability import readiness as rd
+from tezemoji.runtime import arq_worker
+
+BASE = "https://hc-ping.com/KEY/tezemojibot-bot"
 
 
 class FakeResponse:
@@ -43,70 +46,168 @@ class FakeSession:
         return False
 
 
-def test_last_success_is_healthy_only_inside_the_window(monkeypatch: pytest.MonkeyPatch) -> None:
-    last = hb.LastSuccess()
-    assert last.healthy() is False
-    clock = [1000.0]
-    monkeypatch.setattr(time, "monotonic", lambda: clock[0])
-    last.mark()
-    assert last.healthy() is True
-    clock[0] += hb.STALE_AFTER - 1
-    assert last.healthy() is True
-    clock[0] += 2
-    assert last.healthy() is False
+class Clock:
+    def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        self.now = 1000.0
+        monkeypatch.setattr(time, "monotonic", lambda: self.now)
+        monkeypatch.setattr(rd, "TELEGRAM", rd.TelegramHealth())
+
+    def advance(self, seconds: float) -> None:
+        self.now += seconds
 
 
-async def test_only_successful_telegram_calls_count() -> None:
-    last = hb.LastSuccess()
-    tracker = TrackLastSuccess(last)
+@pytest.fixture
+def db_and_redis_up(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def up() -> bool:
+        return True
 
-    async def ok(bot: object, method: object) -> str:
-        return "result"
-
-    async def broken(bot: object, method: object) -> str:
-        raise RuntimeError("telegram down")
-
-    result: object = await tracker(cast(Any, ok), cast(Any, None), cast(Any, None))
-    assert result == "result"
-    assert last.healthy() is True
-
-    fresh = hb.LastSuccess()
-    with pytest.raises(RuntimeError):
-        await TrackLastSuccess(fresh)(cast(Any, broken), cast(Any, None), cast(Any, None))
-    assert fresh.healthy() is False
+    monkeypatch.setattr(rd, "check_db", up)
+    monkeypatch.setattr(rd, "check_redis", up)
 
 
-async def test_ping_url_and_failure_never_log_the_key(monkeypatch: pytest.MonkeyPatch) -> None:
+def _signals(urls: list[str]) -> list[str]:
+    return [url.removeprefix(BASE).split("?")[0].lstrip("/") or "ok" for url in urls]
+
+
+def _session(urls: list[str], fail: bool = False) -> aiohttp.ClientSession:
+    return cast(aiohttp.ClientSession, FakeSession(urls, fail))
+
+
+async def test_quiet_night_with_working_get_me_pings_and_never_fails(
+    monkeypatch: pytest.MonkeyPatch, db_and_redis_up: None
+) -> None:
+    clock = Clock(monkeypatch)
     urls: list[str] = []
-    session = FakeSession(urls, fail=True)
+
+    async def get_me() -> None:  # the minute's Telegram call succeeds although no user writes
+        rd.TELEGRAM.mark()
+
+    async def is_ready() -> bool:
+        return (await rd.readiness(telegram=True)).ready
+
+    for _ in range(10):
+        clock.advance(60)
+        await hb.tick(_session(urls), "KEY", "tezemojibot-bot", is_ready=is_ready, pulse=get_me)
+
+    assert _signals(urls) == ["ok"] * 10
+
+
+async def test_database_down_sends_fail(monkeypatch: pytest.MonkeyPatch) -> None:
+    clock = Clock(monkeypatch)
+    rd.TELEGRAM.mark()
+    clock.advance(10)
+
+    async def db_down() -> bool:
+        return False
+
+    async def redis_up() -> bool:
+        return True
+
+    monkeypatch.setattr(rd, "check_db", db_down)
+    monkeypatch.setattr(rd, "check_redis", redis_up)
+    urls: list[str] = []
+
+    async def is_ready() -> bool:
+        return (await rd.readiness(telegram=True)).ready
+
+    await hb.tick(_session(urls), "KEY", "tezemojibot-bot", is_ready=is_ready)
+
+    assert _signals(urls) == ["fail"]
+
+
+async def test_get_me_failing_for_five_minutes_sends_fail(
+    monkeypatch: pytest.MonkeyPatch, db_and_redis_up: None
+) -> None:
+    clock = Clock(monkeypatch)
+    rd.TELEGRAM.mark()  # the last good call, at the start
+
+    async def get_me_broken() -> None:
+        raise aiohttp.ClientError("telegram unreachable")
+
+    async def is_ready() -> bool:
+        return (await rd.readiness(telegram=True)).ready
+
+    urls: list[str] = []
+    for _ in range(5):
+        clock.advance(60)
+        await hb.tick(
+            _session(urls), "KEY", "tezemojibot-bot", is_ready=is_ready, pulse=get_me_broken
+        )
+
+    signals = _signals(urls)
+    assert signals[:4] == ["ok"] * 4  # still inside the five-minute window
+    assert signals[-1] == "fail"  # 300 seconds without a good call
+
+
+async def test_ping_failure_logs_the_error_type_not_the_key() -> None:
+    async def ready() -> bool:
+        return True
+
+    urls: list[str] = []
     with capture_logs() as logs:
-        await hb.ping(cast(aiohttp.ClientSession, session), "SECRETKEY", "/fail")
-    assert urls == ["https://hc-ping.com/SECRETKEY/tezemojibot-bot/fail?create=1"]
-    assert logs
+        await hb.tick(_session(urls, fail=True), "SECRETKEY", "tezemojibot-bot", is_ready=ready)
     assert logs[0]["event"] == "heartbeat_ping_failed"
     assert "SECRETKEY" not in repr(logs)
 
 
-async def test_without_a_key_nothing_is_sent_and_no_session_is_opened(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_readiness_needs_db_and_redis_and_a_fresh_telegram_call() -> None:
+    assert rd.Readiness(db=True, redis=True, telegram=True).ready is True
+    assert rd.Readiness(db=False, redis=True, telegram=True).ready is False
+    assert rd.Readiness(db=True, redis=False, telegram=True).ready is False
+    assert rd.Readiness(db=True, redis=True, telegram=False).ready is False
+    assert rd.Readiness(db=True, redis=True, telegram=None).ready is True  # worker
+
+
+async def test_check_db_is_false_without_a_pool(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(rd, "get_pool", lambda: None)
+    assert await rd.check_db() is False
+
+
+async def test_without_a_key_nothing_is_started(monkeypatch: pytest.MonkeyPatch) -> None:
     def forbidden(*args: object, **kwargs: object) -> None:
         raise AssertionError("no HTTP session without a ping key")
 
     monkeypatch.setattr(aiohttp, "ClientSession", forbidden)
-    async with hb.heartbeat("", hb.LastSuccess()):
-        await asyncio.sleep(0)
+
+    async def ready() -> bool:
+        return True
+
+    assert hb.start_heartbeat("", hb.SLUG_BOT, is_ready=ready) is None
 
 
-async def test_with_a_key_it_pings_start_then_fail_while_unhealthy(
+def test_ping_url_carries_the_slug_signal_and_create_flag() -> None:
+    assert hb.ping_url("KEY", "tezemojibot-bot", "/fail") == f"{BASE}/fail?create=1"
+    assert hb.ping_url("KEY", "tezemojibot-worker") == (
+        "https://hc-ping.com/KEY/tezemojibot-worker?create=1"
+    )
+
+
+class FakeRedis:
+    async def aclose(self) -> None:
+        return None
+
+
+async def test_worker_heartbeat_task_is_cancelled_on_shutdown(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     urls: list[str] = []
     monkeypatch.setattr(aiohttp, "ClientSession", lambda **kwargs: FakeSession(urls))
-    monkeypatch.setattr(hb, "INTERVAL", 0.01)
+    monkeypatch.setattr(hb, "INTERVAL_S", 0.01)
 
-    async with hb.heartbeat("KEY", hb.LastSuccess()):
-        await asyncio.sleep(0.05)
+    async def worker_ready() -> bool:
+        return True
 
-    assert urls[0] == "https://hc-ping.com/KEY/tezemojibot-bot/start?create=1"
-    assert "https://hc-ping.com/KEY/tezemojibot-bot/fail?create=1" in urls
+    async def no_db_close() -> None:
+        return None
+
+    monkeypatch.setattr(arq_worker, "close_db", no_db_close)
+    task = hb.start_heartbeat("KEY", hb.SLUG_WORKER, is_ready=worker_ready)
+    assert task is not None
+    ctx: dict[str, Any] = {arq_worker._CTX_HEARTBEAT: task, arq_worker._CTX_REDIS: FakeRedis()}
+    await asyncio.sleep(0.03)
+
+    await arq_worker._shutdown(ctx)
+
+    assert task.done()
+    assert task.cancelled()
+    assert urls[0] == "https://hc-ping.com/KEY/tezemojibot-worker/start?create=1"
