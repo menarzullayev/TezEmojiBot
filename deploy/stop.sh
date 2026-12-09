@@ -6,7 +6,7 @@ set -euo pipefail
 SUDO=""
 [[ ${EUID:-$(id -u)} -ne 0 ]] && SUDO="sudo"
 
-SERVICES=(tezemojibot_beat tezemojibot_worker tezemojibot)
+SERVICES=(tezemojibot_arq tezemojibot)
 
 echo "TezEmojiBot to'xtatilmoqda..."
 for svc in "${SERVICES[@]}"; do

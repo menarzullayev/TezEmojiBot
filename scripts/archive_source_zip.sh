@@ -140,7 +140,6 @@ for rel in \
     "htmlcov" \
     ".coverage" \
     "coverage.xml" \
-    "celerybeat-schedule.db" \
     "downloads" \
     "temp" \
     "logs" \

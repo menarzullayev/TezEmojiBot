@@ -36,8 +36,9 @@ LimitNOFILE=65536
 [Install]
 WantedBy=multi-user.target"
 
-install_unit "tezemojibot_worker" "[Unit]
-Description=TezEmojiBot Celery Worker - Video Rendering
+# Step c: the arq worker replaces the Celery worker and beat units (the cron runs inside it).
+install_unit "tezemojibot_arq" "[Unit]
+Description=TezEmojiBot arq Worker - jobs, scheduled broadcasts, worker metrics
 After=network.target redis.service tezemojibot.service
 Wants=network-online.target redis.service
 
@@ -52,35 +53,20 @@ Restart=always
 RestartSec=10
 StandardOutput=journal
 StandardError=journal
-SyslogIdentifier=tezemojibot-worker
+SyslogIdentifier=tezemojibot-arq
 
 [Install]
 WantedBy=multi-user.target"
 
-install_unit "tezemojibot_beat" "[Unit]
-Description=TezEmojiBot Celery Beat - Scheduled Broadcasts
-After=network.target redis.service tezemojibot_worker.service
-Wants=network-online.target redis.service
-
-[Service]
-Type=simple
-User=$USER_NAME
-Group=$USER_NAME
-WorkingDirectory=$ROOT_DIR
-Environment=PYTHONPATH=src:.
-ExecStart=$VENV/bin/python -m tezemoji.cli run-beat --loglevel=info
-Restart=always
-RestartSec=15
-StandardOutput=journal
-StandardError=journal
-SyslogIdentifier=tezemojibot-beat
-
-[Install]
-WantedBy=multi-user.target"
+# Celery units from before step c: stop them and remove their unit files.
+for svc in tezemojibot_worker tezemojibot_beat; do
+    systemctl disable --now "$svc" 2>/dev/null || true
+    rm -f "/etc/systemd/system/$svc.service"
+done
 
 systemctl daemon-reload
 
-for svc in tezemojibot tezemojibot_worker tezemojibot_beat; do
+for svc in tezemojibot tezemojibot_arq; do
     systemctl enable "$svc"
     echo "  ✓ $svc enabled"
 done

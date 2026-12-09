@@ -2,10 +2,9 @@
 # Restart TezEmojiBot systemd services.
 #
 # Usage:
-#   ./deploy/restart.sh           — migrate + restart all three services
+#   ./deploy/restart.sh           — migrate + restart both services
 #   ./deploy/restart.sh bot       — restart bot only (no migration)
-#   ./deploy/restart.sh worker    — restart worker only
-#   ./deploy/restart.sh beat      — restart beat only
+#   ./deploy/restart.sh worker    — restart the arq worker only
 
 set -euo pipefail
 
@@ -34,10 +33,7 @@ case "$SERVICE" in
         _restart_svc tezemojibot
         ;;
     worker)
-        _restart_svc tezemojibot_worker
-        ;;
-    beat)
-        _restart_svc tezemojibot_beat
+        _restart_svc tezemojibot_arq
         ;;
     all)
         echo "Running migrations..."
@@ -46,14 +42,13 @@ case "$SERVICE" in
         $SUDO systemctl daemon-reload
 
         _restart_svc tezemojibot
-        _restart_svc tezemojibot_worker
-        _restart_svc tezemojibot_beat
+        _restart_svc tezemojibot_arq
 
         echo ""
         echo "All services restarted."
         ;;
     *)
-        echo "Usage: $0 [bot|worker|beat|all]" >&2
+        echo "Usage: $0 [bot|worker|all]" >&2
         exit 1
         ;;
 esac

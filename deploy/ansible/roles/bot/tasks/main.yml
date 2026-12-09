@@ -50,6 +50,26 @@
   environment:
     PYTHONPATH: "{{ bot_dir }}/src"
 
+# Step c: Celery worker and beat units are replaced by the arq worker.
+- name: Stop and disable the Celery worker and beat units
+  systemd:
+    name: "{{ item }}"
+    state: stopped
+    enabled: no
+  loop:
+    - tezemojibot_worker
+    - tezemojibot_beat
+  failed_when: false
+
+- name: Remove the Celery worker and beat unit files
+  file:
+    path: "/etc/systemd/system/{{ item }}.service"
+    state: absent
+  loop:
+    - tezemojibot_worker
+    - tezemojibot_beat
+  notify: reload systemd
+
 - name: Install systemd service files
   template:
     src: "{{ item }}.j2"
@@ -57,8 +77,7 @@
     mode: "0644"
   loop:
     - tezemojibot.service
-    - tezemojibot_worker.service
-    - tezemojibot_beat.service
+    - tezemojibot_arq.service
   notify: reload systemd
 
 - name: Enable and start services
@@ -68,5 +87,4 @@
     state: started
   loop:
     - tezemojibot
-    - tezemojibot_worker
-    - tezemojibot_beat
+    - tezemojibot_arq

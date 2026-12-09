@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Loyihadagi barcha keraksiz fayllarni tozalaydi.
-# Xavfsiz: Python va Celery keyingi ishga tushirishda o'zi qaytadan yaratadi.
+# Xavfsiz: Python keyingi ishga tushirishda o'zi qaytadan yaratadi.
 
 set -euo pipefail
 
@@ -26,9 +26,6 @@ find . -type f -name "*.pyc" -o -name "*.pyo" \
 echo "→ Test artifaktlar (.coverage, htmlcov, .pytest_cache)..."
 rm -rf .coverage htmlcov .pytest_cache
 
-# ─── Celery Beat schedule DB ─────────────────────────────────────────────────
-echo "→ celerybeat-schedule.db..."
-rm -f celerybeat-schedule.db
 
 # ─── Scratch fayllar ─────────────────────────────────────────────────────────
 echo "→ Scratch fayllar (tree.txt va shunga o'xshashlar)..."

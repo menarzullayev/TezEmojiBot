@@ -1,0 +1,17 @@
+[Unit]
+Description=TezEmojiBot — arq worker (jobs, scheduled broadcasts, worker metrics)
+After=network.target redis.service
+
+[Service]
+User={{ bot_user }}
+WorkingDirectory={{ bot_dir }}
+EnvironmentFile={{ bot_dir }}/.env
+Environment=PYTHONPATH={{ bot_dir }}/src
+ExecStart={{ bot_dir }}/venv/bin/python -m tezemoji.cli run-worker --loglevel=info
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

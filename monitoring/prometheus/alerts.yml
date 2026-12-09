@@ -53,9 +53,9 @@ groups:
           owner: backend
         annotations:
           summary: "TezEmojiBot task error ratio is high"
-          description: "Celery task error ratio has exceeded 5% over the last 10 minutes."
+          description: "Worker task error ratio has exceeded 5% over the last 10 minutes."
           impact: "Media processing (stickers/video) is failing for many users."
-          action: "Check worker logs for common exceptions and Celery broker connectivity."
+          action: "Check worker logs for common exceptions and Redis connectivity."
           runbook_url: "https://github.com/menarzullayev/TezEmojiBot/blob/main/docs/MONITORING_RUNBOOK.md#tezemojibottaskerrorshigh"
 
       - alert: TezEmojiBotNoUpdates
@@ -81,7 +81,7 @@ groups:
           owner: backend
         annotations:
           summary: "TezEmojiBot task latency is high"
-          description: "Celery task p95 latency has exceeded 60 seconds for the last 10 minutes."
+          description: "Worker task p95 latency has exceeded 60 seconds for the last 10 minutes."
           impact: "Users are experiencing long delays in media processing."
           action: "Check server CPU/Memory usage and FFmpeg performance."
           runbook_url: "https://github.com/menarzullayev/TezEmojiBot/blob/main/docs/MONITORING_RUNBOOK.md#tezemojibottasklatencyhigh"

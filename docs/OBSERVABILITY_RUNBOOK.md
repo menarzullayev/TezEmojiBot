@@ -83,7 +83,7 @@ Prometheus targetlarida quyidagilar `UP` bo‘lishi kerak:
 
 ## Operational Note
 
-Worker runtime `Event loop is closed` regressiyasini oldini olish uchun Celery tasklar task-local Redis va DB lifecycle bilan ishga tushadi. Deploy yoki restartdan keyin kamida 2 ta ketma-ket worker task bajarib, `journalctl -u tezemojibot_worker -n 200` ichida `Event loop is closed`, `WORKER_RUNTIME_EXCEPTION`, `WORKER_CLEANUP_FAILURE` yoki `mark_done failed` chiqmaganini tasdiqlang.
+Worker runtime `Event loop is closed` regressiyasini oldini olish uchun Celery tasklar task-local Redis va DB lifecycle bilan ishga tushadi. Deploy yoki restartdan keyin kamida 2 ta ketma-ket worker task bajarib, `journalctl -u tezemojibot_arq -n 200` ichida `Event loop is closed`, `WORKER_RUNTIME_EXCEPTION`, `WORKER_CLEANUP_FAILURE` yoki `mark_done failed` chiqmaganini tasdiqlang.
 
 Healthy holatda Jaeger service list ichida `tezemojibot-bot` va `tezemojibot-worker` ko‘rinishi, `GET /ready` esa `{"ready": true, ...}` qaytarishi kerak. Agar worker tracing init bo‘lgan bo‘lsa, journald’da `OTLP exporter initialized for tezemojibot-worker` va `Worker tracing initialized for tezemojibot-worker` yozuvlari chiqadi.
 

@@ -94,11 +94,9 @@ Uchta alohida terminal oynasida:
 # Terminal 1 — Bot
 make dev
 
-# Terminal 2 — Celery worker (konvertatsiya tasklari)
+# Terminal 2 — arq worker (konvertatsiya tasklari, rejalashtirilgan broadcastlar)
 make worker
 
-# Terminal 3 — Celery beat (rejalashtirilgan tasklar)
-make beat
 ```
 
 Hammasi ishlayotgan bo'lsa, Telegram'da botga `/start` yuboring.
@@ -126,7 +124,7 @@ src/tezemoji/
 │   │   ├── v1/routes.py        #     GET /api/v1/health|stats|users
 │   │   └── v2/routes.py        #     GET /api/v2/health|stats|users (kengaytirilgan)
 │   ├── observability/          #   Prometheus metrikalar, Jaeger tracing
-│   └── queue/celery_app.py     #   Celery konfiguratsiyasi
+│   └── queue/arq_config.py     #   arq konfiguratsiyasi
 │
 ├── modules/                    # Biznes modullari (DDD bo'limlari)
 │   ├── users/application/      #   Foydalanuvchi ro'yxatga olish, referal
@@ -145,7 +143,7 @@ src/tezemoji/
 │
 ├── runtime/                    # Ishga tushirish nuqtalari
 │   ├── bot_app.py              #   Asosiy startup: Vault → DB → EventBus → polling
-│   ├── tasks.py                #   Celery tasklari (konvertatsiya, broadcast)
+│   ├── tasks.py                #   Task tanalari (konvertatsiya, broadcast)
 │   └── internal_api.py         #   Internal HTTP server (port 9091, /metrics /health)
 │
 └── config/settings.py          # Pydantic-settings: .env + Vault
@@ -159,7 +157,7 @@ Telegram → aiogram → Middleware (Ban → Throttle → Tracing)
                    → Repository (DB/Redis)
                    → EventBus.publish(DomainEvent)
                              → Handlers (metrics, cache, notification)
-         → Celery task (og'ir konvertatsiya) → Worker process
+         → arq job (og'ir konvertatsiya) → Worker process
 ```
 
 ---
@@ -303,8 +301,7 @@ make restart
 
 ```bash
 make logs bot     # bot loglari
-make logs worker  # Celery worker loglari
-make logs beat    # beat scheduler loglari
+make logs worker  # arq worker loglari
 ```
 
 ### Rollback
