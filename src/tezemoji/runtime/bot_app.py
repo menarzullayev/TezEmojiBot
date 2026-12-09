@@ -33,11 +33,13 @@ from tezemoji.infrastructure.observability.context_aiogram import (
     HandlerLogContext,
     UpdateLogContext,
 )
+from tezemoji.infrastructure.observability.heartbeat import LastSuccess, heartbeat
 from tezemoji.infrastructure.observability.logger import setup_logger
 from tezemoji.infrastructure.observability.metrics import bot_updates_total
 from tezemoji.infrastructure.observability.sentry import init_sentry
 from tezemoji.modules.processing.infrastructure.processor import clean_temp_on_startup
 from tezemoji.presentation.bot.handlers import admin, premium, user
+from tezemoji.presentation.bot.last_success import TrackLastSuccess
 from tezemoji.presentation.bot.middleware import (
     BanCheckMiddleware,
     ContainerMiddleware,
@@ -268,16 +270,19 @@ async def main() -> None:
     logger.info("cqrs_buses_wired")
 
     bot = Bot(token=config.BOT_TOKEN)
+    last_success = LastSuccess()
+    bot.session.middleware(TrackLastSuccess(last_success))
     dp = create_dispatcher(container)
     await register_bot_commands(bot)
 
     runner = await run_internal_server()
     gateway_runner = await run_gateway()
 
-    if config.BOT_MODE == "webhook":
-        await _run_webhook(bot, dp, runner, gateway_runner, container)
-    else:
-        await _run_polling(bot, dp, runner, gateway_runner, container)
+    async with heartbeat(config.HC_PING_KEY, last_success):
+        if config.BOT_MODE == "webhook":
+            await _run_webhook(bot, dp, runner, gateway_runner, container)
+        else:
+            await _run_polling(bot, dp, runner, gateway_runner, container)
 
 
 async def _run_polling(
