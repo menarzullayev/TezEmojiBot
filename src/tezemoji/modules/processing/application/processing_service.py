@@ -4,8 +4,7 @@ import asyncio
 import gc
 import os
 import shutil
-from collections.abc import Callable
-from typing import Any
+from collections.abc import Awaitable, Callable
 
 import structlog
 from aiogram import Bot
@@ -115,7 +114,7 @@ async def convert_sticker_formats(
     workspace: str,
     sticker_id: str,
     formats_to_do: list[str],
-    progress_cb: Callable[..., Any],
+    progress_cb: Callable[..., Awaitable[None]],
     quality: str = "medium",
 ) -> None:
     loop = asyncio.get_running_loop()
