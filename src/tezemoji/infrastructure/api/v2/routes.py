@@ -4,6 +4,7 @@ from __future__ import annotations
 
 
 import time
+from typing import Any
 
 from aiohttp import web
 
@@ -13,8 +14,8 @@ from tezemoji.infrastructure.db.core import get_pool
 from tezemoji.modules.users.infrastructure import user_repository
 
 
-def _ok(data: object, request: web.Request, meta: dict | None = None) -> web.Response:
-    payload: dict = {
+def _ok(data: object, request: web.Request, meta: dict[str, Any] | None = None) -> web.Response:
+    payload: dict[str, Any] = {
         "api_version": "v2",
         "request_id": request.get(REQUEST_ID_KEY, ""),
         "data": data,

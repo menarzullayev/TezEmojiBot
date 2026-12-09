@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from typing import Any
 
 from celery import Celery
 from celery.signals import beat_init, worker_process_init, worker_ready
@@ -36,8 +37,7 @@ app.conf.update(
 )
 
 
-@worker_process_init.connect
-def init_worker_tracing(**kwargs):
+def init_worker_tracing(**kwargs: Any) -> None:
     """Initialize tracing inside prefork worker processes."""
     try:
         init_tracing(service_name=config.OTEL_WORKER_SERVICE_NAME)
@@ -49,8 +49,10 @@ def init_worker_tracing(**kwargs):
         logging.getLogger(__name__).warning("Worker tracing init failed: %s", exc)
 
 
-@beat_init.connect
-def init_beat_tracing(**kwargs):
+worker_process_init.connect(init_worker_tracing)
+
+
+def init_beat_tracing(**kwargs: Any) -> None:
     """Initialize tracing for the Celery beat process."""
     try:
         init_tracing(service_name=config.OTEL_WORKER_SERVICE_NAME)
@@ -62,8 +64,10 @@ def init_beat_tracing(**kwargs):
         logging.getLogger(__name__).warning("Beat tracing init failed: %s", exc)
 
 
-@worker_ready.connect
-def start_worker_metrics_server(**kwargs):
+beat_init.connect(init_beat_tracing)
+
+
+def start_worker_metrics_server(**kwargs: Any) -> None:
     """Expose Prometheus metrics for the Celery worker on the configured host/port."""
     try:
         from prometheus_client import start_http_server
@@ -82,3 +86,6 @@ def start_worker_metrics_server(**kwargs):
         )
     except Exception as exc:
         logging.getLogger(__name__).warning("Worker metrics server failed to start: %s", exc)
+
+
+worker_ready.connect(start_worker_metrics_server)
