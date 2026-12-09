@@ -45,6 +45,9 @@ dev = [
     "pytest-asyncio==1.5.0",
     "pytest-aiohttp==1.1.1",
     "pytest-cov==7.1.0",
+    "hypothesis==6.170.34",
+    "pytest-socket==0.8.1",
+    "time-machine==3.6.0",
     "pytest-timeout==2.4.0",
     "pytest-randomly==5.1.0",
     "pytest-xdist==3.8.0",
@@ -311,6 +314,7 @@ timeout = 60
 testpaths = ["tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
+addopts = "--allow-hosts=127.0.0.1,::1"
 pythonpath = [".", "src"]
 filterwarnings = [
     "ignore::RuntimeWarning:unittest.mock",
@@ -387,3 +391,12 @@ forbidden_modules = [
 
 [tool.tg-standard]
 logging = "tezemoji.infrastructure.observability.logging_setup:configure_logging"
+
+[tool.deptry]
+# The project's own package is first-party; without this deptry reports it as transitive (DEP003).
+known_first_party = ["tezemoji"]
+
+[tool.deptry.per_rule_ignores]
+# Loaded at runtime by name, never imported in code: imageio uses the ffmpeg plugin backend;
+# aiosqlite is the SQLite driver for the multi-database support (0008.43); greenlet is required by SQLAlchemy asyncio.
+DEP002 = ["imageio-ffmpeg", "aiosqlite", "greenlet"]
