@@ -6,7 +6,7 @@ from pathlib import Path
 
 from fluent.runtime import FluentBundle, FluentResource, resolver
 
-# fluent.runtime 0.4.0 caps an argument at 2500 characters and silently renders longer ones as {???}.
+# fluent.runtime 0.4.0 caps an argument at 2500 characters; longer ones render as {???}.
 resolver.MAX_PART_LENGTH = 1_000_000
 
 _FLUENT_DIR = Path(__file__).resolve().parents[4] / "locales" / "fluent"
