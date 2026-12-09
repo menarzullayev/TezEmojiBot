@@ -40,14 +40,16 @@ async def get_worker_redis() -> Redis:
     )
 
 
-def run_async_task(coro_func: Callable[..., Coroutine[Any, Any, Any]], *args, **kwargs) -> Any:
+def run_async_task(
+    coro_func: Callable[..., Coroutine[Any, Any, Any]], *args: Any, **kwargs: Any
+) -> Any:
     """
     Central runner for Celery tasks.
     Manages resource lifecycle and sets task-local Redis client in ContextVar.
     """
     from tezemoji.infrastructure.db.core import close_db, init_db
 
-    async def _wrapper():
+    async def _wrapper() -> Any:
         t0 = time.monotonic()
 
         # 1. Initialize Database

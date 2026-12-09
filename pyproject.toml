@@ -307,9 +307,7 @@ module = [
     "tezemoji.presentation.bot.handlers.user",
     "tezemoji.presentation.bot.middleware.error_middleware",
     "tezemoji.runtime.bot_app",
-    "tezemoji.runtime.internal_api",
     "tezemoji.runtime.tasks",
-    "tezemoji.runtime.worker_runtime",
     "tezemoji.modules.processing.application.processing_service",
     "tezemoji.modules.processing.infrastructure.processor",
 ]
