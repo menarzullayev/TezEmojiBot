@@ -6,7 +6,6 @@ from typing import Any
 import structlog
 from aiogram import BaseMiddleware
 from aiogram.types import CallbackQuery, Message, TelegramObject
-from opentelemetry import trace
 
 from tezemoji.domain.exceptions import DomainError
 from tezemoji.modules.shared.texts import get_text
@@ -19,7 +18,7 @@ class ErrorMiddleware(BaseMiddleware):
     """Outer middleware: converts unhandled exceptions into user-friendly messages.
 
     DomainError subclasses carry an i18n_key that maps to a locale string.
-    All other exceptions are logged to the tracing span and shown as a generic error.
+    All other exceptions are logged and shown as a generic error.
     """
 
     async def __call__(
@@ -44,10 +43,6 @@ class ErrorMiddleware(BaseMiddleware):
         except Exception as exc:
             user_id = _get_user_id(event)
             lang = await _get_lang_safe(user_id)
-            span = trace.get_current_span()
-            if span.is_recording():
-                span.record_exception(exc)
-
             logger.exception("unhandled_handler_error", user_id=user_id)
 
             # Show technical error to the user for debugging

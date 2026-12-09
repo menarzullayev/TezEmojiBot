@@ -36,15 +36,6 @@ dependencies = [
     # Dependency injection
     "dependency-injector==4.49.1",
     "hvac==2.4.0",
-    # Observability — distributed tracing + metrics
-    "opentelemetry-api==1.45.2",
-    "opentelemetry-sdk==1.45.2",
-    "opentelemetry-exporter-otlp-proto-grpc==1.45.2",
-    "opentelemetry-exporter-prometheus==0.66b2",
-    "opentelemetry-instrumentation==0.66b2",
-    "opentelemetry-instrumentation-requests==0.66b2",
-    "opentelemetry-instrumentation-sqlalchemy==0.66b2",
-    "opentelemetry-instrumentation-celery==0.66b2",
     "sentry-sdk==3.0.2",
 ]
 
@@ -160,7 +151,6 @@ ignore = []
 # shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
 "src/tezemoji/infrastructure/observability/metrics.py" = ["S110"]
 # shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
-"src/tezemoji/infrastructure/observability/tracing.py" = ["E402", "UP007"]
 # shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
 "src/tezemoji/infrastructure/resilience/__init__.py" = ["E402"]
 # shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
@@ -202,7 +192,6 @@ ignore = []
 # shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
 "src/tezemoji/presentation/bot/middleware/throttling.py" = ["S110", "SIM105"]
 # shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
-"src/tezemoji/presentation/bot/middleware/tracing_middleware.py" = ["E402"]
 # shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
 "src/tezemoji/runtime/beat_entrypoint.py" = ["E402"]
 # shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)

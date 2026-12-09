@@ -36,7 +36,6 @@ from tezemoji.infrastructure.observability.context_aiogram import (
 from tezemoji.infrastructure.observability.logger import setup_logger
 from tezemoji.infrastructure.observability.metrics import bot_updates_total
 from tezemoji.infrastructure.observability.sentry import init_sentry
-from tezemoji.infrastructure.observability.tracing import init_tracing
 from tezemoji.infrastructure.secrets import start_secret_refresh
 from tezemoji.infrastructure.secrets.loader import SecretLoader
 from tezemoji.modules.processing.infrastructure.processor import clean_temp_on_startup
@@ -46,7 +45,6 @@ from tezemoji.presentation.bot.middleware import (
     ContainerMiddleware,
     ErrorMiddleware,
     ThrottlingMiddleware,
-    TracingMiddleware,
 )
 
 from .internal_api import run_internal_server
@@ -98,8 +96,6 @@ def create_dispatcher(app_container: Any) -> Dispatcher:
     dp.callback_query.outer_middleware(ErrorMiddleware())
     dp.message.outer_middleware(ContainerMiddleware(app_container))
     dp.callback_query.outer_middleware(ContainerMiddleware(app_container))
-    dp.message.outer_middleware(TracingMiddleware())
-    dp.callback_query.outer_middleware(TracingMiddleware())
     dp.message.middleware(BanCheckMiddleware())
     dp.callback_query.middleware(BanCheckMiddleware())
     dp.message.middleware(ThrottlingMiddleware())
@@ -242,10 +238,6 @@ async def main() -> None:
         logger.info("vault_enabled", vault_url=config.VAULT_URL)
     else:
         logger.info("vault_not_configured")
-
-    # Init distributed tracing (Jaeger)
-    init_tracing(service_name=config.OTEL_BOT_SERVICE_NAME)
-    logger.info("tracing_initialized")
 
     cleaned = clean_temp_on_startup()
     if cleaned:

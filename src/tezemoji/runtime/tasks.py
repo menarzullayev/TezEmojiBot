@@ -14,7 +14,6 @@ from aiogram import Bot
 from aiogram.exceptions import TelegramRetryAfter
 from aiogram.types import FSInputFile
 from celery.exceptions import SoftTimeLimitExceeded
-from opentelemetry import trace
 from redis.asyncio import Redis
 
 from tezemoji.config import settings as config
@@ -59,36 +58,25 @@ def process_sticker_task(
     quality: str = "medium",
     idem_key: str | None = None,
 ) -> None:
-    tracer = trace.get_tracer(__name__)
     t0 = time.monotonic()
     workspace = None
     try:
-        with tracer.start_as_current_span(
-            "process_sticker",
-            attributes={
-                "chat_id": str(chat_id),
-                "sticker_id": str(sticker_id),
-                "sticker_type": sticker_type,
-                "formats_count": len(formats_to_do) if formats_to_do else 0,
-                "quality": quality,
-            },
-        ):
-            run_async_task(
-                _async_process_sticker,
-                chat_id,
-                message_id,
-                file_id,
-                sticker_type,
-                formats_to_do,
-                sticker_id,
-                lang,
-                set_name,
-                show_reselect,
-                quality,
-                idem_key,
-            )
-            tasks_total.labels(task_type="sticker", status="success").inc()
-            task_duration_seconds.labels(task_type="sticker").observe(time.monotonic() - t0)
+        run_async_task(
+            _async_process_sticker,
+            chat_id,
+            message_id,
+            file_id,
+            sticker_type,
+            formats_to_do,
+            sticker_id,
+            lang,
+            set_name,
+            show_reselect,
+            quality,
+            idem_key,
+        )
+        tasks_total.labels(task_type="sticker", status="success").inc()
+        task_duration_seconds.labels(task_type="sticker").observe(time.monotonic() - t0)
     except SoftTimeLimitExceeded:
         tasks_total.labels(task_type="sticker", status="timeout").inc()
         if workspace and os.path.exists(workspace):
