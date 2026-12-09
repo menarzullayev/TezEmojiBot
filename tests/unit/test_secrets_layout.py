@@ -11,7 +11,10 @@ ROOT = Path(__file__).resolve().parents[2]
 def test_sops_creation_rule_targets_encrypted_files_only() -> None:
     text = (ROOT / ".sops.yaml").read_text(encoding="utf-8")
     assert r"deploy/secrets/.*\.enc\.ya?ml$" in text
-    assert "age1REPLACE_WITH_OWNER_PUBLIC_KEY" in text  # placeholder, not a real recipient
+    recipients = re.findall(r"age: (\S+)", text)
+    assert recipients, "no age recipient"
+    assert all(re.fullmatch(r"age1[0-9a-z]+", r) for r in recipients)  # public key only
+    assert "REPLACE" not in text
 
 
 def test_example_secrets_hold_placeholders_only() -> None:
