@@ -15,9 +15,14 @@ concurrency:
 
 jobs:
   ci:
-    uses: menarzullayev/.github/.github/workflows/ci-python.yml@v1.10
+    uses: menarzullayev/.github/.github/workflows/ci-python.yml@v1.11.1
     with:
       redis: true
+      # Alembic round trip against a throwaway PostgreSQL (migrations are PostgreSQL-only today).
+      # db-matrix stays off until the app supports MySQL and SQLite (multi-database work, 0008.43/45).
+      alembic-roundtrip: true
+      alembic-url: "postgresql+asyncpg://ci:ci@127.0.0.1:5432/ci"
+      alembic-url-var: "SQLALCHEMY_URL"
       logging-smoke-required: true
       # Dummy values: the smoke check imports settings through the observability package.
       env-json: '{"BOT_TOKEN": "123456:TEST", "POSTGRES_DSN": "postgresql://test:test@127.0.0.1:1/test", "ADMIN_IDS": "1"}'
