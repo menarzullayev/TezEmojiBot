@@ -35,7 +35,6 @@ dependencies = [
     "eval_type_backport",
     # Dependency injection
     "dependency-injector==4.49.1",
-    "hvac==2.4.0",
     "sentry-sdk==3.0.2",
 ]
 
@@ -158,11 +157,8 @@ ignore = []
 # shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
 "src/tezemoji/infrastructure/resilience/circuit_breaker.py" = ["E402", "SIM103"]
 # shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
-"src/tezemoji/infrastructure/secrets/__init__.py" = ["E402"]
 # shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
-"src/tezemoji/infrastructure/secrets/loader.py" = ["E402"]
 # shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
-"src/tezemoji/infrastructure/secrets/vault.py" = ["E402"]
 # shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
 "src/tezemoji/modules/admin/application/admin_service.py" = ["ASYNC240", "DTZ007", "E501", "S311"]
 # shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
@@ -263,7 +259,6 @@ ignore = []
 # shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
 "tests/unit/test_resilience.py" = ["E402"]
 # shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
-"tests/unit/test_secrets.py" = ["E402"]
 # shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)
 "tests/unit/test_sentry_init.py" = ["E501"]
 # shortcut: legacy lint debt, clean when the file moves to L3 (PR2/PR3)

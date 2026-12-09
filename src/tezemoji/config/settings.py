@@ -26,12 +26,6 @@ class _Settings(BaseSettings):
     SENTRY_DSN: str = ""
     SENTRY_ENV: str = "production"
 
-    # Vault (optional — if absent, secrets load from .env only)
-    VAULT_URL: str = ""
-    VAULT_TOKEN: str = ""
-    VAULT_ROLE_ID: str = ""
-    VAULT_SECRET_ID: str = ""
-
     # Bot mode: "polling" (local dev) or "webhook" (production with Traefik/Nginx)
     BOT_MODE: str = "polling"
     WEBHOOK_BASE_URL: str = ""
@@ -80,10 +74,6 @@ DEPLOYMENT_ENVIRONMENT: str = _s.DEPLOYMENT_ENVIRONMENT
 SENTRY_DSN: str = _s.SENTRY_DSN
 SENTRY_ENV: str = _s.SENTRY_ENV
 
-VAULT_URL: str = _s.VAULT_URL
-VAULT_TOKEN: str = _s.VAULT_TOKEN
-VAULT_ROLE_ID: str = _s.VAULT_ROLE_ID
-VAULT_SECRET_ID: str = _s.VAULT_SECRET_ID
 
 BOT_MODE: str = _s.BOT_MODE
 WEBHOOK_BASE_URL: str = _s.WEBHOOK_BASE_URL
