@@ -23,7 +23,7 @@ Rules for humans and coding agents working in this repository. The full onboardi
 
 ## Secrets and configuration
 - Never commit `.env` or real tokens or DSNs. Commit only `.env.example` and sops-encrypted files; the rules are in `.sops.yaml`.
-- Do not deploy from an agent session. Deploys follow `RELEASE_WORKFLOW.md` and `ROLLBACK.md`.
+- Do not deploy from an agent session. Deploys follow `docs/RELEASE_WORKFLOW.md`; rollbacks follow `docs/ROLLBACK.md`.
 
 ## Text and i18n
 - The Fluent `uz` file must stay in parity with `uz.json` (`tests/unit/test_fluent_parity.py`).
