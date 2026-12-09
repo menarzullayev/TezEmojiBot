@@ -487,7 +487,7 @@ async def handle_batch_format(callback: CallbackQuery) -> None:
                 )
                 continue
 
-            container.task_queue().enqueue_sticker(
+            await container.task_queue().enqueue_sticker(
                 callback.message.chat.id,
                 status_msg.message_id,
                 file_id,
@@ -572,7 +572,7 @@ async def handle_video_msg(message: types.Message) -> None:
     )
 
     try:
-        container.task_queue().enqueue_video(
+        await container.task_queue().enqueue_video(
             message.chat.id, status_msg.message_id, file_obj.file_id, lang
         )
     except Exception as e:
@@ -938,7 +938,7 @@ async def process_selected_format(
         formats_to_do = resolve_output_formats(sticker_type, fmt)
         quality = await _get_quality(callback.from_user.id)
 
-        container.task_queue().enqueue_sticker(
+        await container.task_queue().enqueue_sticker(
             message.chat.id,
             status_msg.message_id,
             file_id,

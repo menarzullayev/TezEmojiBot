@@ -17,16 +17,22 @@ from __future__ import annotations
 import asyncio
 import time
 from collections.abc import Awaitable, Callable
+from datetime import UTC
 from typing import Any, ClassVar
 
 import structlog
 from arq import cron, func
-from arq.connections import RedisSettings
 from redis.asyncio import Redis
 
 from tezemoji.config import settings as config
 from tezemoji.infrastructure.db.core import close_db, init_db
 from tezemoji.infrastructure.observability.metrics import task_duration_seconds, tasks_total
+from tezemoji.infrastructure.queue.arq_config import (
+    QUEUE_NAME,
+    build_redis_settings,
+)
+from tezemoji.infrastructure.queue.arq_config import job_deserializer as _job_deserializer
+from tezemoji.infrastructure.queue.arq_config import job_serializer as _job_serializer
 from tezemoji.runtime import tasks
 from tezemoji.runtime.worker_runtime import get_worker_redis
 
@@ -174,13 +180,11 @@ class WorkerSettings:
     ]
     on_startup = _startup
     on_shutdown = _shutdown
-    redis_settings = RedisSettings(
-        host=config.REDIS_HOST,
-        port=config.REDIS_PORT,
-        database=config.REDIS_DB,
-        password=config.REDIS_PASSWORD,
-    )
-    queue_name = "arq:tezemoji"
+    redis_settings = build_redis_settings()
+    queue_name = QUEUE_NAME
+    job_serializer = _job_serializer
+    job_deserializer = _job_deserializer
+    timezone = UTC  # Celery timezone="UTC": cron ticks are evaluated in UTC
     max_jobs = config.CONCURRENT_RENDERS
     job_timeout = HARD_TIME_LIMIT_S
     # Celery task_acks_late=True + task_reject_on_worker_lost=True: a cancelled job is redelivered.

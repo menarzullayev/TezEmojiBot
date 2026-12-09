@@ -16,6 +16,7 @@ from arq.connections import RedisSettings
 from arq.worker import Worker, func
 
 from tezemoji.config import settings as config
+from tezemoji.infrastructure.queue.arq_config import job_deserializer, job_serializer
 from tezemoji.runtime.arq_worker import MAX_TRIES
 
 
@@ -33,6 +34,8 @@ def _worker(queue: str, job: Any) -> Worker:
         functions=[func(job, name="flaky", max_tries=MAX_TRIES)],
         queue_name=queue,
         redis_settings=_redis_settings(),
+        job_serializer=job_serializer,
+        job_deserializer=job_deserializer,
         retry_jobs=True,
         handle_signals=False,
         poll_delay=0.05,
@@ -64,7 +67,12 @@ async def test_job_cancelled_in_progress_runs_again() -> None:
             await asyncio.sleep(3600)  # still running when the worker stops
         return "done"
 
-    pool = await create_pool(_redis_settings(), default_queue_name=queue)
+    pool = await create_pool(
+        _redis_settings(),
+        job_serializer=job_serializer,
+        job_deserializer=job_deserializer,
+        default_queue_name=queue,
+    )
     try:
         job = await pool.enqueue_job("flaky", _job_id=f"redeliver-{uuid.uuid4().hex}")
         assert job is not None

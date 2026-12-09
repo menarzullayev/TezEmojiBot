@@ -219,7 +219,7 @@ async def test_handle_video_msg_converts():
         ) as mock_queue_method,
     ):
         mock_queue = mock_queue_method.return_value
-        mock_queue.enqueue_video = MagicMock()
+        mock_queue.enqueue_video = AsyncMock()
 
         await handle_video_msg(message)
         message.answer.assert_awaited()
