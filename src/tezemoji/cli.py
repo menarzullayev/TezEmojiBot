@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 from collections.abc import Sequence
+from typing import Any, cast
 
 import structlog
 
@@ -19,21 +20,17 @@ def run_bot() -> None:
 
 
 def run_worker(loglevel: str = "info") -> None:
-    """Run the Celery worker."""
+    """Run the arq worker: job queue consumer, scheduled broadcasts (cron) and worker metrics."""
+    import logging
+
+    from arq.worker import run_worker as run_arq_worker
+
     from tezemoji.infrastructure.observability.logger import setup_logger
-    from tezemoji.infrastructure.queue.celery_app import app
+    from tezemoji.runtime.arq_worker import WorkerSettings
 
     setup_logger()
-    app.worker_main(["worker", f"--loglevel={loglevel}"])
-
-
-def run_beat(loglevel: str = "info") -> None:
-    """Run the Celery beat scheduler."""
-    from tezemoji.infrastructure.observability.logger import setup_logger
-    from tezemoji.infrastructure.queue.celery_app import app
-
-    setup_logger()
-    app.start(["beat", f"--loglevel={loglevel}"])
+    logging.getLogger("arq").setLevel(loglevel.upper())
+    run_arq_worker(cast(Any, WorkerSettings))  # arq types its base class; settings are plain
 
 
 def run_api() -> None:
@@ -58,11 +55,8 @@ def build_parser() -> argparse.ArgumentParser:
     subparsers.add_parser("run-bot", help="Run the Telegram bot polling process")
     subparsers.add_parser("run-api", help="Run the internal API service")
 
-    worker_parser = subparsers.add_parser("run-worker", help="Run the Celery worker")
-    worker_parser.add_argument("--loglevel", default="info", help="Celery worker log level")
-
-    beat_parser = subparsers.add_parser("run-beat", help="Run the Celery beat scheduler")
-    beat_parser.add_argument("--loglevel", default="info", help="Celery beat log level")
+    worker_parser = subparsers.add_parser("run-worker", help="Run the arq worker")
+    worker_parser.add_argument("--loglevel", default="info", help="arq worker log level")
 
     return parser
 
@@ -79,9 +73,6 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
     if args.command == "run-worker":
         run_worker(args.loglevel)
-        return 0
-    if args.command == "run-beat":
-        run_beat(args.loglevel)
         return 0
 
     parser.error(f"Unknown command: {args.command}")

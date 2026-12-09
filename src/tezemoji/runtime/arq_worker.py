@@ -34,7 +34,7 @@ from tezemoji.infrastructure.queue.arq_config import (
 from tezemoji.infrastructure.queue.arq_config import job_deserializer as _job_deserializer
 from tezemoji.infrastructure.queue.arq_config import job_serializer as _job_serializer
 from tezemoji.runtime import tasks
-from tezemoji.runtime.worker_runtime import get_worker_redis
+from tezemoji.runtime.worker_runtime import bind_worker_redis, get_worker_redis
 
 logger = structlog.get_logger(__name__)
 
@@ -52,9 +52,34 @@ DONE_TTL_S = 86_400
 _CTX_REDIS = "tz_redis"
 
 
+def start_worker_metrics_server() -> None:
+    """Expose worker Prometheus metrics on the configured host and port."""
+    try:
+        from prometheus_client import start_http_server
+
+        from tezemoji.infrastructure.observability.metrics import registry
+
+        start_http_server(
+            port=config.WORKER_METRICS_PORT,
+            addr=config.WORKER_METRICS_HOST,
+            registry=registry,
+        )
+        logger.info(
+            "worker_metrics_server_started",
+            host=config.WORKER_METRICS_HOST,
+            port=config.WORKER_METRICS_PORT,
+        )
+    except Exception as exc:
+        logger.warning("worker_metrics_server_failed", error=str(exc))
+
+
 async def _startup(ctx: dict[str, Any]) -> None:
+    start_worker_metrics_server()
     await init_db()
-    ctx[_CTX_REDIS] = await get_worker_redis()
+    redis = await get_worker_redis()
+    # Job tasks are created from this task's context, so they inherit the bound client.
+    bind_worker_redis(redis)
+    ctx[_CTX_REDIS] = redis
 
 
 async def _shutdown(ctx: dict[str, Any]) -> None:

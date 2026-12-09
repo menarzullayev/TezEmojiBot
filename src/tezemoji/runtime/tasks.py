@@ -5,86 +5,24 @@ import json
 import os
 import shutil
 import time
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable
 from datetime import UTC, datetime
-from typing import Any, Protocol, cast
+from typing import Any, cast
 
 import structlog
 from aiogram import Bot
 from aiogram.exceptions import TelegramRetryAfter
 from aiogram.types import FSInputFile
-from celery.exceptions import SoftTimeLimitExceeded
 from redis.asyncio import Redis
 
 from tezemoji.config import settings as config
 from tezemoji.domain.events import StickerConverted
 from tezemoji.infrastructure.events import get_event_bus
 from tezemoji.infrastructure.idempotency import mark_done
-from tezemoji.infrastructure.observability.metrics import (
-    task_duration_seconds,
-    tasks_total,
-)
-from tezemoji.infrastructure.queue.celery_app import app
 from tezemoji.modules.processing.application import processing_service
 from tezemoji.modules.shared import texts
-from tezemoji.runtime.worker_runtime import run_async_task
 
 logger = structlog.get_logger(__name__)
-
-
-class CeleryTask(Protocol):
-    """The Celery task methods this module uses (the decorator itself is untyped)."""
-
-    def __call__(self, *args: Any, **kwargs: Any) -> Any: ...
-    def delay(self, *args: Any, **kwargs: Any) -> Any: ...
-    def run(self, *args: Any, **kwargs: Any) -> Any: ...
-
-
-celery_task: Callable[..., Callable[[Callable[..., Any]], CeleryTask]] = cast(Any, app.task)
-
-
-@celery_task(bind=True)
-def process_sticker_task(
-    self: Any,
-    chat_id: int,
-    message_id: int,
-    file_id: str,
-    sticker_type: str,
-    formats_to_do: list[str],
-    sticker_id: str,
-    lang: str,
-    set_name: str | None = None,
-    show_reselect: bool = True,
-    quality: str = "medium",
-    idem_key: str | None = None,
-) -> None:
-    t0 = time.monotonic()
-    workspace = None
-    try:
-        run_async_task(
-            _async_process_sticker,
-            chat_id,
-            message_id,
-            file_id,
-            sticker_type,
-            formats_to_do,
-            sticker_id,
-            lang,
-            set_name,
-            show_reselect,
-            quality,
-            idem_key,
-        )
-        tasks_total.labels(task_type="sticker", status="success").inc()
-        task_duration_seconds.labels(task_type="sticker").observe(time.monotonic() - t0)
-    except SoftTimeLimitExceeded:
-        tasks_total.labels(task_type="sticker", status="timeout").inc()
-        if workspace and os.path.exists(workspace):
-            shutil.rmtree(workspace)
-        raise
-    except Exception:
-        tasks_total.labels(task_type="sticker", status="error").inc()
-        raise
 
 
 async def _edit_or_send(bot: Bot, chat_id: int, message_id: int | None, text: str) -> None:
@@ -296,31 +234,6 @@ async def _async_process_sticker(
         await bot.session.close()
 
 
-@celery_task(bind=True)
-def process_video_to_webm_task(
-    self: Any, chat_id: int, message_id: int, file_id: str, lang: str
-) -> None:
-    t0 = time.monotonic()
-    try:
-        run_async_task(_async_process_video, chat_id, message_id, file_id, lang)
-        tasks_total.labels(task_type="video", status="success").inc()
-        task_duration_seconds.labels(task_type="video").observe(time.monotonic() - t0)
-    except SoftTimeLimitExceeded:
-        tasks_total.labels(task_type="video", status="timeout").inc()
-        raise
-    except Exception:
-        tasks_total.labels(task_type="video", status="error").inc()
-        raise
-
-
-# ─── Scheduled Broadcast Dispatcher ─────────────────────────────────────────
-
-
-@celery_task()
-def dispatch_scheduled_broadcasts_task() -> None:
-    run_async_task(_async_dispatch_broadcasts)
-
-
 async def _async_dispatch_broadcasts(redis: Redis) -> None:
     from tezemoji.infrastructure.container import container
     from tezemoji.infrastructure.db.repositories import broadcast_repository
@@ -412,19 +325,6 @@ async def _async_process_video(
         if os.path.exists(workspace):
             shutil.rmtree(workspace)
         await bot.session.close()
-
-
-@celery_task(bind=True)
-def execute_segmented_broadcast_task(
-    self: Any,
-    payloads_by_lang: dict[str, dict[str, Any]],
-    grouped_users: dict[str, list[int]],
-    admin_id: int,
-) -> None:
-    """Entry point for the segmented broadcast task."""
-    run_async_task(
-        _async_segmented_broadcast, payloads_by_lang, grouped_users, admin_id, self.request.id
-    )
 
 
 async def _is_reached(redis: Redis, sent_key: str, uid: int) -> bool:

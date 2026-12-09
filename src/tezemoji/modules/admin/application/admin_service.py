@@ -596,10 +596,11 @@ class AdminService:
         grouped_users: dict[str, list[int]],
         admin_id: int,
     ) -> str:
-        from tezemoji.runtime.tasks import execute_segmented_broadcast_task
+        from tezemoji.infrastructure.container import container
 
-        task = execute_segmented_broadcast_task.delay(payloads_by_lang, grouped_users, admin_id)
-        task_id: str = task.id
+        task_id: str = await container.task_queue().enqueue_segmented_broadcast(
+            payloads_by_lang, grouped_users, admin_id
+        )
         return task_id
 
     def build_live_broadcast_progress_text(self, progress: dict[str, Any]) -> str:

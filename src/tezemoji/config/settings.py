@@ -99,8 +99,6 @@ _redis_url = (
     if REDIS_PASSWORD
     else f"redis://{REDIS_HOST}:{REDIS_PORT}/{REDIS_DB}"
 )
-CELERY_BROKER_URL: str = _redis_url
-CELERY_RESULT_BACKEND: str = _redis_url
 
 DOWNLOAD_DIR: str = "downloads"
 TEMP_DIR: str = "temp"
@@ -127,7 +125,7 @@ class RedisProxy:
     """
     Proxy for Redis client that enables seamless switching between global and task-local scope.
 
-    In Celery workers, it uses a task-local Redis client managed by the worker runtime
+    In arq workers, it uses the worker Redis client bound by the worker runtime
     (bound to the current event loop). In Bot or API processes, it falls back to the
     shared global client instance. This prevents 'Event loop is closed' errors.
     """

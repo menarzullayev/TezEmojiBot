@@ -1,3 +1,1 @@
-from __future__ import annotations
-
-from .celery_app import *  # noqa: F403
+"""Job queue: arq configuration (arq_config) shared by the bot enqueue adapter and the worker."""
