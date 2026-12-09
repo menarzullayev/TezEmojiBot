@@ -19,7 +19,7 @@ from tezemoji.runtime.arq_worker import (
 
 
 def test_worker_settings_registers_jobs_and_cron() -> None:
-    names = {f.__name__ for f in WorkerSettings.functions}
+    names = {f.name for f in WorkerSettings.functions}
     assert names == {
         "process_sticker_job",
         "process_video_job",
@@ -30,7 +30,63 @@ def test_worker_settings_registers_jobs_and_cron() -> None:
     assert WorkerSettings.queue_name == "arq:tezemoji"
     assert WorkerSettings.max_jobs == config.CONCURRENT_RENDERS
     assert WorkerSettings.job_timeout == arq_worker.HARD_TIME_LIMIT_S
-    assert WorkerSettings.retry_jobs is False
+    # acks_late parity: a job cancelled at worker stop is redelivered
+    assert WorkerSettings.retry_jobs is True
+    # bounded redeliveries for every job, including the cron
+    assert {f.max_tries for f in WorkerSettings.functions} == {arq_worker.MAX_TRIES}
+    assert WorkerSettings.cron_jobs[0].max_tries == arq_worker.MAX_TRIES
+
+
+def _redis_with_done(done: bool) -> MagicMock:
+    redis = MagicMock(name="worker_redis")
+    redis.exists = AsyncMock(return_value=1 if done else 0)
+    redis.set = AsyncMock()
+    return redis
+
+
+@pytest.mark.asyncio
+async def test_redelivered_completed_job_is_skipped() -> None:
+    """Idempotency: a job whose done-mark exists must not run its body again."""
+    redis = _redis_with_done(done=True)
+    body = AsyncMock()
+    with patch("tezemoji.runtime.tasks._async_dispatch_broadcasts", body):
+        await dispatch_scheduled_broadcasts_job({"tz_redis": redis, "job_id": "cron:1"})
+    body.assert_not_awaited()
+    redis.set.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_completed_job_writes_done_mark() -> None:
+    redis = _redis_with_done(done=False)
+    body = AsyncMock()
+    with patch("tezemoji.runtime.tasks._async_dispatch_broadcasts", body):
+        await dispatch_scheduled_broadcasts_job({"tz_redis": redis, "job_id": "cron:2"})
+    body.assert_awaited_once_with(redis)
+    redis.set.assert_awaited_once_with("arq:done:cron:2", "1", ex=arq_worker.DONE_TTL_S)
+
+
+@pytest.mark.asyncio
+async def test_failed_job_is_not_marked_done() -> None:
+    """Negative: a failed run must stay re-runnable, so no done-mark is written."""
+    redis = _redis_with_done(done=False)
+    body = AsyncMock(side_effect=ValueError("boom"))
+    with (
+        patch("tezemoji.runtime.tasks._async_dispatch_broadcasts", body),
+        pytest.raises(ValueError, match="boom"),
+    ):
+        await dispatch_scheduled_broadcasts_job({"tz_redis": redis, "job_id": "cron:3"})
+    redis.set.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_done_mark_write_failure_does_not_rerun_completed_job() -> None:
+    """Negative: if the mark cannot be written after success, the job still returns normally."""
+    redis = _redis_with_done(done=False)
+    redis.set = AsyncMock(side_effect=ConnectionError("redis down"))
+    body = AsyncMock()
+    with patch("tezemoji.runtime.tasks._async_dispatch_broadcasts", body):
+        await dispatch_scheduled_broadcasts_job({"tz_redis": redis, "job_id": "cron:4"})
+    body.assert_awaited_once()
 
 
 @pytest.mark.asyncio
