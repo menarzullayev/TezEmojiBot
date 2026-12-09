@@ -4,10 +4,9 @@ import logging
 from typing import Any
 
 from celery import Celery
-from celery.signals import beat_init, worker_process_init, worker_ready
+from celery.signals import worker_ready
 
 from tezemoji.config import settings as config
-from tezemoji.infrastructure.observability.tracing import init_tracing
 
 app = Celery(
     "tez_emoji_bot",
@@ -35,36 +34,6 @@ app.conf.update(
         },
     },
 )
-
-
-def init_worker_tracing(**kwargs: Any) -> None:
-    """Initialize tracing inside prefork worker processes."""
-    try:
-        init_tracing(service_name=config.OTEL_WORKER_SERVICE_NAME)
-        logging.getLogger(__name__).info(
-            "Worker tracing initialized for %s",
-            config.OTEL_WORKER_SERVICE_NAME,
-        )
-    except Exception as exc:
-        logging.getLogger(__name__).warning("Worker tracing init failed: %s", exc)
-
-
-worker_process_init.connect(init_worker_tracing)
-
-
-def init_beat_tracing(**kwargs: Any) -> None:
-    """Initialize tracing for the Celery beat process."""
-    try:
-        init_tracing(service_name=config.OTEL_WORKER_SERVICE_NAME)
-        logging.getLogger(__name__).info(
-            "Beat tracing initialized for %s",
-            config.OTEL_WORKER_SERVICE_NAME,
-        )
-    except Exception as exc:
-        logging.getLogger(__name__).warning("Beat tracing init failed: %s", exc)
-
-
-beat_init.connect(init_beat_tracing)
 
 
 def start_worker_metrics_server(**kwargs: Any) -> None:

@@ -13,7 +13,6 @@ from tezemoji.infrastructure.observability.metrics import (
     refresh_user_count,
     update_component_health,
 )
-from tezemoji.infrastructure.observability.tracing import init_tracing
 
 logger = structlog.get_logger(__name__)
 
@@ -104,7 +103,6 @@ async def run_internal_server() -> web.AppRunner:
 
 
 async def serve_internal_api() -> None:
-    init_tracing(service_name=config.OTEL_INTERNAL_SERVICE_NAME)
     await init_db()
     runner = await run_internal_server()
     stop_event = asyncio.Event()
