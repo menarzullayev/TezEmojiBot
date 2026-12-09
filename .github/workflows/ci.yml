@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   ci:
-    uses: menarzullayev/.github/.github/workflows/ci-python.yml@v1.9
+    uses: menarzullayev/.github/.github/workflows/ci-python.yml@v1.10
     with:
       redis: true
       logging-smoke-required: true
