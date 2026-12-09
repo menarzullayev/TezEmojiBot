@@ -12,7 +12,7 @@ _FLUENT_DIR = Path(__file__).resolve().parents[4] / "locales" / "fluent"
 def load_fluent_bundle(lang: str = "uz", *, draft: bool = False) -> FluentBundle:
     """Bundle for one locale. draft=True loads the owner-review draft (not parity-gated)."""
     name = f"{lang}.draft.ftl" if draft else f"{lang}.ftl"
-    source = (_FLUENT_DIR / name).read_text(encoding="utf-8")
+    source = (_FLUENT_DIR / lang / name).read_text(encoding="utf-8")
     bundle = FluentBundle([lang], use_isolating=False)
     bundle.add_resource(FluentResource(source))
     return bundle
