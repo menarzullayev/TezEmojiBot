@@ -42,7 +42,6 @@ def _err(message: str, status: int, request: web.Request, code: str = "ERROR") -
 async def health(request: web.Request) -> web.Response:
     db_ok = get_pool() is not None
     redis_ok = False
-    vault_ok = False
     redis_mem = "?"
 
     try:
@@ -53,14 +52,6 @@ async def health(request: web.Request) -> web.Response:
     except Exception:
         pass
 
-    try:
-        from tezemoji.infrastructure.secrets import get_secret_loader
-
-        loader = get_secret_loader()
-        vault_ok = loader._client.is_authenticated()
-    except Exception:
-        pass
-
     status = 200 if (db_ok and redis_ok) else 503
     return _ok(
         {
@@ -68,7 +59,6 @@ async def health(request: web.Request) -> web.Response:
             "components": {
                 "db": {"ok": db_ok},
                 "redis": {"ok": redis_ok, "memory": redis_mem},
-                "vault": {"ok": vault_ok},
             },
             "service_version": config.SERVICE_VERSION,
             "uptime_seconds": round(time.time() - config.BOT_START_TIME),

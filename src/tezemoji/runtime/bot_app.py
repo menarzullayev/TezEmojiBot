@@ -36,8 +36,6 @@ from tezemoji.infrastructure.observability.context_aiogram import (
 from tezemoji.infrastructure.observability.logger import setup_logger
 from tezemoji.infrastructure.observability.metrics import bot_updates_total
 from tezemoji.infrastructure.observability.sentry import init_sentry
-from tezemoji.infrastructure.secrets import start_secret_refresh
-from tezemoji.infrastructure.secrets.loader import SecretLoader
 from tezemoji.modules.processing.infrastructure.processor import clean_temp_on_startup
 from tezemoji.presentation.bot.handlers import admin, premium, user
 from tezemoji.presentation.bot.middleware import (
@@ -224,21 +222,6 @@ async def main() -> None:
 
     configure_emoji_map(config.EMOJI_TO_ID)
 
-    # Secret management — Vault (if configured) or .env fallback
-    secret_loader = None
-    if config.VAULT_URL and (
-        config.VAULT_TOKEN or (config.VAULT_ROLE_ID and config.VAULT_SECRET_ID)
-    ):
-        secret_loader = start_secret_refresh(
-            config.VAULT_URL,
-            vault_token=config.VAULT_TOKEN,
-            role_id=config.VAULT_ROLE_ID,
-            secret_id=config.VAULT_SECRET_ID,
-        )
-        logger.info("vault_enabled", vault_url=config.VAULT_URL)
-    else:
-        logger.info("vault_not_configured")
-
     cleaned = clean_temp_on_startup()
     if cleaned:
         logger.info("startup_cleanup_removed", entries_count=cleaned)
@@ -254,10 +237,6 @@ async def main() -> None:
     # Wire DI container after all modules are fully loaded (avoids circular imports)
     container.wire(packages=_WIRE_PACKAGES)
     logger.info("di_container_wired")
-
-    # Start Vault background refresh now that the event loop is running
-    if secret_loader is not None:
-        secret_loader.start_background_refresh()
 
     # Register event handlers (EDA wiring)
     bus = get_event_bus()
@@ -296,9 +275,9 @@ async def main() -> None:
     gateway_runner = await run_gateway()
 
     if config.BOT_MODE == "webhook":
-        await _run_webhook(bot, dp, runner, gateway_runner, secret_loader, container)
+        await _run_webhook(bot, dp, runner, gateway_runner, container)
     else:
-        await _run_polling(bot, dp, runner, gateway_runner, secret_loader, container)
+        await _run_polling(bot, dp, runner, gateway_runner, container)
 
 
 async def _run_polling(
@@ -306,7 +285,6 @@ async def _run_polling(
     dp: Dispatcher,
     runner: web.AppRunner,
     gateway_runner: web.AppRunner,
-    secret_loader: SecretLoader | None,
     app_container: Any,
 ) -> None:
     await bot.delete_webhook(drop_pending_updates=True)
@@ -327,7 +305,7 @@ async def _run_polling(
             await asyncio.sleep(retry_delay)
             retry_delay = min(retry_delay * 2, max_delay)
 
-    await _shutdown(bot, runner, gateway_runner, secret_loader, app_container)
+    await _shutdown(bot, runner, gateway_runner, app_container)
 
 
 async def _run_webhook(
@@ -335,7 +313,6 @@ async def _run_webhook(
     dp: Dispatcher,
     runner: web.AppRunner,
     gateway_runner: web.AppRunner,
-    secret_loader: SecretLoader | None,
     app_container: Any,
 ) -> None:
     from aiogram.webhook.aiohttp_server import SimpleRequestHandler, setup_application
@@ -368,19 +345,16 @@ async def _run_webhook(
         await stop_event.wait()
     finally:
         await webhook_runner.cleanup()
-        await _shutdown(bot, runner, gateway_runner, secret_loader, app_container)
+        await _shutdown(bot, runner, gateway_runner, app_container)
 
 
 async def _shutdown(
     bot: Bot,
     runner: web.AppRunner,
     gateway_runner: web.AppRunner,
-    secret_loader: SecretLoader | None,
     app_container: Any,
 ) -> None:
     logger.info("bot_stopping")
-    if secret_loader is not None:
-        secret_loader.stop()
     shutdown_resources = app_container.shutdown_resources()
     if shutdown_resources is not None:
         await shutdown_resources
