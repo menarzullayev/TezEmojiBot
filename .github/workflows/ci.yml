@@ -27,5 +27,4 @@ jobs:
       # Dummy values: the smoke check imports settings through the observability package.
       env-json: '{"BOT_TOKEN": "123456:TEST", "POSTGRES_DSN": "postgresql://test:test@127.0.0.1:1/test", "ADMIN_IDS": "1"}'
       import-linter: true
-      required-files: false
       coverage-source: src
