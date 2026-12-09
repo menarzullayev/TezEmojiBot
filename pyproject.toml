@@ -302,7 +302,6 @@ exclude = ["venv/", "scratch/"]
 # shortcut: remove a module from this list when it is typed (typing series, 0008.70).
 [[tool.mypy.overrides]]
 module = [
-    "tezemoji.presentation.bot.handlers.user",
 ]
 ignore_errors = true
 

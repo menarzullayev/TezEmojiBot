@@ -7,6 +7,7 @@ import random
 import re
 import uuid
 import zipfile
+from typing import cast
 
 import structlog
 from aiogram import Bot, F, Router, types
@@ -60,7 +61,7 @@ logger = structlog.get_logger(__name__)
 router = Router()
 
 
-async def get_lang(user_id):
+async def get_lang(user_id: int) -> str:
     return await user_repository.get_user_lang(user_id)
 
 
@@ -68,7 +69,7 @@ async def get_lang(user_id):
 
 
 @router.message(Command("start"))
-async def cmd_start(message: types.Message, bot: Bot, state: FSMContext):
+async def cmd_start(message: types.Message, bot: Bot, state: FSMContext) -> None:
     await state.clear()
     if not message.from_user:
         return
@@ -116,7 +117,7 @@ async def cmd_start(message: types.Message, bot: Bot, state: FSMContext):
 
 
 @router.message(Command("lang"))
-async def cmd_lang(message: types.Message):
+async def cmd_lang(message: types.Message) -> None:
     if not message.from_user:
         return
     view = await container.user_service().build_language_selector_view(message.from_user.id)
@@ -124,7 +125,7 @@ async def cmd_lang(message: types.Message):
 
 
 @router.callback_query(F.data.startswith("onboard:"))
-async def handle_onboard_lang(callback: CallbackQuery, bot: Bot, state: FSMContext):
+async def handle_onboard_lang(callback: CallbackQuery, bot: Bot, state: FSMContext) -> None:
     """Step 2 of onboarding: lang selected → edit msg → short welcome + single CTA."""
     if not callback.data or not isinstance(callback.message, types.Message):
         return
@@ -155,7 +156,7 @@ async def handle_onboard_lang(callback: CallbackQuery, bot: Bot, state: FSMConte
 
 
 @router.message(Onboarding.pending_lang)
-async def handle_pending_lang_lock(message: types.Message):
+async def handle_pending_lang_lock(message: types.Message) -> None:
     """Lock interaction until language is selected."""
     try:
         await message.delete()
@@ -164,7 +165,7 @@ async def handle_pending_lang_lock(message: types.Message):
 
 
 @router.callback_query(F.data.startswith("ghost:"))
-async def handle_ghost_btn(callback: CallbackQuery):
+async def handle_ghost_btn(callback: CallbackQuery) -> None:
     """Secondary nav ghost buttons under the welcome message."""
     if not callback.data or not isinstance(callback.message, types.Message):
         return
@@ -181,7 +182,7 @@ async def handle_ghost_btn(callback: CallbackQuery):
 
 
 @router.callback_query(F.data.startswith("setlang:"))
-async def handle_set_lang(callback: CallbackQuery, bot: Bot, state: FSMContext):
+async def handle_set_lang(callback: CallbackQuery, bot: Bot, state: FSMContext) -> None:
     if not callback.data or not isinstance(callback.message, types.Message):
         return
     new_lang = callback.data.split(":")[1]
@@ -211,7 +212,7 @@ async def handle_set_lang(callback: CallbackQuery, bot: Bot, state: FSMContext):
 
 
 @router.message(Command("help"))
-async def cmd_help(message: types.Message):
+async def cmd_help(message: types.Message) -> None:
     if not message.from_user:
         return
     lang = await get_lang(message.from_user.id)
@@ -222,7 +223,7 @@ async def cmd_help(message: types.Message):
 
 
 @router.message(Command("format"))
-async def cmd_format(message: types.Message):
+async def cmd_format(message: types.Message) -> None:
     if not message.from_user:
         return
     view = await container.user_service().build_format_view(message.from_user.id)
@@ -230,7 +231,7 @@ async def cmd_format(message: types.Message):
 
 
 @router.callback_query(F.data.startswith("set_fmt:"))
-async def handle_set_format(callback: CallbackQuery):
+async def handle_set_format(callback: CallbackQuery) -> None:
     if not callback.data or not isinstance(callback.message, types.Message):
         return
     lang = await get_lang(callback.from_user.id)
@@ -252,7 +253,7 @@ async def handle_set_format(callback: CallbackQuery):
 
 
 @router.message(Command("history"))
-async def cmd_history(message: types.Message):
+async def cmd_history(message: types.Message) -> None:
     if not message.from_user:
         return
     view = await container.user_service().get_history_view(message.from_user.id, limit=10)
@@ -263,7 +264,7 @@ async def cmd_history(message: types.Message):
 
 
 @router.message(or_f(Command("stats"), Command("mystats")))
-async def cmd_stats(message: types.Message):
+async def cmd_stats(message: types.Message) -> None:
     if not message.from_user:
         return
     view = await container.user_service().get_stats_view(message.from_user.id)
@@ -274,7 +275,7 @@ async def cmd_stats(message: types.Message):
 
 
 @router.message(Command("invite"))
-async def cmd_invite(message: types.Message):
+async def cmd_invite(message: types.Message) -> None:
     if not message.from_user:
         return
     view = await container.user_service().get_invite_view(message.from_user.id)
@@ -290,7 +291,7 @@ async def cmd_invite(message: types.Message):
         r"(?:https?://)?t\.me/(?:addstickers|addemoji)/([a-zA-Z0-9_]+)", flags=re.IGNORECASE
     )
 )
-async def handle_pack_link_msg(message: types.Message, bot: Bot):
+async def handle_pack_link_msg(message: types.Message, bot: Bot) -> None:
     if not message.from_user or not message.text:
         return
 
@@ -341,7 +342,7 @@ async def handle_pack_link_msg(message: types.Message, bot: Bot):
 
 
 @router.message(F.entities)
-async def handle_custom_emoji_msg(message: types.Message, bot: Bot):
+async def handle_custom_emoji_msg(message: types.Message, bot: Bot) -> None:
     if not message.from_user:
         return
     custom_emojis = [e for e in (message.entities or []) if e.type == "custom_emoji"]
@@ -420,7 +421,7 @@ async def handle_custom_emoji_msg(message: types.Message, bot: Bot):
 
 
 @router.callback_query(F.data.startswith("bfmt:"))
-async def handle_batch_format(callback: CallbackQuery):
+async def handle_batch_format(callback: CallbackQuery) -> None:
     if not callback.data or not isinstance(callback.message, types.Message):
         return
     _, fmt, batch_uuid = callback.data.split(":", 2)
@@ -507,7 +508,7 @@ async def handle_batch_format(callback: CallbackQuery):
 
 
 @router.message(F.sticker)
-async def handle_sticker_msg(message: types.Message):
+async def handle_sticker_msg(message: types.Message) -> None:
     if not message.from_user or not message.sticker:
         return
     sticker = message.sticker
@@ -547,7 +548,7 @@ async def handle_sticker_msg(message: types.Message):
 
 
 @router.message(or_f(F.video, F.animation, F.document.mime_type.startswith("video/")))
-async def handle_video_msg(message: types.Message):
+async def handle_video_msg(message: types.Message) -> None:
     if not message.from_user:
         return
     logger.info("video_received", user_id=message.from_user.id)
@@ -583,7 +584,7 @@ async def handle_video_msg(message: types.Message):
 
 
 @router.message(Command("quality"))
-async def cmd_quality(message: types.Message):
+async def cmd_quality(message: types.Message) -> None:
     if not message.from_user:
         return
     lang = await get_lang(message.from_user.id)
@@ -613,7 +614,7 @@ async def cmd_quality(message: types.Message):
 
 
 @router.callback_query(F.data.startswith("quality:"))
-async def handle_set_quality(callback: CallbackQuery):
+async def handle_set_quality(callback: CallbackQuery) -> None:
     if not callback.data or not callback.from_user:
         return
     quality = callback.data.split(":", 1)[1]
@@ -650,7 +651,7 @@ async def _get_quality(user_id: int) -> str:
 
 
 @router.message(Command("tosticker"))
-async def cmd_tosticker(message: types.Message, state: FSMContext):
+async def cmd_tosticker(message: types.Message, state: FSMContext) -> None:
     if not message.from_user:
         return
     lang = await get_lang(message.from_user.id)
@@ -659,14 +660,14 @@ async def cmd_tosticker(message: types.Message, state: FSMContext):
 
 
 @router.message(ToStickerStates.waiting_image, Command("cancel"))
-async def cmd_tosticker_cancel(message: types.Message, state: FSMContext):
+async def cmd_tosticker_cancel(message: types.Message, state: FSMContext) -> None:
     await state.clear()
     lang = await get_lang(message.from_user.id) if message.from_user else "uz"
     await message.answer(texts.get_text("cancelled", lang), parse_mode="HTML")
 
 
 @router.message(ToStickerStates.waiting_image, or_f(F.photo, F.document))
-async def cmd_tosticker_receive(message: types.Message, bot: Bot, state: FSMContext):
+async def cmd_tosticker_receive(message: types.Message, bot: Bot, state: FSMContext) -> None:
     if not message.from_user:
         await state.clear()
         return
@@ -730,7 +731,7 @@ async def cmd_tosticker_receive(message: types.Message, bot: Bot, state: FSMCont
 
 
 @router.message()
-async def handle_any_msg(message: types.Message):
+async def handle_any_msg(message: types.Message) -> None:
     if not message.from_user:
         return
     user_id = message.from_user.id
@@ -750,13 +751,13 @@ async def handle_any_msg(message: types.Message):
 
 async def show_format_selection(
     message: types.Message,
-    sticker,
+    sticker: types.Sticker,
     sticker_id: str,
     lang: str,
     sticker_type: str = "tgs",
     set_name: str | None = None,
     preferred_fmt: str | None = None,
-):
+) -> None:
     await asyncio.gather(
         user_repository.save_file_info(
             sticker_id, sticker.file_id, getattr(sticker, "set_name", None)
@@ -781,7 +782,7 @@ async def show_format_selection(
 
 
 @router.callback_query(F.data.startswith("fmt:"))
-async def handle_format_selection(callback: CallbackQuery, bot: Bot):
+async def handle_format_selection(callback: CallbackQuery, bot: Bot) -> None:
     if not callback.data or not isinstance(callback.message, types.Message):
         return
     _, fmt, sticker_id = callback.data.split(":", 2)
@@ -867,7 +868,7 @@ async def handle_format_selection(callback: CallbackQuery, bot: Bot):
 
 
 @router.callback_query(F.data == "cancel_proc")
-async def handle_cancel(callback: CallbackQuery):
+async def handle_cancel(callback: CallbackQuery) -> None:
     if not isinstance(callback.message, types.Message):
         return
     lang = await get_lang(callback.from_user.id)
@@ -880,7 +881,14 @@ async def handle_cancel(callback: CallbackQuery):
 # ─── Core Processing ─────────────────────────────────────────────────────────
 
 
-async def process_selected_format(callback, fmt, file_id, sticker_id, lang, set_name=None):
+async def process_selected_format(
+    callback: CallbackQuery,
+    fmt: str,
+    file_id: str,
+    sticker_id: str,
+    lang: str,
+    set_name: str | None = None,
+) -> None:
     cancel_kb = InlineKeyboardMarkup(
         inline_keyboard=[
             [
@@ -893,10 +901,14 @@ async def process_selected_format(callback, fmt, file_id, sticker_id, lang, set_
         ]
     )
 
-    status_msg = await callback.message.edit_text(
-        texts.get_text("processing", lang, progress_bar=texts.get_progress_bar(10), percent=10),
-        reply_markup=cancel_kb,
-        parse_mode="HTML",
+    message = cast(types.Message, callback.message)
+    status_msg = cast(
+        types.Message,
+        await message.edit_text(
+            texts.get_text("processing", lang, progress_bar=texts.get_progress_bar(10), percent=10),
+            reply_markup=cancel_kb,
+            parse_mode="HTML",
+        ),
     )
 
     try:
@@ -924,7 +936,7 @@ async def process_selected_format(callback, fmt, file_id, sticker_id, lang, set_
         quality = await _get_quality(callback.from_user.id)
 
         container.task_queue().enqueue_sticker(
-            callback.message.chat.id,
+            message.chat.id,
             status_msg.message_id,
             file_id,
             sticker_type,
@@ -939,7 +951,7 @@ async def process_selected_format(callback, fmt, file_id, sticker_id, lang, set_
 
     except Exception as e:
         logger.exception("selected_format_processing_failed")
-        await callback.message.answer(
+        await cast(types.Message, callback.message).answer(
             texts.get_text("error", lang, error=str(e)), parse_mode="HTML"
         )
         manager.unregister_task(callback.from_user.id)
@@ -949,7 +961,7 @@ async def process_selected_format(callback, fmt, file_id, sticker_id, lang, set_
 
 
 @router.callback_query(F.data.startswith("pack_preview:"))
-async def handle_pack_preview(callback: CallbackQuery, bot: Bot):
+async def handle_pack_preview(callback: CallbackQuery, bot: Bot) -> None:
     if not callback.data or not isinstance(callback.message, types.Message):
         return
     set_name = callback.data.split(":", 1)[1]
@@ -994,14 +1006,14 @@ async def handle_pack_preview(callback: CallbackQuery, bot: Bot):
 
 
 @router.callback_query(F.data == "pack_cancel")
-async def handle_pack_cancel(callback: CallbackQuery):
+async def handle_pack_cancel(callback: CallbackQuery) -> None:
     if isinstance(callback.message, types.Message):
         await callback.message.delete()
     await callback.answer()
 
 
 @router.callback_query(F.data.startswith("pack:"))
-async def handle_pack_download(callback: CallbackQuery, bot: Bot):
+async def handle_pack_download(callback: CallbackQuery, bot: Bot) -> None:
     if not callback.data or not isinstance(callback.message, types.Message):
         return
     set_name = callback.data.split(":")[1]
@@ -1059,7 +1071,7 @@ async def handle_pack_download(callback: CallbackQuery, bot: Bot):
 
 
 @router.message(F.text, Onboarding.ready)
-async def handle_text_fallback(message: types.Message):
+async def handle_text_fallback(message: types.Message) -> None:
     """Contextual error handling: user sent text instead of a sticker/emoji in ready state."""
     if not message.text or not message.from_user:
         return
@@ -1073,7 +1085,7 @@ async def handle_text_fallback(message: types.Message):
 
 
 @router.inline_query()
-async def handle_inline_query(inline_query: InlineQuery):
+async def handle_inline_query(inline_query: InlineQuery) -> None:
     bot_username = config.BOT_USERNAME.lstrip("@")
     results = [
         InlineQueryResultArticle(
