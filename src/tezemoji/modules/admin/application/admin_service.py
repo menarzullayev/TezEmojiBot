@@ -6,11 +6,17 @@ import random
 import string
 import time
 from datetime import datetime
-from typing import cast
+from typing import Any, cast
 
 import psutil
 from aiogram import Bot
-from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, InputFile, MessageEntity
+from aiogram.types import (
+    InlineKeyboardButton,
+    InlineKeyboardMarkup,
+    InputFile,
+    Message,
+    MessageEntity,
+)
 
 from tezemoji.config import settings as config
 from tezemoji.domain.interfaces import (
@@ -53,7 +59,7 @@ class AdminService:
         parts.append(f"{minutes}d")
         return " ".join(parts)
 
-    async def get_admin_dashboard(self) -> dict:
+    async def get_admin_dashboard(self) -> dict[str, Any]:
         stats = await self._analytics_repo.get_global_stats()
         total_cache_events = stats["cache_hits"] + stats["cache_misses"]
         stats["hit_rate"] = (
@@ -61,7 +67,7 @@ class AdminService:
         )
         return stats
 
-    def build_admin_dashboard_text(self, stats: dict) -> str:
+    def build_admin_dashboard_text(self, stats: dict[str, Any]) -> str:
         top_text = "\n".join(
             [f"🔹 <code>{emoji}</code>: {count} marta" for emoji, count in stats["top_emojis"]]
         )
@@ -86,7 +92,7 @@ class AdminService:
             "<code>/delpromo &lt;CODE&gt;</code> - Promo kodni o'chirish"
         )
 
-    async def get_runtime_health_snapshot(self) -> dict:
+    async def get_runtime_health_snapshot(self) -> dict[str, Any]:
         uptime = time.time() - config.BOT_START_TIME
         try:
             process = psutil.Process(os.getpid())
@@ -108,7 +114,7 @@ class AdminService:
             "stats": stats,
         }
 
-    def build_errors_text(self, errors: list[dict]) -> str:
+    def build_errors_text(self, errors: list[dict[str, Any]]) -> str:
         if not errors:
             return apply_premium_emojis("✅ Xatolar ro'yxati bo'sh! Bot sog'lom ishlayapti.")
         lines = [apply_premium_emojis(f"❌ <b>Oxirgi {len(errors)} ta xato:</b>\n")]
@@ -120,10 +126,10 @@ class AdminService:
             )
         return "\n".join(lines)
 
-    def get_recent_error_payload(self, count: int = 10) -> list[dict]:
+    def get_recent_error_payload(self, count: int = 10) -> list[dict[str, Any]]:
         return get_recent_errors(count)
 
-    def build_ping_text(self, snapshot: dict, latency: int) -> str:
+    def build_ping_text(self, snapshot: dict[str, Any], latency: int) -> str:
         stats = snapshot["stats"]
         return apply_premium_emojis(
             f"🚀 <b>Bot Health Check</b>\n\n"
@@ -154,7 +160,7 @@ class AdminService:
             f"📊 Jami: {total_users}"
         )
 
-    def parse_give_premium(self, text: str | None) -> dict:
+    def parse_give_premium(self, text: str | None) -> dict[str, Any]:
         valid_str = "/".join(str(m) for m in VALID_MONTHS)
         args = (text or "").split()[1:]
         if len(args) < 2:
@@ -183,7 +189,9 @@ class AdminService:
             }
         return {"ok": True, "user_id": uid, "months": months, "days": MONTHS_MAP[months]}
 
-    async def grant_premium_from_command(self, text: str | None, admin_id: int = 0) -> dict:
+    async def grant_premium_from_command(
+        self, text: str | None, admin_id: int = 0
+    ) -> dict[str, Any]:
         parsed = self.parse_give_premium(text)
         if not parsed["ok"]:
             return parsed
@@ -208,7 +216,7 @@ class AdminService:
         chars = string.ascii_uppercase + string.digits
         return "TEZ-" + "".join(random.choices(chars, k=6))
 
-    def parse_gen_promo(self, text: str | None) -> dict:
+    def parse_gen_promo(self, text: str | None) -> dict[str, Any]:
         valid_str = "/".join(str(m) for m in VALID_MONTHS)
         args = (text or "").split()[1:]
         if not args:
@@ -237,7 +245,7 @@ class AdminService:
             }
         return {"ok": True, "months": months, "max_uses": max_uses, "valid_days": valid_days}
 
-    async def create_promo_from_command(self, text: str | None, created_by: int) -> dict:
+    async def create_promo_from_command(self, text: str | None, created_by: int) -> dict[str, Any]:
         parsed = self.parse_gen_promo(text)
         if not parsed["ok"]:
             return parsed
@@ -274,7 +282,9 @@ class AdminService:
             )
         return apply_premium_emojis("\n".join(lines))
 
-    async def deactivate_promo_from_command(self, text: str | None, admin_id: int = 0) -> dict:
+    async def deactivate_promo_from_command(
+        self, text: str | None, admin_id: int = 0
+    ) -> dict[str, Any]:
         args = (text or "").split()[1:]
         if not args:
             return {
@@ -300,7 +310,9 @@ class AdminService:
             ),
         }
 
-    async def revoke_premium_from_command(self, text: str | None, admin_id: int = 0) -> dict:
+    async def revoke_premium_from_command(
+        self, text: str | None, admin_id: int = 0
+    ) -> dict[str, Any]:
         args = (text or "").split()[1:]
         if not args:
             return {
@@ -326,7 +338,7 @@ class AdminService:
             "text": apply_premium_emojis(f"✅ User <code>{uid}</code> premiumdan chiqarildi."),
         }
 
-    async def ban_user_from_command(self, text: str | None, admin_id: int) -> dict:
+    async def ban_user_from_command(self, text: str | None, admin_id: int) -> dict[str, Any]:
         parts = (text or "").split(None, 2)
         if len(parts) < 2:
             return {
@@ -372,7 +384,7 @@ class AdminService:
             ),
         }
 
-    async def unban_user_from_command(self, text: str | None, admin_id: int = 0) -> dict:
+    async def unban_user_from_command(self, text: str | None, admin_id: int = 0) -> dict[str, Any]:
         args = (text or "").split()[1:]
         if not args:
             return {
@@ -404,7 +416,7 @@ class AdminService:
             "text": apply_premium_emojis(f"✅ User <code>{uid}</code> blokdan chiqarildi."),
         }
 
-    async def get_user_profile_view(self, text: str | None) -> dict:
+    async def get_user_profile_view(self, text: str | None) -> dict[str, Any]:
         args = (text or "").split()[1:]
         if not args:
             return {
@@ -427,7 +439,7 @@ class AdminService:
             }
         return {"ok": True, "user_id": uid, "text": self.build_user_profile_text(profile)}
 
-    def build_user_profile_text(self, profile: dict) -> str:
+    def build_user_profile_text(self, profile: dict[str, Any]) -> str:
         ban_status = "🚫 Bloklangan" if profile.get("is_banned") else "✅ Faol"
         premium_status = "💎 Premium" if profile.get("is_premium") else "🆓 Bepul"
         joined = profile.get("joined_at")
@@ -441,7 +453,7 @@ class AdminService:
             f"👤 <b>User profili:</b>\n\n🆔 ID: <code>{profile['user_id']}</code>\n👤 Ism: {profile.get('first_name') or '?'}\n🔖 Username: @{profile.get('username') or '?'}\n📅 Qo'shilgan: {joined_str}\n📥 Jami yuklamalar: <code>{profile.get('total_downloads', 0)}</code>\n👥 Referallar: <code>{profile.get('referral_count', 0)}</code>\n💎 Obuna: {premium_status}\n🚦 Holat: {ban_status}{ban_line}"
         )
 
-    async def get_enhanced_health_snapshot(self) -> dict:
+    async def get_enhanced_health_snapshot(self) -> dict[str, Any]:
         base = await self.get_runtime_health_snapshot()
         disk_used_gb: float | str
         disk_total_gb: float | str
@@ -472,15 +484,17 @@ class AdminService:
             "redis_ms": redis_ms,
         }
 
-    def build_server_health_text(self, snapshot: dict) -> str:
+    def build_server_health_text(self, snapshot: dict[str, Any]) -> str:
         redis_icon = "✅" if snapshot.get("redis_ok") else "❌"
         stats = snapshot.get("stats", {})
         return apply_premium_emojis(
             f"🖥 <b>Server Health</b>\n\n⏱ Uptime: <b>{snapshot['uptime']}</b>\n🐍 Python: <b>{snapshot['python_version']}</b>\n💾 RAM: <b>{snapshot['memory_mb']} MB</b>\n⚡ CPU: <b>{snapshot['cpu_percent']}%</b>\n💿 Disk: <b>{snapshot['disk_used_gb']} / {snapshot['disk_total_gb']} GB ({snapshot['disk_pct']}%)</b>\n{redis_icon} Redis: <b>{snapshot['redis_ms']}ms</b>\n📂 Temp fayllar: <b>{snapshot['temp_count']}</b>\n👥 Foydalanuvchilar: <b>{stats.get('user_count', '?')}</b>"
         )
 
-    def pre_process_broadcast_payloads(self, payloads_by_lang: dict[str, dict]) -> dict[str, dict]:
-        result: dict[str, dict] = {}
+    def pre_process_broadcast_payloads(
+        self, payloads_by_lang: dict[str, dict[str, Any]]
+    ) -> dict[str, dict[str, Any]]:
+        result: dict[str, dict[str, Any]] = {}
         for lang, payload in payloads_by_lang.items():
             raw_entities = payload.get("entities", [])
             buttons = payload.get("buttons", [])
@@ -489,7 +503,9 @@ class AdminService:
             result[lang] = {**payload, "entities": entities, "kb": kb}
         return result
 
-    async def execute_broadcast(self, bot: Bot, payload: dict, user_ids: list[int]) -> dict:
+    async def execute_broadcast(
+        self, bot: Bot, payload: dict[str, Any], user_ids: list[int]
+    ) -> dict[str, Any]:
         import asyncio
 
         from aiogram.exceptions import TelegramRetryAfter
@@ -558,8 +574,11 @@ class AdminService:
         return {"success": success, "failed": failed, "total": len(user_ids)}
 
     async def execute_segmented_broadcast(
-        self, bot: Bot, payloads_by_lang: dict[str, dict], grouped_users: dict[str, list[int]]
-    ) -> dict:
+        self,
+        bot: Bot,
+        payloads_by_lang: dict[str, dict[str, Any]],
+        grouped_users: dict[str, list[int]],
+    ) -> dict[str, Any]:
         total_success = total_failed = total_count = 0
         for lang, user_ids in grouped_users.items():
             payload = payloads_by_lang.get(lang) or payloads_by_lang.get("uz")
@@ -572,14 +591,18 @@ class AdminService:
         return {"success": total_success, "failed": total_failed, "total": total_count}
 
     async def start_background_segmented_broadcast(
-        self, payloads_by_lang: dict[str, dict], grouped_users: dict[str, list[int]], admin_id: int
+        self,
+        payloads_by_lang: dict[str, dict[str, Any]],
+        grouped_users: dict[str, list[int]],
+        admin_id: int,
     ) -> str:
         from tezemoji.runtime.tasks import execute_segmented_broadcast_task
 
         task = execute_segmented_broadcast_task.delay(payloads_by_lang, grouped_users, admin_id)
-        return task.id
+        task_id: str = task.id
+        return task_id
 
-    def build_live_broadcast_progress_text(self, progress: dict) -> str:
+    def build_live_broadcast_progress_text(self, progress: dict[str, Any]) -> str:
         percent = progress.get("percent", 0)
         bar = texts.get_progress_bar(percent)
         status_icon = (
@@ -591,7 +614,7 @@ class AdminService:
             f"{status_icon} <b>Broadcast Pro: Live Progress</b>\n\n📊 Holat: <code>{progress.get('status', 'starting').upper()}</code>\n📈 Progress: <code>{percent}%</code>\n{bar}\n\n✅ Muvaffaqiyatli: <code>{progress.get('success', 0)}</code>\n❌ Xatolik: <code>{progress.get('failed', 0)}</code>\n👥 Jami: <code>{progress.get('total', 0)}</code>"
         )
 
-    async def set_ad_from_message(self, message) -> dict:
+    async def set_ad_from_message(self, message: Message) -> dict[str, Any]:
         from tezemoji.infrastructure.db.repositories import ad_repository
 
         payload = self._message_to_ad_payload(message)
@@ -608,7 +631,7 @@ class AdminService:
 
         await ad_repository.set_ad_payload(None)
 
-    async def set_ad_interval(self, interval: int) -> dict:
+    async def set_ad_interval(self, interval: int) -> dict[str, Any]:
         from tezemoji.infrastructure.db.repositories import ad_repository
 
         if interval < 1:
@@ -616,8 +639,8 @@ class AdminService:
         await ad_repository.set_ad_interval(interval)
         return {"ok": True, "interval": interval}
 
-    def _message_to_ad_payload(self, message) -> dict | None:
-        def _ents(ents):
+    def _message_to_ad_payload(self, message: Message) -> dict[str, Any] | None:
+        def _ents(ents: list[MessageEntity] | None) -> list[dict[str, Any]]:
             return [e.model_dump(exclude_none=True) for e in ents] if ents else []
 
         if message.text:
@@ -654,14 +677,16 @@ class AdminService:
             }
         return None
 
-    def build_broadcast_keyboard(self, buttons: list[dict]) -> InlineKeyboardMarkup | None:
+    def build_broadcast_keyboard(
+        self, buttons: list[dict[str, Any]]
+    ) -> InlineKeyboardMarkup | None:
         if not buttons:
             return None
         return InlineKeyboardMarkup(
             inline_keyboard=[[InlineKeyboardButton(text=b["text"], url=b["url"])] for b in buttons]
         )
 
-    def parse_schedbroadcast_args(self, text: str | None) -> dict:
+    def parse_schedbroadcast_args(self, text: str | None) -> dict[str, Any]:
         args = (text or "").split()
         if len(args) < 3:
             return {
