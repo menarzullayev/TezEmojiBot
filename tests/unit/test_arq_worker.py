@@ -298,3 +298,27 @@ async def test_segmented_job_passes_job_id_as_task_id() -> None:
             {"tz_redis": redis, "job_id": "seg-1"}, {"uz": {}}, {"uz": [1]}, 999
         )
     body.assert_awaited_once_with(redis, {"uz": {}}, {"uz": [1]}, 999, "seg-1")
+
+
+def test_worker_health_check_is_fresh() -> None:
+    """Liveness: the health key TTL is interval + 1 s, so 30 s keeps it current for probes."""
+    assert WorkerSettings.health_check_interval == 30
+
+
+@pytest.mark.asyncio
+async def test_job_body_runs_with_job_log_context() -> None:
+    """Log lines written by a job carry its job_id and job_try."""
+    import structlog
+
+    seen: dict[str, object] = {}
+
+    async def body(_redis: Any) -> None:
+        seen.update(structlog.contextvars.get_contextvars())
+
+    redis = _redis_with_done(done=False)
+    with patch("tezemoji.runtime.tasks._async_dispatch_broadcasts", body):
+        await dispatch_scheduled_broadcasts_job(
+            {"tz_redis": redis, "job_id": "cron:9", "job_try": 2}
+        )
+    assert seen == {"job_id": "cron:9", "job_try": 2}
+    assert structlog.contextvars.get_contextvars() == {}  # cleared after the job
