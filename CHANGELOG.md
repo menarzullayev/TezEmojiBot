@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Changed
+- Job queue moved from Celery to arq (steps a-c): the bot enqueues via arq; `tezemojibot_arq.service` replaces the Celery worker and beat units; `run-beat` is removed; the scheduled-broadcast cron runs inside the arq worker.
+- Segmented broadcasts record per-recipient delivery marks; a re-run does not send again to users already reached.
+- Worker: Sentry is initialised by `run-worker`; liveness key `arq:tezemoji:health-check` refreshed every 30 s.
+- Removed OpenTelemetry/Jaeger tracing and the Vault secret client; secrets move to sops (`.sops.yaml`, `deploy/secrets/`).
+- Dependencies: Celery removed; PostgreSQL driver is asyncpg (psycopg2 removed); `fluent.runtime` added for the Fluent locale bundle.
 - Removed the transitional `tezemoji.legacy` compatibility layer after migrating all in-repo imports to canonical `src/tezemoji/*` modules.
 - Added CI guard `scripts/check_no_legacy_imports.sh` so legacy imports cannot re-enter the codebase.
 

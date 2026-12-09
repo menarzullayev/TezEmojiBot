@@ -118,4 +118,4 @@ if count > 60: raise RateLimitExceeded
 
 ## ✅ Xulosa
 
-Production muhitida observability bazasi endi mavjud: **Prometheus + Grafana + Jaeger** joriy qilingan. Keyingi ustuvor ishlar — structured loggingni aggregator bilan bog'lash, Sentry va host-level node metrics.
+Production muhitida observability bazasi endi mavjud: **Prometheus + Grafana** joriy qilingan. Keyingi ustuvor ishlar — structured loggingni aggregator bilan bog'lash, Sentry va host-level node metrics.

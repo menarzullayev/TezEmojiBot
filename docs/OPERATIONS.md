@@ -4,7 +4,6 @@
 - Preferred CLI: `uv run python -m tezemoji.cli <command>`
 - Bot entrypoint: `uv run python -m tezemoji.cli run-bot`
 - Worker entrypoint: `uv run python -m tezemoji.cli run-worker`
-- Beat entrypoint: `uv run python -m tezemoji.cli run-beat`
 - Internal API: `uv run python -m tezemoji.cli run-api`
 - Full readiness gate: `./scripts/release_readiness.sh`
 
