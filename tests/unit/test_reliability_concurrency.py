@@ -4,6 +4,7 @@ import asyncio
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from aiogram import types
 
 from tezemoji.presentation.bot.handlers.user import process_selected_format
 
@@ -16,11 +17,15 @@ async def test_duplicate_processing_concurrency(mock_bot, mock_db_conn, mock_red
     """
     callback1 = AsyncMock()
     callback1.from_user.id = 1
-    callback1.message.edit_text = AsyncMock()
+    callback1.message = MagicMock(spec=types.Message)
+    callback1.message.chat = MagicMock(id=10)
+    callback1.message.edit_text = AsyncMock(return_value=AsyncMock())
 
     callback2 = AsyncMock()
     callback2.from_user.id = 2
-    callback2.message.edit_text = AsyncMock()
+    callback2.message = MagicMock(spec=types.Message)
+    callback2.message.chat = MagicMock(id=10)
+    callback2.message.edit_text = AsyncMock(return_value=AsyncMock())
 
     # Mock file info
     mock_db_conn.fetchrow.return_value = {"file_id": "file123", "set_name": "pack1"}
