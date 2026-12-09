@@ -77,6 +77,7 @@ async def test_async_dispatch_broadcasts():
 @pytest.mark.asyncio
 async def test_async_segmented_broadcast():
     mock_redis = AsyncMock()
+    mock_redis.sismember = AsyncMock(return_value=False)  # nobody reached yet
     payloads_by_lang = {"uz": {"type": "text", "text": "salom"}}
     grouped_users = {"uz": [1, 2]}
     admin_id = 999
