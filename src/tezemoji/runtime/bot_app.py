@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Awaitable, Callable
+from typing import Any
 
 import structlog
 from aiogram import BaseMiddleware, Bot, Dispatcher, types
@@ -10,6 +12,7 @@ from aiogram.types import (
     BotCommandScopeAllPrivateChats,
     BotCommandScopeChatMember,
 )
+from aiohttp import web
 
 from tezemoji.config import settings as config
 from tezemoji.domain.events import (
@@ -31,6 +34,7 @@ from tezemoji.infrastructure.observability.metrics import bot_updates_total
 from tezemoji.infrastructure.observability.sentry import init_sentry
 from tezemoji.infrastructure.observability.tracing import init_tracing
 from tezemoji.infrastructure.secrets import start_secret_refresh
+from tezemoji.infrastructure.secrets.loader import SecretLoader
 from tezemoji.modules.processing.infrastructure.processor import clean_temp_on_startup
 from tezemoji.presentation.bot.handlers import admin, premium, user
 from tezemoji.presentation.bot.middleware import (
@@ -47,7 +51,12 @@ logger = structlog.get_logger(__name__)
 
 
 class UpdateLoggingMiddleware(BaseMiddleware):
-    async def __call__(self, handler, event, data):
+    async def __call__(
+        self,
+        handler: Callable[[types.TelegramObject, dict[str, Any]], Awaitable[Any]],
+        event: types.TelegramObject,
+        data: dict[str, Any],
+    ) -> Any:
         if isinstance(event, types.Update):
             upd_type = "unknown"
             if event.message:
@@ -63,7 +72,7 @@ class UpdateLoggingMiddleware(BaseMiddleware):
         return await handler(event, data)
 
 
-def create_dispatcher(app_container) -> Dispatcher:
+def create_dispatcher(app_container: Any) -> Dispatcher:
     # FSM state persistence — survives bot restarts
     _redis_fsm_url = (
         f"redis://:{config.REDIS_PASSWORD}@{config.REDIS_HOST}:{config.REDIS_PORT}/{config.REDIS_DB}"
@@ -92,7 +101,7 @@ def create_dispatcher(app_container) -> Dispatcher:
     dp.include_router(user.router)
 
     @dp.error()
-    async def global_error_handler(event: types.ErrorEvent):
+    async def global_error_handler(event: types.ErrorEvent) -> bool:
         logger.exception("unhandled_error", error=event.exception)
         return True
 
@@ -293,7 +302,14 @@ async def main() -> None:
         await _run_polling(bot, dp, runner, gateway_runner, secret_loader, container)
 
 
-async def _run_polling(bot, dp, runner, gateway_runner, secret_loader, app_container) -> None:
+async def _run_polling(
+    bot: Bot,
+    dp: Dispatcher,
+    runner: web.AppRunner,
+    gateway_runner: web.AppRunner,
+    secret_loader: SecretLoader | None,
+    app_container: Any,
+) -> None:
     await bot.delete_webhook(drop_pending_updates=True)
     logger.info("bot_polling_started", bot_username=config.BOT_USERNAME)
     retry_delay = 1
@@ -315,7 +331,14 @@ async def _run_polling(bot, dp, runner, gateway_runner, secret_loader, app_conta
     await _shutdown(bot, runner, gateway_runner, secret_loader, app_container)
 
 
-async def _run_webhook(bot, dp, runner, gateway_runner, secret_loader, app_container) -> None:
+async def _run_webhook(
+    bot: Bot,
+    dp: Dispatcher,
+    runner: web.AppRunner,
+    gateway_runner: web.AppRunner,
+    secret_loader: SecretLoader | None,
+    app_container: Any,
+) -> None:
     from aiogram.webhook.aiohttp_server import SimpleRequestHandler, setup_application
     from aiohttp import web
 
@@ -349,7 +372,13 @@ async def _run_webhook(bot, dp, runner, gateway_runner, secret_loader, app_conta
         await _shutdown(bot, runner, gateway_runner, secret_loader, app_container)
 
 
-async def _shutdown(bot, runner, gateway_runner, secret_loader, app_container) -> None:
+async def _shutdown(
+    bot: Bot,
+    runner: web.AppRunner,
+    gateway_runner: web.AppRunner,
+    secret_loader: SecretLoader | None,
+    app_container: Any,
+) -> None:
     logger.info("bot_stopping")
     if secret_loader is not None:
         secret_loader.stop()

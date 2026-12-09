@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+from collections.abc import Awaitable, Callable
+from typing import Any
+
 import structlog
 from aiogram import BaseMiddleware
-from aiogram.types import CallbackQuery, Message
+from aiogram.types import CallbackQuery, Message, TelegramObject
 from opentelemetry import trace
 
 from tezemoji.domain.exceptions import DomainError
@@ -19,7 +22,12 @@ class ErrorMiddleware(BaseMiddleware):
     All other exceptions are logged to the tracing span and shown as a generic error.
     """
 
-    async def __call__(self, handler, event, data):
+    async def __call__(
+        self,
+        handler: Callable[[TelegramObject, dict[str, Any]], Awaitable[Any]],
+        event: TelegramObject,
+        data: dict[str, Any],
+    ) -> Any:
         try:
             return await handler(event, data)
         except DomainError as exc:
