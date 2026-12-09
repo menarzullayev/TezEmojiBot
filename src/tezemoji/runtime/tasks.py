@@ -5,7 +5,9 @@ import json
 import os
 import shutil
 import time
+from collections.abc import Callable
 from datetime import UTC, datetime
+from typing import Any, Protocol, cast
 
 import structlog
 from aiogram import Bot
@@ -31,21 +33,32 @@ from tezemoji.runtime.worker_runtime import run_async_task
 logger = structlog.get_logger(__name__)
 
 
-@app.task(bind=True)
+class CeleryTask(Protocol):
+    """The Celery task methods this module uses (the decorator itself is untyped)."""
+
+    def __call__(self, *args: Any, **kwargs: Any) -> Any: ...
+    def delay(self, *args: Any, **kwargs: Any) -> Any: ...
+    def run(self, *args: Any, **kwargs: Any) -> Any: ...
+
+
+celery_task: Callable[..., Callable[[Callable[..., Any]], CeleryTask]] = cast(Any, app.task)
+
+
+@celery_task(bind=True)
 def process_sticker_task(
-    self,
-    chat_id,
-    message_id,
-    file_id,
-    sticker_type,
-    formats_to_do,
-    sticker_id,
-    lang,
-    set_name=None,
-    show_reselect=True,
-    quality="medium",
+    self: Any,
+    chat_id: int,
+    message_id: int,
+    file_id: str,
+    sticker_type: str,
+    formats_to_do: list[str],
+    sticker_id: str,
+    lang: str,
+    set_name: str | None = None,
+    show_reselect: bool = True,
+    quality: str = "medium",
     idem_key: str | None = None,
-):
+) -> None:
     tracer = trace.get_tracer(__name__)
     t0 = time.monotonic()
     workspace = None
@@ -125,19 +138,19 @@ async def _redis_cache(emoji_id: str, fmt: str, file_id: str) -> None:
 
 
 async def _async_process_sticker(
-    redis,
-    chat_id,
-    message_id,
-    file_id,
-    sticker_type,
-    formats_to_do,
-    sticker_id,
-    lang,
-    set_name=None,
-    show_reselect=True,
-    quality="medium",
+    redis: Redis,
+    chat_id: int,
+    message_id: int,
+    file_id: str,
+    sticker_type: str,
+    formats_to_do: list[str],
+    sticker_id: str,
+    lang: str,
+    set_name: str | None = None,
+    show_reselect: bool = True,
+    quality: str = "medium",
     idem_key: str | None = None,
-):
+) -> None:
     from tezemoji.infrastructure.db.repositories import cache_repository
     from tezemoji.modules.processing.infrastructure.processor import (
         create_workspace,
@@ -150,7 +163,7 @@ async def _async_process_sticker(
 
     last_update_time = 0.0
 
-    async def update_progress(percent, current_format=None):
+    async def update_progress(percent: int, current_format: str | None = None) -> None:
         nonlocal last_update_time
         now = time.monotonic()
         # Max 1 edit per 1.5s to avoid Telegram 429
@@ -295,8 +308,10 @@ async def _async_process_sticker(
         await bot.session.close()
 
 
-@app.task(bind=True)
-def process_video_to_webm_task(self, chat_id, message_id, file_id, lang):
+@celery_task(bind=True)
+def process_video_to_webm_task(
+    self: Any, chat_id: int, message_id: int, file_id: str, lang: str
+) -> None:
     t0 = time.monotonic()
     try:
         run_async_task(_async_process_video, chat_id, message_id, file_id, lang)
@@ -313,12 +328,12 @@ def process_video_to_webm_task(self, chat_id, message_id, file_id, lang):
 # ─── Scheduled Broadcast Dispatcher ─────────────────────────────────────────
 
 
-@app.task
-def dispatch_scheduled_broadcasts_task():
+@celery_task()
+def dispatch_scheduled_broadcasts_task() -> None:
     run_async_task(_async_dispatch_broadcasts)
 
 
-async def _async_dispatch_broadcasts(redis) -> None:
+async def _async_dispatch_broadcasts(redis: Redis) -> None:
     from tezemoji.infrastructure.container import container
     from tezemoji.infrastructure.db.repositories import broadcast_repository
     from tezemoji.modules.users.infrastructure import user_repository
@@ -350,14 +365,16 @@ async def _async_dispatch_broadcasts(redis) -> None:
         await bot.session.close()
 
 
-async def _async_process_video(redis, chat_id, message_id, file_id, lang):
+async def _async_process_video(
+    redis: Redis, chat_id: int, message_id: int, file_id: str, lang: str
+) -> None:
     from tezemoji.modules.processing.infrastructure.processor import create_workspace
 
     bot = Bot(token=config.BOT_TOKEN)
     workspace = create_workspace()
     raw_path = os.path.join(workspace, "raw_video")
 
-    async def update_progress(percent):
+    async def update_progress(percent: int) -> None:
         bar = texts.get_progress_bar(percent)
         text = texts.get_text("processing_video", lang, progress_bar=bar, percent=percent)
         try:
@@ -409,10 +426,13 @@ async def _async_process_video(redis, chat_id, message_id, file_id, lang):
         await bot.session.close()
 
 
-@app.task(bind=True)
+@celery_task(bind=True)
 def execute_segmented_broadcast_task(
-    self, payloads_by_lang: dict[str, dict], grouped_users: dict[str, list[int]], admin_id: int
-):
+    self: Any,
+    payloads_by_lang: dict[str, dict[str, Any]],
+    grouped_users: dict[str, list[int]],
+    admin_id: int,
+) -> None:
     """Entry point for the segmented broadcast task."""
     run_async_task(
         _async_segmented_broadcast, payloads_by_lang, grouped_users, admin_id, self.request.id
@@ -421,7 +441,7 @@ def execute_segmented_broadcast_task(
 
 async def _async_segmented_broadcast(
     redis: Redis,
-    payloads_by_lang: dict[str, dict],
+    payloads_by_lang: dict[str, dict[str, Any]],
     grouped_users: dict[str, list[int]],
     admin_id: int,
     task_id: str,
