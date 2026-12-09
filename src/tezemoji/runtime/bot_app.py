@@ -29,6 +29,10 @@ from tezemoji.infrastructure.container import _WIRE_PACKAGES, container
 from tezemoji.infrastructure.db.database import init_db
 from tezemoji.infrastructure.events import get_event_bus
 from tezemoji.infrastructure.events import handlers as event_handlers
+from tezemoji.infrastructure.observability.context_aiogram import (
+    HandlerLogContext,
+    UpdateLogContext,
+)
 from tezemoji.infrastructure.observability.logger import setup_logger
 from tezemoji.infrastructure.observability.metrics import bot_updates_total
 from tezemoji.infrastructure.observability.sentry import init_sentry
@@ -86,7 +90,10 @@ def create_dispatcher(app_container: Any) -> Dispatcher:
     )
     logger.info("fsm_storage_redis")
     dp = Dispatcher(storage=storage)
+    dp.update.outer_middleware(UpdateLogContext())
     dp.update.outer_middleware(UpdateLoggingMiddleware())
+    dp.message.middleware(HandlerLogContext())
+    dp.callback_query.middleware(HandlerLogContext())
     dp.message.outer_middleware(ErrorMiddleware())
     dp.callback_query.outer_middleware(ErrorMiddleware())
     dp.message.outer_middleware(ContainerMiddleware(app_container))

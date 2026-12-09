@@ -17,6 +17,7 @@ from typing import Any
 import structlog
 
 from .log_rotation import CompressingRotatingFileHandler
+from .logging_setup import redact_processor
 
 __all__ = ["configure_structlog", "get_recent_errors", "setup_logger"]
 
@@ -59,6 +60,7 @@ def _shared_processors() -> list[Any]:
         ),
         structlog.processors.TimeStamper(fmt="%Y-%m-%d %H:%M:%S", utc=False),
         structlog.processors.StackInfoRenderer(),
+        redact_processor,
     ]
 
 
