@@ -545,15 +545,6 @@ wheels = [
 ]
 
 [[package]]
-name = "eval-type-backport"
-version = "0.4.0"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/1c/15/273a4baf8248d6d76220723c3caf039d283774b31a7c46ba686120145b76/eval_type_backport-0.4.0.tar.gz", hash = "sha256:8397d25e6524c2e67b9576bb0636be27dea2192017711220c534ec2de921e9b0", size = 10260, upload-time = "2026-06-02T13:22:06.059Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/50/a7/bb99bf5e6f78736ddb53480f2c3ff3702ffe2196a7c5e1661c03081d398e/eval_type_backport-0.4.0-py3-none-any.whl", hash = "sha256:ad5e2a8db71b6696a56eafb938b0f5a337d3217f256b8e158b469422b4772b20", size = 6432, upload-time = "2026-06-02T13:22:04.827Z" },
-]
-
-[[package]]
 name = "execnet"
 version = "2.1.2"
 source = { registry = "https://pypi.org/simple" }
@@ -1661,7 +1652,6 @@ dependencies = [
     { name = "asyncpg" },
     { name = "celery" },
     { name = "dependency-injector" },
-    { name = "eval-type-backport" },
     { name = "imageio" },
     { name = "imageio-ffmpeg" },
     { name = "numpy" },
@@ -1700,7 +1690,6 @@ requires-dist = [
     { name = "asyncpg", specifier = "==0.32.0" },
     { name = "celery", specifier = "==5.7.0" },
     { name = "dependency-injector", specifier = "==4.49.1" },
-    { name = "eval-type-backport" },
     { name = "imageio", specifier = "==2.38.2" },
     { name = "imageio-ffmpeg", specifier = "==0.8.2" },
     { name = "numpy", specifier = "==2.5.5" },

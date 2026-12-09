@@ -31,8 +31,6 @@ dependencies = [
     "structlog==26.1.0",
     "prometheus-client==0.26.0",
     "psutil==7.2.2",
-    # Python 3.8 backport (eval_type_backport) — kept for compat
-    "eval_type_backport",
     # Dependency injection
     "dependency-injector==4.49.1",
     "sentry-sdk==3.0.2",
