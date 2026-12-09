@@ -305,12 +305,6 @@ module = [
     "tezemoji.infrastructure.api.v2.routes",
     "tezemoji.infrastructure.container",
     "tezemoji.infrastructure.queue.celery_app",
-    "tezemoji.modules.admin.application.admin_service",
-    "tezemoji.modules.admin.application.queries.get_dashboard",
-    "tezemoji.modules.admin.application.queries.get_health_snapshot",
-    "tezemoji.modules.premium.application.premium_service",
-    "tezemoji.modules.processing.application.processing_service",
-    "tezemoji.modules.processing.infrastructure.processor",
     "tezemoji.presentation.bot.handlers.admin",
     "tezemoji.presentation.bot.handlers.premium",
     "tezemoji.presentation.bot.handlers.user",
@@ -319,6 +313,8 @@ module = [
     "tezemoji.runtime.internal_api",
     "tezemoji.runtime.tasks",
     "tezemoji.runtime.worker_runtime",
+    "tezemoji.modules.processing.application.processing_service",
+    "tezemoji.modules.processing.infrastructure.processor",
 ]
 ignore_errors = true
 
@@ -338,6 +334,7 @@ module = [
     "celery.*",
     "asyncpg",
     "asyncpg.*",
+    "psutil",
 ]
 ignore_missing_imports = true
 

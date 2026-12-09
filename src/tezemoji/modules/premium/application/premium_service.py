@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from tezemoji.config import settings as config
@@ -21,7 +23,7 @@ class PremiumService:
         self._user_repo = user_repo
         self._audit_repo = audit_repo
 
-    async def get_premium_view(self, user_id: int) -> dict:
+    async def get_premium_view(self, user_id: int) -> dict[str, Any]:
         lang = await self._user_repo.get_user_lang(user_id)
         info = await self._premium_repo.get_premium_info(user_id)
         if not info:
@@ -42,7 +44,7 @@ class PremiumService:
         )
         return InlineKeyboardMarkup(inline_keyboard=[*kb.inline_keyboard, [promo_btn]])
 
-    async def build_promo_entry_view(self, user_id: int) -> dict:
+    async def build_promo_entry_view(self, user_id: int) -> dict[str, Any]:
         lang = await self._user_repo.get_user_lang(user_id)
         cancel_kb = InlineKeyboardMarkup(
             inline_keyboard=[
@@ -60,7 +62,7 @@ class PremiumService:
             "reply_markup": cancel_kb,
         }
 
-    async def build_invoice_payload(self, user_id: int, plan_key: str) -> dict | None:
+    async def build_invoice_payload(self, user_id: int, plan_key: str) -> dict[str, Any] | None:
         """Build Telegram invoice params using SubscriptionPlan domain VO."""
         try:
             plan = SubscriptionPlan.from_key(plan_key)
@@ -79,7 +81,7 @@ class PremiumService:
 
     async def activate_successful_payment(
         self, user_id: int, payload: str, charge_id: str
-    ) -> dict | None:
+    ) -> dict[str, Any] | None:
         """Parse payload via domain VO, activate premium, emit no side effects."""
         try:
             plan, _ = SubscriptionPlan.parse_payload(payload)
@@ -106,7 +108,7 @@ class PremiumService:
             "text": texts.get_text("premium_activated", lang, days=plan.days),
         }
 
-    async def redeem_promo(self, user_id: int, code: str) -> dict:
+    async def redeem_promo(self, user_id: int, code: str) -> dict[str, Any]:
         """Validate promo code via domain VO before hitting DB."""
         lang = await self._user_repo.get_user_lang(user_id)
 
