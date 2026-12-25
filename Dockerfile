@@ -1,5 +1,5 @@
 # ── Stage 1: Builder (Dependencies) ──────────────────────────────────────────
-FROM python:3.14-slim AS builder
+FROM python:3.15-slim AS builder
 
 WORKDIR /build
 
@@ -19,7 +19,7 @@ RUN uv sync --frozen --no-dev --no-editable --no-cache
 
 
 # ── Stage 2: Runtime ───────────────────────────────────────────────────────────
-FROM python:3.14-slim AS runtime
+FROM python:3.15-slim AS runtime
 
 # Tizim paketlari (FFmpeg va runtime kutubxonalar)
 RUN apt-get update && apt-get install -y --no-install-recommends \
